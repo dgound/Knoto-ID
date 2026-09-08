@@ -172,6 +172,31 @@ print(kn.PolynomialInvariant(diagram, True).get_polynomial_simple())
 print(kn.double_branched_cover_polynomial(diagram))
 ```
 
+For exact frontier evaluation of a knot's Jones polynomial:
+
+```python
+diagram = kn.PlanarDiagram(False)
+diagram.load_from_pd_code([[0, 3, 1, 4], [2, 5, 3, 0], [4, 1, 5, 2]])
+engine = kn.PolynomialInvariant(diagram, False)
+polynomial = engine.get_polynomial_recursive("frontier")
+print(polynomial.to_string())
+stats = engine.get_frontier_statistics()
+print(stats.peak_states, stats.max_boundary, stats.transitions)
+```
+
+The high-level API accepts `analyzer.analyze_curve(points, jones_method="frontier")`
+and `analyzer.knotted_core(points, jones_method="frontier")` on a configured
+`KnotoID` instance. The default remains `"recursive"`. Frontier evaluation
+supports knots and spherical Jones knotoids; unsupported open planar/arrow
+variants or exhausted frontier budgets raise errors at the low-level API.
+`analyze_curve` propagates those errors and retains its usual timeout histogram
+entries for actual evaluation timeouts.
+
+Use `"auto"` to allow fallback to cached recursion, which retains double-based
+coefficients. On the low-level engine, `set_frontier_limits(states, coefficients)`
+sets state and coefficient-slot budgets (defaults: 65,536 and 4,194,304; these
+are not byte limits). Rebuild the extension after updating the source.
+
 ## Usage
 
 Detailed usage instructions can be found in the user guide

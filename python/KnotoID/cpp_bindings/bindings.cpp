@@ -30,6 +30,11 @@ void set_seed(unsigned int seed) {
 // Pybind11 module
 PYBIND11_MODULE(knotoID_cpp, m) {
 
+    py::class_<FrontierStatistics>(m, "FrontierStatistics")
+        .def_readonly("peak_states", &FrontierStatistics::peak_states)
+        .def_readonly("max_boundary", &FrontierStatistics::max_boundary)
+        .def_readonly("transitions", &FrontierStatistics::transitions);
+
     m.def("set_seed", &set_seed, "Set the seed for the random number generator");
 
     py::class_<PolynomialInvariant>(m, "PolynomialInvariant")
@@ -39,9 +44,15 @@ PYBIND11_MODULE(knotoID_cpp, m) {
              ostream_redirect())
         .def("set_timeout", &PolynomialInvariant::set_timeout)
         .def("get_timeout", &PolynomialInvariant::get_timeout)
+        .def("set_frontier_limits", &PolynomialInvariant::set_frontier_limits,
+             py::arg("states"), py::arg("coefficients"))
+        .def("get_frontier_statistics", &PolynomialInvariant::get_frontier_statistics)
         .def("get_polynomial_simple", &PolynomialInvariant::get_polynomial_simple, ostream_redirect())
         .def("get_polynomial_recursive", &PolynomialInvariant::get_polynomial_recursive,
              py::arg("method") = "default", py::arg("flag_silent") = false,
+             "Evaluate with default cached recursion, frontier (exact spherical Jones), "
+             "auto (frontier with recursive fallback), legacy, or verify. "
+             "Frontier rejects unsupported variants and exhausted resource budgets.",
              ostream_redirect())
         ;
 

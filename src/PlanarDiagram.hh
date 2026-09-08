@@ -64,7 +64,7 @@ public:
     region01=-1;region12=-1;region23=-1;region30=-1;
   }
 
-  inline int get_arc(int n)
+  inline int get_arc(int n) const
   {
     if(n==0)return arc0;
     else if(n==1) return arc1;

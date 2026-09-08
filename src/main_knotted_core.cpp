@@ -211,6 +211,9 @@ void display_usage(char **argv,bool flag_help_all=false){
       cerr<<"               M=recursive-crossing-order"<<endl;
       cerr<<"               M=recursive-arc-order"<<endl;
       cerr<<"               M=recursive-region-order"<<endl;
+      cerr<<"               M=auto (frontier for spherical Jones; recursive fallback)"<<endl;
+      cerr<<"               M=frontier (spherical Jones only, exact integer coefficients)"<<endl;
+      cerr<<"               M=recursive-legacy or recursive-verify (graph reference/checks)"<<endl;
       cerr<<endl;
       cerr<<"  -d, --debug"<<endl;  
       cerr<<"           save intermediate files (debug*) and increase verbosity."<<endl;
@@ -1079,6 +1082,10 @@ string get_jones(Polygon & polygon,double & frequ,unsigned long nb_projections,s
 	    {
 	      if(jones_method=="simple")
 		jones_polynomial=jones.get_polynomial_simple();
+	      else if(jones_method=="auto"||jones_method=="frontier")
+	        jones_polynomial=jones.get_polynomial_recursive(jones_method,true);
+	      else if(jones_method=="recursive-legacy"||jones_method=="recursive-verify")
+	        jones_polynomial=jones.get_polynomial_recursive(jones_method=="recursive-legacy" ? "legacy" : "verify",true);
 	      else if(jones_method=="recursive")
 		jones_polynomial=jones.get_polynomial_recursive("default",true);
 	      else if(jones_method=="recursive-crossing-order")

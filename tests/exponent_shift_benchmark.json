@@ -1,0 +1,167 @@
+{
+  "baseline_commit": "7582c6971c42f7486270f61c6d3e1ab526d3ad71",
+  "compiler": "Apple clang 21.0.0, -O3 -DNDEBUG",
+  "platform": "macOS arm64",
+  "method": "default",
+  "fixtures": "tests/input/input_diagram_{family}_0.txt",
+  "warmup_pairs": 1,
+  "measured_pairs": 8,
+  "order": "alternating reference/optimized",
+  "measurements": [
+    {
+      "family": "closed",
+      "planar": 0,
+      "arrow": 0,
+      "repeats_per_diagram": 10000,
+      "samples": {
+        "reference": [
+          0.2801457,
+          0.277139,
+          0.2770091,
+          0.2804317,
+          0.2765835,
+          0.273505,
+          0.2756657,
+          0.275534
+        ],
+        "optimized": [
+          0.2743008,
+          0.27287079999999997,
+          0.2729238,
+          0.2733872,
+          0.2745195,
+          0.2735367,
+          0.2738899,
+          0.2760238
+        ]
+      },
+      "reference_median_seconds": 0.2767963,
+      "optimized_median_seconds": 0.27371330000000005,
+      "percent_time_reduction": 1.1138154664639521
+    },
+    {
+      "family": "open_sphere",
+      "planar": 0,
+      "arrow": 0,
+      "repeats_per_diagram": 10000,
+      "samples": {
+        "reference": [
+          0.785162,
+          0.7940309999999999,
+          0.791724,
+          0.7932509999999999,
+          0.786959,
+          0.799875,
+          0.7925399999999999,
+          0.792368
+        ],
+        "optimized": [
+          0.7832830000000001,
+          0.795377,
+          0.8697889999999999,
+          0.783581,
+          0.777414,
+          0.7861389999999999,
+          0.7893220000000001,
+          0.7831250000000001
+        ]
+      },
+      "reference_median_seconds": 0.792454,
+      "optimized_median_seconds": 0.7848599999999999,
+      "percent_time_reduction": 0.9582890615733031
+    },
+    {
+      "family": "open_sphere",
+      "planar": 0,
+      "arrow": 1,
+      "repeats_per_diagram": 10000,
+      "samples": {
+        "reference": [
+          1.079325,
+          1.084053,
+          1.084112,
+          1.075715,
+          1.080182,
+          1.070864,
+          1.0817649999999999,
+          1.077773
+        ],
+        "optimized": [
+          1.068438,
+          1.069383,
+          1.080646,
+          1.074693,
+          1.074215,
+          1.069313,
+          1.06749,
+          1.068686
+        ]
+      },
+      "reference_median_seconds": 1.0797535,
+      "optimized_median_seconds": 1.069348,
+      "percent_time_reduction": 0.9636921760383332
+    },
+    {
+      "family": "open_plane",
+      "planar": 1,
+      "arrow": 0,
+      "repeats_per_diagram": 10000,
+      "samples": {
+        "reference": [
+          0.29802700000000004,
+          0.300031,
+          0.296219,
+          0.296892,
+          0.294444,
+          0.29593400000000003,
+          0.295952,
+          0.298965
+        ],
+        "optimized": [
+          0.29420199999999996,
+          0.29360200000000003,
+          0.29041,
+          0.29145299999999996,
+          0.28909799999999997,
+          0.28955200000000003,
+          0.287694,
+          0.29539000000000004
+        ]
+      },
+      "reference_median_seconds": 0.29655549999999997,
+      "optimized_median_seconds": 0.2909315,
+      "percent_time_reduction": 1.8964409697341478
+    },
+    {
+      "family": "open_plane",
+      "planar": 1,
+      "arrow": 1,
+      "repeats_per_diagram": 10000,
+      "samples": {
+        "reference": [
+          0.85083,
+          0.8525640000000001,
+          0.860109,
+          0.8504560000000001,
+          0.85707,
+          0.854698,
+          0.851475,
+          0.844754
+        ],
+        "optimized": [
+          0.8507530000000001,
+          0.8484349999999999,
+          0.850634,
+          0.8502730000000001,
+          0.8434360000000001,
+          0.848115,
+          0.843656,
+          0.848934
+        ]
+      },
+      "reference_median_seconds": 0.8520195,
+      "optimized_median_seconds": 0.8486845,
+      "percent_time_reduction": 0.39142296625841455
+    }
+  ]
+}
