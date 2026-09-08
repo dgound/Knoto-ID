@@ -255,6 +255,9 @@ void display_usage(char **argv,bool flag_help_all=false){
       cerr<<"               M=recursive-crossing-order"<<endl;
       cerr<<"               M=recursive-arc-order"<<endl;
       cerr<<"               M=recursive-region-order"<<endl;
+      cerr<<"               M=auto (frontier for spherical Jones; recursive fallback)"<<endl;
+      cerr<<"               M=frontier (spherical Jones only, exact integer coefficients)"<<endl;
+      cerr<<"               M=recursive-legacy or recursive-verify (graph reference/checks)"<<endl;
       cerr<<endl;
       cerr<<"  -d, --debug"<<endl;
       cerr<<"           save intermediate files (debug_*) and increase verbosity."<<endl;
@@ -872,6 +875,10 @@ int main(int argc, char **argv)
 		    jones_polynomial=double_branched_cover_polynomial(diagram,timeout);
 		  else if(jones_method=="simple")
 		    jones_polynomial=jones->get_polynomial_simple();
+		  else if(jones_method=="auto"||jones_method=="frontier")
+		    jones_polynomial=jones->get_polynomial_recursive(jones_method);
+		  else if(jones_method=="recursive-legacy"||jones_method=="recursive-verify")
+		    jones_polynomial=jones->get_polynomial_recursive(jones_method=="recursive-legacy" ? "legacy" : "verify");
 		  else if(jones_method=="recursive")
 		    jones_polynomial=jones->get_polynomial_recursive();
 		  else if(jones_method=="recursive-crossing-order")
@@ -1116,6 +1123,10 @@ int main(int argc, char **argv)
 			    jones_polynomial=double_branched_cover_polynomial(diagram,timeout);
 			  else if(jones_method=="simple")
 			    jones_polynomial=jones->get_polynomial_simple();
+			  else if(jones_method=="auto"||jones_method=="frontier")
+			    jones_polynomial=jones->get_polynomial_recursive(jones_method,true);
+			  else if(jones_method=="recursive-legacy"||jones_method=="recursive-verify")
+			    jones_polynomial=jones->get_polynomial_recursive(jones_method=="recursive-legacy" ? "legacy" : "verify",true);
 			  else if(jones_method=="recursive")
 			    jones_polynomial=jones->get_polynomial_recursive("default",true);
 			  else if(jones_method=="recursive-crossing-order")
@@ -1362,6 +1373,10 @@ int main(int argc, char **argv)
 		    jones_polynomial=double_branched_cover_polynomial(diagram,timeout);
 		  else if(jones_method=="simple")
 		    jones_polynomial=jones->get_polynomial_simple();
+		  else if(jones_method=="auto"||jones_method=="frontier")
+		    jones_polynomial=jones->get_polynomial_recursive(jones_method);
+		  else if(jones_method=="recursive-legacy"||jones_method=="recursive-verify")
+		    jones_polynomial=jones->get_polynomial_recursive(jones_method=="recursive-legacy" ? "legacy" : "verify");
 		  else if(jones_method=="recursive")
 		    jones_polynomial=jones->get_polynomial_recursive();
 		  else if(jones_method=="recursive-crossing-order")

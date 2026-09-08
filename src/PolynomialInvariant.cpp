@@ -62,6 +62,8 @@ PolynomialInvariant::PolynomialInvariant(PlanarDiagram & diagram_original,bool f
   //    
 
   timeout=0;
+  use_region_cache=false;
+  verify_region_cache=false;
   //create graph_region
   diagram.create_regions();
   if(flag_debug)
@@ -71,6 +73,9 @@ PolynomialInvariant::PolynomialInvariant(PlanarDiagram & diagram_original,bool f
     }
   //create "distance" graph with nodes=regions, edges = nb arcs to cross (with property d=nb arcs to cross)
   crossings=diagram.get_crossings();
+  boundary_arc_capacity=0;
+  for(size_t c=0;c<crossings.size();++c)
+    for(int k=0;k<4;++k) boundary_arc_capacity=max(boundary_arc_capacity,crossings[c].get_arc(k)+1);
   if(crossings.size()==0&&flag_planar)
     {
       //problem when using flag_planar=true with empty diagram. Since for empty diagrams there is no need for inside/outside information, we can as well set flag_planar=false
@@ -536,6 +541,34 @@ Polynomial PolynomialInvariant::get_polynomial_simple()
 
 Polynomial PolynomialInvariant::get_polynomial_recursive(string method,bool flag_silent)
 {
+  t0=time(NULL);
+  frontier_statistics=FrontierStatistics();
+  if(method=="auto"||method=="frontier")
+    {
+      const bool supported=flag_cyclic||(!flag_planar&&!flag_arrow_polynomial);
+      if(!supported&&method=="frontier")
+        throw invalid_argument("Frontier method supports knots and spherical Jones knotoids only");
+      if(supported)
+        {
+          try
+            {
+              return Polynomial::from_integer_laurent(frontier_jones(crossings,flag_cyclic,diagram.get_writhe(),
+                frontier_max_states,frontier_max_coefficients,timeout,t0,frontier_statistics));
+            }
+          catch(const FrontierLimit&)
+            { if(method=="frontier") throw; }
+        }
+      method="default"; // Planar/arrow modes and state-budget fallback retain the recursive engine.
+    }
+  use_region_cache=method!="legacy";
+  verify_region_cache=method=="verify";
+  if(method=="legacy"||method=="verify") method="default";
+  region_components.reset(num_vertices(graph_regions));
+  for(size_t c=0;c<crossings.size();++c)
+    {
+      if(map_crossing_to_edge_1[c].second) graph_regions[map_crossing_to_edge_1[c].first].length=2;
+      if(map_crossing_to_edge_2[c].second) graph_regions[map_crossing_to_edge_2[c].first].length=2;
+    }
   if(diagram.get_nb_crossings(true)==0)
     {
       Polynomial polynomial_jones(var_names);
@@ -587,7 +620,6 @@ Polynomial PolynomialInvariant::get_polynomial_recursive(string method,bool flag
   recursion_level=0;
   count_max=0;
   count_real=0;
-  t0=time(NULL);
   t1=t0;
   polynomial_jones=jones_recursive(method,crossing_type,remaining_crossings);
   if(t1!=t0)
@@ -631,8 +663,33 @@ Polynomial PolynomialInvariant::get_polynomial_recursive(string method,bool flag
 
 //---------------------------------------------------------------------------
 
+void PolynomialInvariant::join_smoothed_crossing(int n,int type)
+{
+  if(!use_region_cache) return;
+  const pair<edge_descriptor,bool>& edge=type==0 ? map_crossing_to_edge_1[n] : map_crossing_to_edge_2[n];
+  if(edge.second)
+    region_components.join(source(edge.first,graph_regions),target(edge.first,graph_regions));
+}
+
+int PolynomialInvariant::get_region_components(vector<int>& labels)
+{
+  int count=0;
+  if(use_region_cache) count=region_components.labels(labels);
+  if(!use_region_cache||verify_region_cache)
+    {
+      graph_t_zero_length filtered(graph_regions,edge_predicate_zero_length(graph_regions));
+      vector<int> reference(num_vertices(graph_regions));
+      int reference_count=reference.empty() ? 0 : connected_components(filtered,&reference[0]);
+      if(verify_region_cache&&(count!=reference_count||labels!=reference))
+        throw logic_error("Region component cache disagrees with graph");
+      if(!use_region_cache) { labels.swap(reference); count=reference_count; }
+    }
+  return count;
+}
+
 Polynomial PolynomialInvariant::jones_recursive(string method,vector<int> & crossing_type,set<int> &remaining_crossings,int last_smoothed_crossing)
 {
+  UnionFindScope restore_components(region_components);
   if(!flag_debug&&time(NULL)-t1>=2)
     {
       time_t t_tot=time(NULL)-t0;
@@ -677,7 +734,7 @@ Polynomial PolynomialInvariant::jones_recursive(string method,vector<int> & cros
       graph_t_zero_length graph_regions_filtered(graph_regions, edge_predicate_zero_length(graph_regions)); 
       //nb connected components (each connected component correspond to a group of regions that are merged)
       vector<int> vertex_component(num_vertices(graph_regions_filtered));
-      int ncomponents = connected_components(graph_regions_filtered, &vertex_component[0]);      
+      int ncomponents = get_region_components(vertex_component);
       vector<int> component_multiplicity(ncomponents,0);//component_multiplicity[n]=total multiplicity of component n (i.e. vertices such that vertex_components[v]=n)
       vector<int> component_sign(ncomponents,0);
       vector<int> component_exterior(ncomponents,false);//component_exterior[n]==true if component n contains exterior regions (i.e. region 1) OR endpoints regions (region_endpoint1/2)
@@ -711,6 +768,24 @@ Polynomial PolynomialInvariant::jones_recursive(string method,vector<int> & cros
 	      
 	    }
 	}
+      const auto adjust_crossing=[&](int n,int amount) {
+        const pair<edge_descriptor,bool> edges[2]={map_crossing_to_edge_1[n],map_crossing_to_edge_2[n]};
+        for(int side=0;side<2;++side) if(edges[side].second)
+          {
+            edge_descriptor edge=edges[side].first;
+            int a=vertex_component[source(edge,graph_regions)],b=vertex_component[target(edge,graph_regions)];
+            component_sign[a]+=amount*graph_regions[edge].sign;
+            component_sign[b]+=amount*graph_regions[edge].sign;
+            component_multiplicity[a]+=amount*graph_regions[edge].multiplicity;
+            component_multiplicity[b]+=amount*graph_regions[edge].multiplicity;
+          }
+      };
+      const auto merge_statistics=[&](int a,int b) {
+        if(a==b) return;
+        component_sign[a]+=component_sign[b]; component_sign[b]=0;
+        component_multiplicity[a]+=component_multiplicity[b]; component_multiplicity[b]=0;
+        component_exterior[a]=component_exterior[a]||component_exterior[b]; component_exterior[b]=false;
+      };
       //search for possible simplifications
       int nb_simplifications=1;
       do//loop while nb_simplications>0
@@ -760,7 +835,18 @@ Polynomial PolynomialInvariant::jones_recursive(string method,vector<int> & cros
 		  //find edges correspondoing to crossings to be smoothed. For type II, check that both edges are not on the same crossing.
 		  //Check that the region has a unique boundary (i.e. no holes in the region), i.e. build a graph (graph_boundary) with vertex=arcs and edge=two arcs are connected at a crossings => nb boundary=nb component of this graph (note: we reuse graph_t, but store arc index in the "region" node property
 		  graph_t graph_boundary;
-		  map<int,vertex_descriptor> map_arc_to_vertex;//map_arc_to_vertex[a]=v <=> vertice graph_boundary[v] corresponds to arc a
+                  RollbackUnionFind boundary_components;
+                  const bool build_reference_boundary=!use_region_cache||verify_region_cache;
+                  const auto boundary_vertex=[&]() -> vertex_descriptor {
+                    int v=boundary_components.add_vertex();
+                    if(build_reference_boundary) add_vertex(graph_boundary);
+                    return v;
+                  };
+                  const auto boundary_edge=[&](vertex_descriptor a,vertex_descriptor b) {
+                    boundary_components.join(a,b);
+                    if(build_reference_boundary) add_edge(a,b,graph_boundary);
+                  };
+		  vector<vertex_descriptor> map_arc_to_vertex(boundary_arc_capacity,graph_traits<graph_t>::null_vertex());
 		  vector<edge_descriptor> edges;//contain edges (from graph_regions) corresponding to crossings to be smoothed
 		  for (graph_traits<graph_t>::vertex_iterator it=vertices(graph_regions).first; it!=vertices(graph_regions).second;it++)
 		    {
@@ -794,39 +880,39 @@ Polynomial PolynomialInvariant::jones_recursive(string method,vector<int> & cros
 					  if(crossing_type[c]==2)
 					    {
 					      a=crossings[c].get_arc(k);
-					      if(map_arc_to_vertex.find(a)==map_arc_to_vertex.end())
-						map_arc_to_vertex[a]=add_vertex(graph_boundary);
+					      if(map_arc_to_vertex[a]==graph_traits<graph_t>::null_vertex())
+						map_arc_to_vertex[a]=boundary_vertex();
 					      a=crossings[c].get_arc((k+1)%4);
-					      if(map_arc_to_vertex.find(a)==map_arc_to_vertex.end())
-						map_arc_to_vertex[a]=add_vertex(graph_boundary);
-					      add_edge(map_arc_to_vertex[crossings[c].get_arc(k)],map_arc_to_vertex[crossings[c].get_arc((k+1)%4)],graph_boundary);
+					      if(map_arc_to_vertex[a]==graph_traits<graph_t>::null_vertex())
+						map_arc_to_vertex[a]=boundary_vertex();
+					      boundary_edge(map_arc_to_vertex[crossings[c].get_arc(k)],map_arc_to_vertex[crossings[c].get_arc((k+1)%4)]);
 					    }
 					  else if((k%2==1&&crossing_type[c]==0)||(k%2==0&&crossing_type[c]==1))
 					    {					  
 					      a=crossings[c].get_arc(k);
-					      if(map_arc_to_vertex.find(a)==map_arc_to_vertex.end())
-						map_arc_to_vertex[a]=add_vertex(graph_boundary);
+					      if(map_arc_to_vertex[a]==graph_traits<graph_t>::null_vertex())
+						map_arc_to_vertex[a]=boundary_vertex();
 					      a=crossings[c].get_arc((k+3)%4);
-					      if(map_arc_to_vertex.find(a)==map_arc_to_vertex.end())
-						map_arc_to_vertex[a]=add_vertex(graph_boundary);
-					      add_edge(map_arc_to_vertex[crossings[c].get_arc(k)],map_arc_to_vertex[crossings[c].get_arc((k+3)%4)],graph_boundary);
+					      if(map_arc_to_vertex[a]==graph_traits<graph_t>::null_vertex())
+						map_arc_to_vertex[a]=boundary_vertex();
+					      boundary_edge(map_arc_to_vertex[crossings[c].get_arc(k)],map_arc_to_vertex[crossings[c].get_arc((k+3)%4)]);
 					      a=crossings[c].get_arc((k+1)%4);
-					      if(map_arc_to_vertex.find(a)==map_arc_to_vertex.end())
-						map_arc_to_vertex[a]=add_vertex(graph_boundary);
+					      if(map_arc_to_vertex[a]==graph_traits<graph_t>::null_vertex())
+						map_arc_to_vertex[a]=boundary_vertex();
 					      a=crossings[c].get_arc((k+2)%4);
-					      if(map_arc_to_vertex.find(a)==map_arc_to_vertex.end())
-						map_arc_to_vertex[a]=add_vertex(graph_boundary);
-					      add_edge(map_arc_to_vertex[crossings[c].get_arc((k+1)%4)],map_arc_to_vertex[crossings[c].get_arc((k+2)%4)],graph_boundary);
+					      if(map_arc_to_vertex[a]==graph_traits<graph_t>::null_vertex())
+						map_arc_to_vertex[a]=boundary_vertex();
+					      boundary_edge(map_arc_to_vertex[crossings[c].get_arc((k+1)%4)],map_arc_to_vertex[crossings[c].get_arc((k+2)%4)]);
 					    }
 					  else if((k%2==0&&crossing_type[c]==0)||(k%2==1&&crossing_type[c]==1))
 					    {
 					      a=crossings[c].get_arc(k);
-					      if(map_arc_to_vertex.find(a)==map_arc_to_vertex.end())
-						map_arc_to_vertex[a]=add_vertex(graph_boundary);
+					      if(map_arc_to_vertex[a]==graph_traits<graph_t>::null_vertex())
+						map_arc_to_vertex[a]=boundary_vertex();
 					      a=crossings[c].get_arc((k+1)%4);
-					      if(map_arc_to_vertex.find(a)==map_arc_to_vertex.end())
-						map_arc_to_vertex[a]=add_vertex(graph_boundary);
-					      add_edge(map_arc_to_vertex[crossings[c].get_arc(k)],map_arc_to_vertex[crossings[c].get_arc((k+1)%4)],graph_boundary);
+					      if(map_arc_to_vertex[a]==graph_traits<graph_t>::null_vertex())
+						map_arc_to_vertex[a]=boundary_vertex();
+					      boundary_edge(map_arc_to_vertex[crossings[c].get_arc(k)],map_arc_to_vertex[crossings[c].get_arc((k+1)%4)]);
 					    }
 					}
 				    }
@@ -838,8 +924,16 @@ Polynomial PolynomialInvariant::jones_recursive(string method,vector<int> & cros
 		  if(flag_remove_typeII||flag_remove_typeI)
 		    {
 		      //check that the boundary of the (union of) region has only one component
-		      vector<int> vertex_component_tmp(num_vertices(graph_boundary));
-		      int ncomponents = connected_components(graph_boundary, &vertex_component_tmp[0]);
+		      vector<int> vertex_component_tmp;
+                      int ncomponents=boundary_components.labels(vertex_component_tmp);
+                      if(build_reference_boundary)
+                        {
+                          vector<int> reference(num_vertices(graph_boundary));
+                          int reference_count=reference.empty() ? 0 : connected_components(graph_boundary,&reference[0]);
+                          if(verify_region_cache&&(reference_count!=ncomponents||reference!=vertex_component_tmp))
+                            throw logic_error("Boundary component cache disagrees with graph");
+                          if(!use_region_cache) ncomponents=reference_count;
+                        }
 		      if(ncomponents!=1)
 			{
 			  flag_remove_typeII=false;
@@ -876,6 +970,7 @@ Polynomial PolynomialInvariant::jones_recursive(string method,vector<int> & cros
 		      for(int j=0;j<edges.size();j++)
 			{
 			  int n=graph_regions[edges[j]].crossing;
+                          if(use_region_cache) adjust_crossing(n,-1);
 			  //add to smoothed crossings
 			  smoothed_crossings.push_back(n);
 			  //update crossing_type
@@ -889,6 +984,7 @@ Polynomial PolynomialInvariant::jones_recursive(string method,vector<int> & cros
 			    graph_regions[map_crossing_to_edge_1[n].first].length=2*crossing_type[n];
 			  if(map_crossing_to_edge_2[n].second)
 			    graph_regions[map_crossing_to_edge_2[n].first].length=2-2*crossing_type[n];  
+			  join_smoothed_crossing(n,crossing_type[n]);
 			  //erase n from remaining_crossings
 			  remaining_crossings.erase(n);
 			  count_max+=pow(2.0,(double)remaining_crossings.size());
@@ -905,6 +1001,8 @@ Polynomial PolynomialInvariant::jones_recursive(string method,vector<int> & cros
 			  cerr<<"OUPS n1==n2||n1==n3"<<endl;
 			  exit(1);
 			}
+                      if(use_region_cache)
+                        { merge_statistics(n1,n2); if(n3!=n2) merge_statistics(n1,n3); }
 		      //rename component in vertex_component
 		      for (graph_traits<graph_t>::vertex_iterator it=vertices(graph_regions).first; it!=vertices(graph_regions).second;it++)
 			{
@@ -926,6 +1024,7 @@ Polynomial PolynomialInvariant::jones_recursive(string method,vector<int> & cros
 			  cerr<<"OUPS n1==n2"<<endl;
 			  exit(1);
 			}
+                      if(use_region_cache) merge_statistics(n1,n2);
 		      //rename component in vertex_component
 		      for (graph_traits<graph_t>::vertex_iterator it=vertices(graph_regions).first; it!=vertices(graph_regions).second;it++)
 			{
@@ -940,27 +1039,29 @@ Polynomial PolynomialInvariant::jones_recursive(string method,vector<int> & cros
 		  if(flag_remove_typeII||flag_remove_typeI)
 		    {
 		      nb_simplifications++;
-		      for(int j=0;j<ncomponents;j++)
-			{
-			  component_sign[j]=0;
-			  component_multiplicity[j]=0;
-			  component_exterior[j]=false;
-			}
-		      for (graph_traits<graph_t>::vertex_iterator it=vertices(graph_regions).first; it!=vertices(graph_regions).second;it++)
-			{
-			  if(graph_regions[*it].region==1||graph_regions[*it].region==region_endpoint1||graph_regions[*it].region==region_endpoint2)
-			    component_exterior[vertex_component[*it]]=true;
-			  for(graph_traits<graph_t>::out_edge_iterator e = out_edges(*it,graph_regions).first;e!=out_edges(*it,graph_regions).second;e++)
-			    {
-			      if(graph_regions[*e].length==2&&graph_regions[*e].crossing>=0&&crossing_type[graph_regions[*e].crossing]==2)//only edges of length 2 are considered that not yet smoothed
-				{
-				  component_sign[vertex_component[*it]]+=graph_regions[*e].sign;
-				  component_multiplicity[vertex_component[*it]]+=graph_regions[*e].multiplicity;
-				}
-			    }
-			}
-
-		      if(flag_debug)
+		      if(!use_region_cache||verify_region_cache)
+                        {
+                          vector<int> reference_sign(ncomponents,0),reference_multiplicity(ncomponents,0),reference_exterior(ncomponents,false);
+                          for(graph_traits<graph_t>::vertex_iterator v=vertices(graph_regions).first;v!=vertices(graph_regions).second;++v)
+                            {
+                              int component=vertex_component[*v],region=graph_regions[*v].region;
+                              if(region==1||region==region_endpoint1||region==region_endpoint2) reference_exterior[component]=true;
+                              for(graph_traits<graph_t>::out_edge_iterator edge=out_edges(*v,graph_regions).first;edge!=out_edges(*v,graph_regions).second;++edge)
+                                if(graph_regions[*edge].length==2&&graph_regions[*edge].crossing>=0&&crossing_type[graph_regions[*edge].crossing]==2)
+                                  {
+                                    reference_sign[component]+=graph_regions[*edge].sign;
+                                    reference_multiplicity[component]+=graph_regions[*edge].multiplicity;
+                                  }
+                            }
+                          if(verify_region_cache&&(component_sign!=reference_sign||component_multiplicity!=reference_multiplicity||component_exterior!=reference_exterior))
+                            throw logic_error("Incremental region statistics disagree with graph");
+                          if(!use_region_cache)
+                            {
+                              component_sign.swap(reference_sign); component_multiplicity.swap(reference_multiplicity);
+                              component_exterior.swap(reference_exterior);
+                            }
+                        }
+                      if(flag_debug)
 			{
 			  cerr<<debug_spacer<<"| current crossing_type ";
 			  for(int i=0;i<crossing_type.size();i++)
@@ -1001,27 +1102,15 @@ Polynomial PolynomialInvariant::jones_recursive(string method,vector<int> & cros
 	      cerr<<debug_spacer<<"| total_typeI_removal="<<total_typeI_removal<<endl;
 	    }
 	}while(nb_simplifications>0);
-      //only used in method="region_order"
-      total_multiplicity.clear();
-      total_sign.clear();
-      int r;
-      for(int i=0;i<ncomponents;i++)
-	{
-	  for (graph_traits<graph_t>::vertex_iterator it=vertices(graph_regions).first; it!=vertices(graph_regions).second;it++)
-	    {
-	      if(vertex_component[*it]==i)
-		{
-		  r=graph_regions[*it].region;
-		  if(total_multiplicity.size()<=r)
-		    {
-		      total_multiplicity.resize(r+1,0);
-		      total_sign.resize(r+1,0);
-		    }
-		  total_multiplicity[r]=component_multiplicity[i];
-		  total_sign[r]=component_sign[i];
-		}
-	    }
-	}
+      // Map each region to its component's score in one pass.
+      total_multiplicity.assign(map_region_to_vertex.size(),0);
+      total_sign.assign(map_region_to_vertex.size(),0);
+      for(graph_traits<graph_t>::vertex_iterator it=vertices(graph_regions).first;it!=vertices(graph_regions).second;++it)
+        {
+          int region=graph_regions[*it].region, component=vertex_component[*it];
+          total_multiplicity[region]=component_multiplicity[component];
+          total_sign[region]=component_sign[component];
+        }
     }
   
   
@@ -1052,7 +1141,7 @@ Polynomial PolynomialInvariant::jones_recursive(string method,vector<int> & cros
       graph_t_zero_length graph_regions_filtered(graph_regions, edge_predicate_zero_length(graph_regions)); 
       //nb connected components
       vector<int> vertex_component(num_vertices(graph_regions_filtered));
-      int ncomponents = connected_components(graph_regions_filtered, &vertex_component[0]);
+      int ncomponents = get_region_components(vertex_component);
 
       //////eval polynomial
       int nrings=ncomponents-1;
@@ -1368,22 +1457,26 @@ Polynomial PolynomialInvariant::jones_recursive(string method,vector<int> & cros
   remaining_crossings.erase(it);
   smoothed_crossings.push_back(n);
 
+  const size_t branch_checkpoint=region_components.snapshot();
   crossing_type[n]=0;
+  join_smoothed_crossing(n,0);
   //assign length to edge n in graph_region
   if(map_crossing_to_edge_1[n].second)
     graph_regions[map_crossing_to_edge_1[n].first].length=2*crossing_type[n];
   if(map_crossing_to_edge_2[n].second)
     graph_regions[map_crossing_to_edge_2[n].first].length=2-2*crossing_type[n];  
-  polynomial_result.add(1,"A");//A^1
-  polynomial_result.multiply(jones_recursive(method,crossing_type,remaining_crossings,n),true);//A^s*jones_recursive(crossing_type=0)
+  polynomial_result=jones_recursive(method,crossing_type,remaining_crossings,n);
+  polynomial_result.shift_exponents("A",1);//A*jones_recursive(crossing_type=0)
+  region_components.rollback(branch_checkpoint);
   crossing_type[n]=1;
+  join_smoothed_crossing(n,1);
   //assign length to edge n in graph_region
   if(map_crossing_to_edge_1[n].second)
     graph_regions[map_crossing_to_edge_1[n].first].length=2*crossing_type[n];
   if(map_crossing_to_edge_2[n].second)
     graph_regions[map_crossing_to_edge_2[n].first].length=2-2*crossing_type[n];  
-  polynomial_tmp.add(1,"A",-1);//A^-1     
-  polynomial_tmp.multiply(jones_recursive(method,crossing_type,remaining_crossings,n),true);//A^-1*jones_recursive(crossing_type=1)
+  polynomial_tmp=jones_recursive(method,crossing_type,remaining_crossings,n);
+  polynomial_tmp.shift_exponents("A",-1);//A^-1*jones_recursive(crossing_type=1)
 
   polynomial_result.add(polynomial_tmp,true);//A^1*jones_recursive(crossing_type=0)+A^(-1)*jones_recursive(crossing_type=1)
   //multiply by (-A^3)^total_typeI_removal
@@ -1448,5 +1541,3 @@ bool PolynomialInvariant::combination_next(vector<int> & bits)
     }
   return true;
 }
-
-

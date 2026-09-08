@@ -16,6 +16,7 @@
 // along with Knoto-ID.  If not, see <http://www.gnu.org/licenses/>.
 
 #include "Polynomial.hh"
+#include <limits>
 
 
 using namespace std;
@@ -75,6 +76,13 @@ void Polynomial::add(const Polynomial & p,bool flag_force)
       cerr<<"ERROR Polynomial::add(): polynomial do not have the same variables."<<endl;
       exit(1);
     }
+  if(exact_arithmetic||p.exact_arithmetic)
+    {
+      ExactTerms result=exact_terms(), other=p.exact_terms();
+      for(ExactTerms::const_iterator it=other.begin();it!=other.end();++it) result[it->first]+=it->second;
+      exact_coefficients.swap(result); coefficients.clear(); exact_arithmetic=true;
+      clean(); return;
+    }
   for(map<vector<long>,double>::const_iterator it=p.coefficients.begin();it!=p.coefficients.end();it++)
     {
       coefficients[it->first]+=it->second;
@@ -84,6 +92,18 @@ void Polynomial::add(const Polynomial & p,bool flag_force)
 //---------------------------------------------------------------------------
 void Polynomial::add(double coefficient,string var,long exponent)
 {
+  if(exact_arithmetic)
+    {
+      vector<long> exponents(var_names_to_index.size(),0);
+      if(!var.empty())
+        {
+          map<string,int>::const_iterator it=var_names_to_index.find(var);
+          if(it==var_names_to_index.end()) throw invalid_argument("Polynomial::add(): unknown variable");
+          exponents[it->second]=exponent;
+        }
+      exact_coefficients[exponents]+=ExactCoefficient(coefficient);
+      clean(); return;
+    }
   if(var=="")
     {
       vector<long> exps(var_names_to_index.size(),0);
@@ -119,6 +139,19 @@ void Polynomial::multiply(const Polynomial & p,bool flag_force)
       exit(1);
     }
   
+  if(exact_arithmetic||p.exact_arithmetic)
+    {
+      ExactTerms left=exact_terms(), right=p.exact_terms(), result;
+      for(ExactTerms::const_iterator a=left.begin();a!=left.end();++a)
+        for(ExactTerms::const_iterator b=right.begin();b!=right.end();++b)
+          {
+            vector<long> powers=a->first;
+            for(size_t i=0;i<powers.size();++i) powers[i]=IntegerLaurent::checked_add(powers[i],b->first[i]);
+            result[powers]+=a->second*b->second;
+          }
+      exact_coefficients.swap(result); coefficients.clear(); exact_arithmetic=true;
+      clean(); return;
+    }
   map<vector<long>,double> coefficients_tmp;//coefficient(n,m)=coefficient[pair(n,m)]
   vector<long> exponents(var_names_to_index.size(),0);
   for(map<vector<long>,double>::iterator it1=coefficients.begin();it1!=coefficients.end();it1++)
@@ -136,6 +169,68 @@ void Polynomial::multiply(const Polynomial & p,bool flag_force)
 }
 
 //---------------------------------------------------------------------------
+void Polynomial::shift_exponents(const string & var,long exponent)
+{
+  map<string,int>::const_iterator variable=var_names_to_index.find(var);
+  if(variable==var_names_to_index.end())
+    throw invalid_argument("Polynomial::shift_exponents(): unknown variable");
+  if(exact_arithmetic)
+    {
+      ExactTerms shifted;
+      for(ExactTerms::const_iterator it=exact_coefficients.begin();it!=exact_coefficients.end();++it)
+        {
+          vector<long> powers=it->first;
+          powers[variable->second]=IntegerLaurent::checked_add(powers[variable->second],exponent);
+          shifted.insert(shifted.end(),make_pair(powers,it->second));
+        }
+      exact_coefficients.swap(shifted); return;
+    }
+  if(exponent==0)
+    {
+      clean();
+      return;
+    }
+
+  const int index=variable->second;
+  map<vector<long>,double> shifted;
+  for(map<vector<long>,double>::const_iterator it=coefficients.begin();it!=coefficients.end();++it)
+    {
+      // Parsing can leave explicit zero terms. Match multiply()'s cleanup.
+      if(fabs(it->second)<ZERO)
+        continue;
+      vector<long> exponents=it->first;
+      const long current=exponents[index];
+      if((exponent>0&&current>numeric_limits<long>::max()-exponent)||
+         (exponent<0&&current<numeric_limits<long>::min()-exponent))
+        throw overflow_error("Polynomial::shift_exponents(): exponent overflow");
+      exponents[index]=current+exponent;
+      // Translation is injective and preserves lexicographic order, so every
+      // new key belongs at the end. No terms merge.
+      shifted.insert(shifted.end(),make_pair(exponents,it->second));
+    }
+  coefficients.swap(shifted);
+}
+
+//---------------------------------------------------------------------------
+Polynomial Polynomial::from_integer_laurent(const IntegerLaurent& value)
+{
+  Polynomial result(vector<string>(1,"A"));
+  result.exact_arithmetic=true;
+  for(size_t i=0;i<value.coefficients.size();++i)
+    if(value.coefficients[i]!=0)
+      result.exact_coefficients[vector<long>(1,IntegerLaurent::checked_add(value.offset,i))]=value.coefficients[i];
+  return result;
+}
+
+Polynomial::ExactTerms Polynomial::exact_terms() const
+{
+  if(exact_arithmetic) return exact_coefficients;
+  ExactTerms result;
+  for(map<vector<long>,double>::const_iterator it=coefficients.begin();it!=coefficients.end();++it)
+    if(fabs(it->second)>=ZERO) result[it->first]=ExactCoefficient(it->second);
+  return result;
+}
+
 vector<string> Polynomial::get_variable_names()const
 {
   vector<string> var_names(var_names_to_index.size());
@@ -171,6 +266,8 @@ bool Polynomial::load_from_string(string str,bool flag_keep_var_names)
 
 
   coefficients.clear();
+  exact_coefficients.clear();
+  exact_arithmetic=false;
   map<string,int> var_names_to_index_tmp;
   const boost::regex e1("[ \r]");
   str= regex_replace(str, e1, "", boost::match_default);
@@ -205,7 +302,7 @@ bool Polynomial::load_from_string(string str,bool flag_keep_var_names)
   const boost::regex var("(?:^|\\*)(?:([a-zA-Z]+[0-9a-zA-Z]*)(?:\\^([+-]*)([0-9]+))?)");
   boost::match_results<std::string::const_iterator> m2;
   vector<vector<pair<string,long> > > monomials_products;//monomials_products[n]=vector((variable1,exponent1),(variable2,exponent2),...) 
-  vector<double> monomials_coefficients;//monomials_coeff[n]=signed coefficient for n-th monomial
+  vector<IntegerLaurent::Integer> monomials_coefficients;//monomials_coeff[n]=signed coefficient for n-th monomial
   string str_matched="";
   //searc for monomials
   while(true)
@@ -223,12 +320,17 @@ bool Polynomial::load_from_string(string str,bool flag_keep_var_names)
 	    {
 	      return false;
 	    }
-	  double coef=1;
+	  IntegerLaurent::Integer coef=1;
 	  vector<pair<string,long> > product;
 	  if(m[2]!="")
-	    coef=atol(string(m[2].first,m[2].second).c_str());
+	    {
+              coef=0;
+              string digits(m[2].first,m[2].second);
+              for(size_t digit=0;digit<digits.size();++digit) { coef*=10; coef+=digits[digit]-'0'; }
+            }
 	  if(m[1]=="-")
 	    coef=-coef;
+          if(coef>9007199254740992LL||coef< -9007199254740992LL) exact_arithmetic=true;
 	  //search with monomial
 	  start2=m[3].first;
 	  end2=m[3].second;
@@ -310,7 +412,8 @@ bool Polynomial::load_from_string(string str,bool flag_keep_var_names)
 	  int var_index=var_names_to_index[monomials_products[n][i].first];
 	  exponents[var_index]+=monomials_products[n][i].second;
 	}
-      coefficients[exponents]=monomials_coefficients[n];
+      if(exact_arithmetic) exact_coefficients[exponents]=monomials_coefficients[n];
+      else coefficients[exponents]=monomials_coefficients[n].convert_to<double>();
     }
 
   return true;
@@ -328,6 +431,34 @@ string Polynomial::to_string()const
 ostream& operator<<(ostream& out, const Polynomial& p)
 {
   vector<string> var_names=p.get_variable_names();
+  if(p.exact_arithmetic)
+    {
+      bool any=false;
+      for(Polynomial::ExactTerms::const_iterator it=p.exact_coefficients.begin();it!=p.exact_coefficients.end();++it)
+        {
+          if(it->second==0) continue;
+          any=true;
+          Polynomial::ExactCoefficient magnitude=it->second<0 ? -it->second : it->second;
+          out<<(it->second<0 ? " - " : " + ");
+          bool written=magnitude!=1;
+          if(written)
+            {
+              if(denominator(magnitude)==1) out<<numerator(magnitude);
+              else out<<"("<<numerator(magnitude)<<"/"<<denominator(magnitude)<<")";
+            }
+          for(size_t i=0;i<it->first.size();++i)
+            if(it->first[i]!=0)
+              {
+                if(written) out<<"*";
+                out<<var_names[i];
+                if(it->first[i]!=1) out<<"^("<<it->first[i]<<")";
+                written=true;
+              }
+          if(!written) out<<"1";
+        }
+      if(!any) out<<"0";
+      return out;
+    }
   if(p.coefficients.size()==0)
     {
       out<<"0";
@@ -395,6 +526,7 @@ bool Polynomial::operator==(const Polynomial &p)const
   
   if(var_names_to_index==p.var_names_to_index)
     {
+      if(exact_arithmetic||p.exact_arithmetic) return exact_terms()==p.exact_terms();
       return coefficients==p.coefficients;
     }
   else
@@ -408,6 +540,12 @@ bool Polynomial::operator==(const Polynomial &p)const
 //---------------------------------------------------------------------------
 void Polynomial::clean()
 {
+  if(exact_arithmetic)
+    {
+      for(ExactTerms::iterator it=exact_coefficients.begin();it!=exact_coefficients.end();)
+        { if(it->second==0) exact_coefficients.erase(it++); else ++it; }
+      return;
+    }
   map<vector<long>,double>::iterator it=coefficients.begin();
   while(it!=coefficients.end())
     {

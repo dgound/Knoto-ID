@@ -25,6 +25,7 @@
 #include <sstream>
 #include <boost/regex.hpp>
 #include <stdexcept>
+#include "IntegerLaurent.hh"
 
 
 #ifndef ZERO
@@ -47,6 +48,13 @@ public:
   void add(const Polynomial & p,bool flag_force=false);
   void add(double coefficient,std::string var="",long exponent=1);//add coefficient*var^exponent. If var=="" add only coefficient and ignore exponent
   void multiply(const Polynomial & p,bool flag_force=false);
+  // Multiply by var^exponent by translating exponents; nonzero coefficients
+  // are unchanged. Uses the same zero-term cleanup as multiply().
+  // var must already exist. Throws on exponent overflow, leaving *this unchanged.
+  void shift_exponents(const std::string & var,long exponent);
+  // Exact result adapter for the integer frontier engine. Subsequent arithmetic
+  // on such a result remains exact, including mixed binary-fraction inputs.
+  static Polynomial from_integer_laurent(const IntegerLaurent& value);
   //not used// void multiply_monomial(double coefficient,long n,long m);//multiply by coefficient*x^n*y^m
 
 
@@ -64,6 +72,11 @@ public:
   bool operator==(const Polynomial &p)const;
   
 private:
+  typedef boost::multiprecision::cpp_rational ExactCoefficient;
+  typedef std::map<std::vector<long>,ExactCoefficient> ExactTerms;
+  bool exact_arithmetic=false;
+  ExactTerms exact_coefficients;
+  ExactTerms exact_terms() const;
   void clean();//remove coefficients=0
   int add_variable(std::string var_name);//add variable var_name and return its index. WARNING: computationally heavy. This will reorder all variables (change var_name_to_index), the coefficients map will have to be recreated.
 

@@ -1,6 +1,10 @@
 cmake_minimum_required(VERSION 2.8)
 project(KNOTOID)
 
+# Required by the exact integer backend with current Boost releases.
+set(CMAKE_CXX_STANDARD 14)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
 SET(KNOTOID_VERSION_MAJOR 1)
 SET(KNOTOID_VERSION_MINOR 4)
 SET(KNOTOID_VERSION_PATCH 0)
@@ -54,4 +58,3 @@ set(CPACK_INCLUDE_TOPLEVEL_DIRECTORY ON)
 
 
 INCLUDE(CPack)
-

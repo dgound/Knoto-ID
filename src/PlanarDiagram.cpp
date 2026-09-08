@@ -2214,7 +2214,8 @@ void PlanarDiagram::clean()
 	  arcindexes.insert(crossings[n].arc3);
 	}
       int count=0;
-      vector<int> newarcindexes(*max_element(arcindexes.begin(),arcindexes.end())+1,-1);
+      // An empty diagram has no maximum arc; dereferencing end() here is UB.
+      vector<int> newarcindexes(arcindexes.empty() ? 0 : *arcindexes.rbegin()+1,-1);
       for(set<int>::iterator it=arcindexes.begin();it!=arcindexes.end();it++)
 	{
 	  if(*it>=0)

@@ -29,6 +29,8 @@
 #include <PlanarDiagram.hh>
 #include <Polynomial.hh>
 #include <stdexcept>
+#include "RollbackUnionFind.hh"
+#include "FrontierJones.hh"
 
 //for boost graphs
 #include <boost/graph/adjacency_list.hpp>
@@ -52,10 +54,24 @@ public:
   void set_timeout(time_t t){timeout=t;}//timeout=0 => no timeout
   time_t get_timeout(){return timeout;}
   Polynomial get_polynomial_simple();//not implemented for (loop) arrow polynomial (flag_arrow_polynomial=true)
-  Polynomial get_polynomial_recursive(std::string method="default",bool flag_silent=false);//method=default, crossing_order, arc_order, region_order
+  Polynomial get_polynomial_recursive(std::string method="default",bool flag_silent=false);//also: auto, frontier, legacy, verify
+  void set_frontier_limits(std::size_t states,std::size_t coefficients)
+  {
+    if(states==0||coefficients==0) throw std::invalid_argument("Frontier budgets must be positive");
+    frontier_max_states=states; frontier_max_coefficients=coefficients;
+  }
+  FrontierStatistics get_frontier_statistics() const { return frontier_statistics; }
 
 
 private:
+  std::size_t frontier_max_states=65536,frontier_max_coefficients=4194304;
+  FrontierStatistics frontier_statistics;
+  int boundary_arc_capacity;
+  RollbackUnionFind region_components;
+  bool use_region_cache;
+  bool verify_region_cache;
+  void join_smoothed_crossing(int crossing,int type);
+  int get_region_components(std::vector<int>& labels);
   Polynomial jones_recursive(std::string method,std::vector<int> & crossing_type,std::set<int> & remaining_crossings,int last_smoothed_crossing=-1);
   void combination_first(std::vector<int> & bits);
   bool combination_next(std::vector<int> & bits);//if not cyclic, ignore first and last bit

@@ -261,7 +261,29 @@ class KnotoID:
                               max_nb_random_moves_III:int = 100_000,
                               max_nb_unsuccessfull_random_moves_III:int = 2_000,
                               timeout:int=1,
-                              knotted_core:bool=False):
+                              knotted_core:bool=False,
+                              jones_method:str='recursive'):
+        """Analyze projections using the selected Jones evaluation method.
+
+        ``frontier`` uses exact integer arithmetic for knots and spherical
+        Jones knotoids, raising on unsupported variants or exhausted budgets.
+        ``auto`` falls back to cached, double-based recursion when necessary.
+        The default ``recursive`` retains cached recursion. Existing recursive
+        ordering methods and ``simple`` are also accepted.
+        """
+        methods = {
+            'recursive': 'default',
+            'recursive-crossing-order': 'crossing_order',
+            'recursive-arc-order': 'arc_order',
+            'recursive-region-order': 'region_order',
+            'recursive-legacy': 'legacy',
+            'recursive-verify': 'verify',
+            'frontier': 'frontier',
+            'auto': 'auto',
+            'simple': None,
+        }
+        if jones_method not in methods:
+            raise ValueError(f"Unknown jones_method: {jones_method!r}")
 
         self.validate_arguments(matrix, max_nb_random_moves_III, max_nb_unsuccessfull_random_moves_III, timeout, simplify_diagram)
 
@@ -305,9 +327,14 @@ class KnotoID:
                     try:
                         jones = kn.PolynomialInvariant(diagram, self.flag_planar, self.flag_arrow_polynomial, self.flag_debug)
                         jones.set_timeout(timeout)
-                        jones_polynomial = jones.get_polynomial_recursive()
+                        if jones_method == 'simple':
+                            jones_polynomial = jones.get_polynomial_simple()
+                        else:
+                            jones_polynomial = jones.get_polynomial_recursive(methods[jones_method])
                         self.update_histogram(histogram, str(jones_polynomial), weight)
                     except Exception as e:
+                        if jones_method == 'frontier' and 'PolynomialInvariant: Timeout.' not in str(e):
+                            raise
                         print(f"Error: {str(e)}")
                         self.update_histogram(histogram, "TIMEOUT", weight)
                 else:
@@ -359,6 +386,12 @@ class KnotoID:
                      max_nb_unsuccessfull_random_moves_III:int = 2_000,
                      debug:bool=None
                      ):
+        """Find the knotted core using the requested ``jones_method``.
+
+        ``frontier`` selects exact Jones evaluation for knots and spherical
+        Jones knotoids. ``auto`` permits fallback to double-based recursion;
+        ``recursive`` is the default.
+        """
         print('Performing knotted core analysis.')
         if all_chains:
             print('Sub-chain analysis enabled.')
