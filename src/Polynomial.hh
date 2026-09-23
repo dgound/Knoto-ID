@@ -55,6 +55,11 @@ public:
   // Exact result adapter for the integer frontier engine. Subsequent arithmetic
   // on such a result remains exact, including mixed binary-fraction inputs.
   static Polynomial from_integer_laurent(const IntegerLaurent& value);
+  // Adapt a univariate integer Laurent polynomial into a selected variable of
+  // a multivariate polynomial, while fixing the other exponents.
+  static Polynomial from_integer_laurent(const IntegerLaurent& value,
+                                         const std::vector<std::string>& variables,
+                                         const std::vector<long>& fixed_exponents);
   //not used// void multiply_monomial(double coefficient,long n,long m);//multiply by coefficient*x^n*y^m
 
 

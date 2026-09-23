@@ -45,6 +45,18 @@ string closure_method="open";
 string names_db_filename="";
 time_t timeout=0;
 
+// The recursive ordering/debug variants apply only to the ordinary Jones
+// recursion. Preserve their historical DBC behavior by mapping them to the
+// DBC exhaustive state sum; `simple`, `frontier`, and `auto` stay selectable.
+string double_branched_cover_method(const string& method)
+{
+  if(method=="recursive"||method=="recursive-crossing-order"||
+     method=="recursive-arc-order"||method=="recursive-region-order"||
+     method=="recursive-legacy"||method=="recursive-verify")
+    return "default";
+  return method;
+}
+
 void display_usage(char **argv,bool flag_help_all=false){
   cerr<<endl;
   cerr<<"Usage: "<<argv[0]<<" [OPTIONS] FILENAME"<<endl;
@@ -255,8 +267,10 @@ void display_usage(char **argv,bool flag_help_all=false){
       cerr<<"               M=recursive-crossing-order"<<endl;
       cerr<<"               M=recursive-arc-order"<<endl;
       cerr<<"               M=recursive-region-order"<<endl;
-      cerr<<"               M=auto (frontier for spherical Jones; recursive fallback)"<<endl;
-      cerr<<"               M=frontier (spherical Jones only, exact integer coefficients)"<<endl;
+      cerr<<"               M=auto (frontier state sum with evaluator fallback)"<<endl;
+      cerr<<"               M=frontier (exact frontier for Jones, Turaev, and arrow variants)"<<endl;
+      cerr<<"                 For --double-branched-cover, recursive variants use its default state sum."<<endl;
+      cerr<<"                 simple, auto, and frontier remain available for DBC."<<endl;
       cerr<<"               M=recursive-legacy or recursive-verify (graph reference/checks)"<<endl;
       cerr<<endl;
       cerr<<"  -d, --debug"<<endl;
@@ -787,7 +801,9 @@ int main(int argc, char **argv)
 	      diagram.save_to_file_list(cerr);
 	    }
 	  /////polynomial invariants
-	  if(flag_cyclic)
+	  if(flag_double_branched_cover)
+	    cerr<<"polynomial invariant: double-branched-cover Jones polynomial (A,v)."<<endl;
+	  else if(flag_cyclic)
 	    {
 	      cerr<<"polynomial invariant: classical Jones polynomial."<<endl;
 	    }
@@ -872,7 +888,7 @@ int main(int argc, char **argv)
 	      try
 		{
 		  if(flag_double_branched_cover)
-		    jones_polynomial=double_branched_cover_polynomial(diagram,timeout);
+		    jones_polynomial=double_branched_cover_polynomial(diagram,timeout,double_branched_cover_method(jones_method));
 		  else if(jones_method=="simple")
 		    jones_polynomial=jones->get_polynomial_simple();
 		  else if(jones_method=="auto"||jones_method=="frontier")
@@ -967,7 +983,9 @@ int main(int argc, char **argv)
   else//xyz format
     {
       /////polynomial invariants
-      if(closure_method!="open")//cyclic
+      if(flag_double_branched_cover)
+	 cerr<<"polynomial invariant: double-branched-cover Jones polynomial (A,v)."<<endl;
+      else if(closure_method!="open")//cyclic
 	{
 	  cerr<<"polynomial invariant: classical Jones polynomial."<<endl;
 	}
@@ -1120,7 +1138,7 @@ int main(int argc, char **argv)
 		      try
 			{
 			  if(flag_double_branched_cover)
-			    jones_polynomial=double_branched_cover_polynomial(diagram,timeout);
+			    jones_polynomial=double_branched_cover_polynomial(diagram,timeout,double_branched_cover_method(jones_method));
 			  else if(jones_method=="simple")
 			    jones_polynomial=jones->get_polynomial_simple();
 			  else if(jones_method=="auto"||jones_method=="frontier")
@@ -1370,7 +1388,7 @@ int main(int argc, char **argv)
 	      try
 		{
 		  if(flag_double_branched_cover)
-		    jones_polynomial=double_branched_cover_polynomial(diagram,timeout);
+	    jones_polynomial=double_branched_cover_polynomial(diagram,timeout,double_branched_cover_method(jones_method));
 		  else if(jones_method=="simple")
 		    jones_polynomial=jones->get_polynomial_simple();
 		  else if(jones_method=="auto"||jones_method=="frontier")

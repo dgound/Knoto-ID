@@ -1,4 +1,6 @@
 #include "PolynomialInvariant.hh"
+#include "DecoratedFrontier.hh"
+#include "PlanarFrontier.hh"
 #include "Polygon.hh"
 #include <random>
 
@@ -23,24 +25,73 @@ void check_diagram(PlanarDiagram diagram,bool planar,bool arrow,bool cyclic)
   equal(reference,engine.get_polynomial_recursive("verify",true),"Verified regions/statistics/boundaries");
   equal(reference,engine.get_polynomial_recursive("arc_order",true),"Alternative crossing order");
   equal(reference,engine.get_polynomial_recursive("auto",true),"Automatic engine");
-  const bool supported=cyclic||diagram.is_cyclic()||(!planar&&!arrow);
-  if(supported)
-    {
-      equal(reference,engine.get_polynomial_recursive("frontier",true),"Frontier bracket");
-      equal(reference,engine.get_polynomial_recursive("verify",true),"Reuse after frontier evaluation");
-    }
-  else
-    {
-      bool rejected=false;
-      try { engine.get_polynomial_recursive("frontier",true); }
-      catch(const std::invalid_argument&) { rejected=true; }
-      require(rejected,"Unsupported invariant must not use frontier states");
-    }
+  equal(reference,engine.get_polynomial_recursive("frontier",true),"Frontier bracket");
+  equal(reference,engine.get_polynomial_recursive("verify",true),"Reuse after frontier evaluation");
   if(!arrow&&diagram.get_nb_crossings(true)<=12)
     equal(reference,engine.get_polynomial_simple(),"Independent exhaustive smoothing");
   diagram.simplify();
   PolynomialInvariant simplified(diagram,planar,arrow);
   equal(reference,simplified.get_polynomial_recursive("auto",true),"Reidemeister I/II invariance");
+}
+
+int encode_word(const std::vector<int>& word)
+{
+  if(word.empty()) return 0;
+  for(std::size_t i=1;i<word.size();++i)
+    require(word[i]!=word[i-1],"Reference cusp word is not reduced");
+  return word[0]*static_cast<int>(word.size());
+}
+
+std::vector<int> reduce_word(const std::vector<int>& word)
+{
+  std::vector<int> result;
+  for(std::size_t i=0;i<word.size();++i)
+    {
+      require(word[i]==-1||word[i]==1,"Cusp letters must be signed units");
+      if(!result.empty()&&result.back()==word[i]) result.pop_back();
+      else result.push_back(word[i]);
+    }
+  return result;
+}
+
+std::vector<int> decode_word(int word)
+{
+  std::vector<int> result;
+  const int sign=word<0 ? -1 : 1;
+  const int length=word<0 ? -word : word;
+  for(int i=0;i<length;++i) result.push_back((i&1) ? -sign : sign);
+  return result;
+}
+
+void check_cusp_word_algebra()
+{
+  using decorated_frontier_detail::concatenate_words;
+  using decorated_frontier_detail::reverse_word;
+  require(concatenate_words(1,1)==0,"Equal adjacent cusp letters did not cancel");
+  require(concatenate_words(2,-1)==1,"Cusp cancellation did not propagate through an alternating word");
+  require(reverse_word(2)==2&&reverse_word(3)==-3&&reverse_word(-4)==-4,
+          "Signed cusp word reversal is incorrect");
+
+  std::mt19937 random(910237);
+  std::uniform_int_distribution<int> length(0,40),letter(0,1);
+  for(int trial=0;trial<5000;++trial)
+    {
+      std::vector<int> left(length(random)),right(length(random));
+      for(std::size_t i=0;i<left.size();++i) left[i]=letter(random) ? 1 : -1;
+      for(std::size_t i=0;i<right.size();++i) right[i]=letter(random) ? 1 : -1;
+      const std::vector<int> reduced_left=reduce_word(left);
+      const std::vector<int> reduced_right=reduce_word(right);
+      std::vector<int> joined=reduced_left;
+      joined.insert(joined.end(),reduced_right.begin(),reduced_right.end());
+      require(concatenate_words(encode_word(reduced_left),encode_word(reduced_right))==
+              encode_word(reduce_word(joined)),"Encoded cusp concatenation differs from stack reduction");
+
+      std::vector<int> reversed;
+      for(std::vector<int>::const_reverse_iterator it=reduced_left.rbegin();it!=reduced_left.rend();++it)
+        reversed.push_back(-*it);
+      require(decode_word(reverse_word(encode_word(reduced_left)))==reversed,
+              "Encoded cusp reversal differs from reverse-and-flip");
+    }
 }
 
 void check_exact_arithmetic()
@@ -91,6 +142,7 @@ int main(int argc,char** argv)
       require(components.find(0)==components.find(1)&&components.find(0)!=components.find(2),"Outer rollback");
 
       check_exact_arithmetic();
+      check_cusp_word_algebra();
       const char* families[]={"closed","open_sphere","open_plane"};
       for(int family=0;family<3;++family)
         for(int fixture=0;fixture<3;++fixture)
@@ -107,6 +159,43 @@ int main(int argc,char** argv)
                   check_diagram(diagram,family==2,arrow,family==0);
                 }
           }
+
+      // This six-crossing input was the first exact6 batch row whose DBC
+      // region graph was reported disconnected. Keep its loop-arrow result
+      // and frontier-vs-recursive comparison as a regression case.
+      {
+        PlanarDiagram diagram(true);
+        diagram.load_from_string_extended_gauss_code(
+          "1 2 3 -3 -2 -1 -4 -5 -6 4 5 6 -+--+- 1 5",false);
+        context="Reported six-crossing DBC failure loop-arrow case";
+        check_diagram(diagram,true,true,false);
+        PolynomialInvariant arrow_engine(diagram,true,true);
+        require(arrow_engine.get_polynomial_recursive("frontier",true).to_string()==
+                " - A^(2)*v - A^(4)",
+                "Reported six-crossing loop-arrow polynomial changed");
+
+        Polynomial reference=arrow_engine.get_polynomial_recursive("legacy",true);
+        arrow_engine.set_frontier_limits(1,1);
+        bool limited=false;
+        try { arrow_engine.get_polynomial_recursive("frontier",true); }
+        catch(const FrontierLimit&) { limited=true; }
+        require(limited,"Planar loop-arrow frontier budget did not trigger");
+        equal(reference,arrow_engine.get_polynomial_recursive("auto",true),
+              "Planar loop-arrow budget fallback");
+        arrow_engine.set_frontier_limits(65536,4194304);
+        equal(reference,arrow_engine.get_polynomial_recursive("frontier",true),
+              "Planar loop-arrow reuse after budget exhaustion");
+
+        FrontierStatistics expired_statistics;
+        bool timed_out=false;
+        try
+          {
+            decorated_frontier(diagram.get_crossings(),false,true,std::set<int>(),
+              65536,4194304,1,time(NULL)-2,expired_statistics);
+          }
+        catch(const std::runtime_error&) { timed_out=true; }
+        require(timed_out,"Expired decorated-frontier deadline did not trigger");
+      }
 
       // Deterministic spatial curves give valid planar diagrams with diverse
       // endpoints, faces, self-loops, and crossing patterns, without assuming
@@ -169,6 +258,26 @@ int main(int argc,char** argv)
       Polynomial composite_result=composite_engine.get_polynomial_recursive("frontier",true);
       equal(expected_composite,composite_result,"Independent connected-sum product beyond double precision");
       equal(composite_result,Polynomial(composite_result.to_string(),std::vector<std::string>(1,"A")),"Large invariant serialization round-trip");
+
+      const std::vector<std::string> annular_variables={"A","v"};
+      FrontierStatistics annular_statistics;
+      std::map<std::pair<int,int>,IntegerLaurent> ordinary_decorated=decorated_frontier(
+        composite.get_crossings(),true,false,std::set<int>(),65536,4194304,10,time(NULL),annular_statistics);
+      Polynomial ordinary_annular=assemble_decorated_frontier(
+        ordinary_decorated,annular_variables,true,true,false,composite.get_writhe());
+      Polynomial expected_annular(composite_result.to_string(),annular_variables);
+      equal(expected_annular,ordinary_annular,"Decorated closed frontier delta normalization");
+
+      std::set<int> one_marked_arc; one_marked_arc.insert(0);
+      FrontierStatistics marked_statistics;
+      std::map<std::pair<int,int>,IntegerLaurent> marked_decorated=decorated_frontier(
+        composite.get_crossings(),true,false,one_marked_arc,65536,4194304,10,time(NULL),marked_statistics);
+      Polynomial marked_annular=assemble_decorated_frontier(
+        marked_decorated,annular_variables,true,true,false,composite.get_writhe());
+      Polynomial expected_marked=expected_annular;
+      Polynomial v(annular_variables); v.add(1,"v");
+      expected_marked.multiply(v,true);
+      equal(expected_marked,marked_annular,"One marked arc makes exactly one essential closed loop");
 
       context="Resource limits";
       PlanarDiagram trefoil(false);

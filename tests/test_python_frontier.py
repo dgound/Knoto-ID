@@ -20,6 +20,16 @@ class PythonFrontierTest(unittest.TestCase):
             engine.get_polynomial_recursive('frontier', True)
         self.assertEqual(result, engine.get_polynomial_recursive('auto', True).to_string())
 
+    def test_planar_loop_arrow_frontier(self):
+        diagram = kn.PlanarDiagram(True)
+        diagram.load_from_string_extended_gauss_code(
+            "1 2 3 -4 -5 -6 -1 -2 -3 4 5 6 -+--+- 2 8", False)
+        engine = kn.PolynomialInvariant(diagram, True, True)
+        self.assertEqual(
+            engine.get_polynomial_recursive('default', True),
+            engine.get_polynomial_recursive('frontier', True),
+        )
+
     def setUp(self):
         self.analyzer = KnotoID(
             projections_list='precomputed',

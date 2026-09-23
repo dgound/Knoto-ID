@@ -2,6 +2,7 @@
 // C++ port of double_branched_cover/two_fold_py3.py. See DoubleBranchedCover.hh.
 
 #include "DoubleBranchedCover.hh"
+#include "PlanarFrontier.hh"
 
 #include <algorithm>
 #include <array>
@@ -10,6 +11,7 @@
 #include <functional>
 #include <iostream>
 #include <map>
+#include <limits>
 #include <queue>
 #include <set>
 #include <sstream>
@@ -22,15 +24,11 @@ using std::pair;
 using std::set;
 using std::vector;
 
-// Following PolynomialInvariant, only a timeout is signalled with a thrown
-// std::runtime_error (interpreted as TIMEOUT by main.cpp); every other error
-// prints a message and exits.
+// Report malformed or unsupported diagrams through the same exception path as
+// timeouts so callers can handle a failed invariant without terminating a batch.
 [[noreturn]] static void dbc_error(const std::string &msg)
 {
-  std::cerr << "*********************************************************" << std::endl;
-  std::cerr << "ERROR " << msg << std::endl;
-  std::cerr << "*********************************************************" << std::endl;
-  std::exit(1);
+  throw std::runtime_error(msg);
 }
 
 namespace {
@@ -42,10 +40,35 @@ typedef vector<vector<Corner> > RegionList;      // regions, each a list of corn
 
 const int NONE = 0;   // sentinel for a "None" Gauss label (real labels are nonzero)
 
+void validate_gauss_code(const vector<int> &gauss, const vector<int> &signs)
+{
+  if (gauss.size() % 2 != 0)
+    dbc_error("double_branched_cover: Gauss code must have two visits per crossing");
+  const int n = (int)(gauss.size() / 2);
+  if ((int)signs.size() != n)
+    dbc_error("double_branched_cover: crossing-sign count does not match Gauss code");
+  vector<int> positive(n + 1, 0), negative(n + 1, 0);
+  for (int g : gauss)
+    {
+      if (g == 0 || std::abs(g) > n)
+        dbc_error("double_branched_cover: Gauss labels must be 1..crossing_count");
+      if (g > 0) positive[g]++;
+      else negative[-g]++;
+    }
+  for (int c = 1; c <= n; c++)
+    {
+      if (positive[c] != 1 || negative[c] != 1)
+        dbc_error("double_branched_cover: each crossing needs one positive and one negative visit");
+      if (signs[c - 1] != 1 && signs[c - 1] != -1)
+        dbc_error("double_branched_cover: crossing signs must be +1 or -1");
+    }
+}
+
 //----------------------------------------------------------------------------
 // Build PD from the (open) Gauss code.
 PD build_pd(const vector<int> &gauss, const vector<int> &signs)
 {
+  validate_gauss_code(gauss, signs);
   PD pd;
   set<int> checked;
   map<int, int> pos;
@@ -70,7 +93,9 @@ PD build_pd(const vector<int> &gauss, const vector<int> &signs)
 // Build PD of the cover (arc labels taken mod m = 2*max_label, cyclic).
 PD build_cover_pd(const vector<int> &gauss, const vector<int> &signs)
 {
+  validate_gauss_code(gauss, signs);
   PD pd;
+  if (gauss.empty()) return pd;
   set<int> checked;
   int max_n = *std::max_element(gauss.begin(), gauss.end());
   int m = 2 * max_n;
@@ -98,8 +123,9 @@ PD build_cover_pd(const vector<int> &gauss, const vector<int> &signs)
 
 //----------------------------------------------------------------------------
 // Trace the regions of the diagram.
-RegionList regions(const PD &pd)
+RegionList regions(const PD &pd, vector<Crossing4> *sector_regions = NULL)
 {
+  if (sector_regions) sector_regions->assign(pd.size(), Crossing4{{-1, -1, -1, -1}});
   set<Corner> checked;
   RegionList regionlist;
   int nb_endpoints = 0;
@@ -116,6 +142,12 @@ RegionList regions(const PD &pd)
         while (true)
           {
             checked.insert({i1, k1});
+            // The face walk enters along port k1 and leaves along port k1+1;
+            // this is the sector between ports k1-1 and k1 in the crossing's
+            // cyclic order. Record the face directly instead of inferring it
+            // later from arc labels, which can belong to several faces.
+            if (sector_regions)
+              (*sector_regions)[i1][(k1 + 3) % 4] = (int)regionlist.size();
             int d = pd[i1][k1] - pd[i1][(k1 + 2) % 4];
             if (d == 1 || d < -1) region.push_back({pd[i1][k1], 1});
             else if (d == -1 || d > 1) region.push_back({pd[i1][k1], -1});
@@ -137,66 +169,11 @@ RegionList regions(const PD &pd)
           }
         regionlist.push_back(region);
       }
+  if (sector_regions)
+    for (const Crossing4 &crossing : *sector_regions)
+      for (int r : crossing)
+        if (r < 0) dbc_error("double_branched_cover: incomplete crossing-sector region map");
   return regionlist;
-}
-
-// max region index r with label a in region r AND label b in region r
-int max_shared_region(const map<int, set<int> > &reg_of, int a, int b)
-{
-  int best = -1;
-  map<int, set<int> >::const_iterator ita = reg_of.find(a), itb = reg_of.find(b);
-  if (ita == reg_of.end() || itb == reg_of.end()) return best;
-  for (int r : ita->second) if (itb->second.count(r)) best = std::max(best, r);
-  return best;
-}
-
-//----------------------------------------------------------------------------
-// Which region borders each crossing corner (by arc label).
-vector<Crossing4> crossing_regions(const PD &pd, const RegionList &regions_list)
-{
-  map<int, set<int> > reg_of;
-  for (int ri = 0; ri < (int)regions_list.size(); ri++)
-    for (const Corner &c : regions_list[ri]) reg_of[c.first].insert(ri);
-  vector<Crossing4> out;
-  for (const Crossing4 &x : pd)
-    out.push_back({max_shared_region(reg_of, x[0], x[1]),
-                   max_shared_region(reg_of, x[1], x[2]),
-                   max_shared_region(reg_of, x[2], x[3]),
-                   max_shared_region(reg_of, x[3], x[0])});
-  return out;
-}
-
-// Which region borders each crossing corner (by (label,sign), for the cover).
-vector<Crossing4> crossing_regions_2(const PD &pd, const RegionList &regions_list)
-{
-  map<Corner, set<int> > reg_of;
-  for (int ri = 0; ri < (int)regions_list.size(); ri++)
-    for (const Corner &c : regions_list[ri]) reg_of[c].insert(ri);
-  auto mx = [&](Corner a, Corner b) {
-    int best = -1;
-    map<Corner, set<int> >::const_iterator ita = reg_of.find(a), itb = reg_of.find(b);
-    if (ita == reg_of.end() || itb == reg_of.end()) return best;
-    for (int r : ita->second) if (itb->second.count(r)) best = std::max(best, r);
-    return best;
-  };
-  vector<Crossing4> out;
-  for (const Crossing4 &x : pd)
-    {
-      int r0, r1, r2, r3;
-      int diff = x[1] - x[3];
-      if (diff == 1 || diff < -1)
-        {
-          r0 = mx({x[0], 1}, {x[1], 1});   r1 = mx({x[1], -1}, {x[2], 1});
-          r2 = mx({x[2], -1}, {x[3], -1}); r3 = mx({x[3], 1}, {x[0], -1});
-        }
-      else
-        {
-          r0 = mx({x[0], 1}, {x[1], -1});  r1 = mx({x[1], 1}, {x[2], 1});
-          r2 = mx({x[2], -1}, {x[3], 1});  r3 = mx({x[3], -1}, {x[0], -1});
-        }
-      out.push_back({r0, r1, r2, r3});
-    }
-  return out;
 }
 
 //----------------------------------------------------------------------------
@@ -271,7 +248,7 @@ Graph build_arc_graph(const vector<Crossing4> &crs, const PD &pd)
   Graph g;
   int maxnode = 0;
   for (const Crossing4 &c : crs) for (int j = 0; j < 4; j++) maxnode = std::max(maxnode, c[j]);
-  for (int n = 0; n < maxnode; n++) g.add_node(n);
+  for (int n = 0; n <= maxnode; n++) g.add_node(n);
   for (int i = 0; i < (int)pd.size(); i++)
     {
       const int *r = crs[i].data();
@@ -420,35 +397,40 @@ pair<vector<int>, vector<int> > renumber(const Cover &cover)
 // Find the two cover regions whose boundaries together give the lifted outer arcs.
 pair<vector<int>, vector<int> > find_in_out(const RegionList &cover_regions,
                                             const map<int, vector<int> > &new_out,
-                                            const vector<int> &orig_outer)
+                                            const vector<int> &orig_outer,
+                                            int *outside_region = NULL,
+                                            int *inside_region = NULL)
 {
   vector<int> out_in;
   for (int old : orig_outer)
     { const vector<int> &v = new_out.at(old); out_in.insert(out_in.end(), v.begin(), v.end()); }
   set<int> out_in_set(out_in.begin(), out_in.end());
 
-  RegionList all_regions;
-  for (const vector<Corner> &region : cover_regions)
+  vector<int> all_regions;
+  for (int ri = 0; ri < (int)cover_regions.size(); ri++)
     {
+      const vector<Corner> &region = cover_regions[ri];
       bool inside = true;
       for (const Corner &c : region) if (!out_in_set.count(c.first)) { inside = false; break; }
-      if (inside) all_regions.push_back(region);
+      if (inside) all_regions.push_back(ri);
     }
-  RegionList both;
+  pair<int, int> both(-1, -1);
   int flag = 0;
   for (int k = 0; k < (int)all_regions.size(); k++)
     for (int l = k + 1; l < (int)all_regions.size(); l++)
       {
         set<int> u;
-        for (const Corner &c : all_regions[k]) u.insert(c.first);
-        for (const Corner &c : all_regions[l]) u.insert(c.first);
-        if (u == out_in_set) { both.push_back(all_regions[k]); both.push_back(all_regions[l]); flag++; }
+        for (const Corner &c : cover_regions[all_regions[k]]) u.insert(c.first);
+        for (const Corner &c : cover_regions[all_regions[l]]) u.insert(c.first);
+        if (u == out_in_set) { both = {all_regions[k], all_regions[l]}; flag++; }
       }
   if (flag > 1) dbc_error("double_branched_cover: more than two boundary regions");
-  if (both.size() < 2) dbc_error("double_branched_cover: boundary regions not found");
+  if (flag == 0) dbc_error("double_branched_cover: boundary regions not found");
+  if (outside_region) *outside_region = both.first;
+  if (inside_region) *inside_region = both.second;
   vector<int> outside, inside_;
-  for (const Corner &c : both[0]) outside.push_back(c.first);
-  for (const Corner &c : both[1]) inside_.push_back(c.first);
+  for (const Corner &c : cover_regions[both.first]) outside.push_back(c.first);
+  for (const Corner &c : cover_regions[both.second]) inside_.push_back(c.first);
   return {outside, inside_};
 }
 
@@ -459,7 +441,7 @@ Graph build_graph_2(const vector<int> &state_bits, const vector<Crossing4> &crs)
   Graph g;
   int node_count = 0;
   for (const Crossing4 &c : crs) for (int j = 0; j < 4; j++) node_count = std::max(node_count, c[j]);
-  for (int n = 0; n < node_count; n++) g.add_node(n);
+  for (int n = 0; n <= node_count; n++) g.add_node(n);
 
   auto corner = [&](int u, int v) {
     if (g.has_edge(u, v)) { if (g.get_edge(u, v) > 1) g.set_edge(u, v, 1); }
@@ -513,14 +495,43 @@ int writhe_2(const PD &pd)
 
 int find_region_by_labels(const vector<int> &labels, const RegionList &regions_list)
 {
+  vector<int> exact_matches;
+  for (int i = 0; i < (int)regions_list.size(); i++)
+    {
+      vector<int> boundary;
+      for (const Corner &c : regions_list[i]) boundary.push_back(c.first);
+      if (boundary == labels) exact_matches.push_back(i);
+    }
+  if (exact_matches.size() == 1) return exact_matches[0];
+  if (exact_matches.size() > 1)
+    dbc_error("double_branched_cover: ambiguous ordered lift boundary");
+
+  // Preserve compatibility with manually constructed DBCLift values that
+  // provide only a boundary arc set, while refusing to guess if that set
+  // identifies more than one face.
   set<int> target(labels.begin(), labels.end());
+  int match = -1;
   for (int i = 0; i < (int)regions_list.size(); i++)
     {
       set<int> labs;
       for (const Corner &c : regions_list[i]) labs.insert(c.first);
-      if (labs == target) return i;
+      if (labs == target)
+        {
+          if (match >= 0) dbc_error("double_branched_cover: ambiguous lift boundary arc set");
+          match = i;
+        }
     }
+  if (match >= 0) return match;
   return -1;
+}
+
+vector<int> region_boundary_labels(const RegionList &regions_list, int region)
+{
+  if (region < 0 || region >= (int)regions_list.size())
+    dbc_error("double_branched_cover: lift boundary region index is out of range");
+  vector<int> boundary;
+  for (const Corner &c : regions_list[region]) boundary.push_back(c.first);
+  return boundary;
 }
 
 } // anonymous namespace
@@ -531,13 +542,34 @@ DBCLift double_branched_cover_lift(const vector<int> &gauss,
                                    const vector<int> &signs,
                                    const vector<int> &outer)
 {
+  validate_gauss_code(gauss, signs);
+  if (gauss.empty())
+    {
+      if (outer.size() != 1 || outer[0] != 0)
+        dbc_error("double_branched_cover: the trivial knotoid must have outer arc 0");
+      DBCLift trivial;
+      trivial.outside.push_back(0);
+      trivial.inside.push_back(0);
+      // The empty lift represents the annular core; two distinct face markers
+      // distinguish it from an empty contractible knot in a manually built lift.
+      trivial.outside_region = 0;
+      trivial.inside_region = 1;
+      return trivial;
+    }
+  if (outer.empty()) dbc_error("double_branched_cover: outer arc list is empty");
+  for (int arc : outer)
+    if (arc < 0 || arc > (int)gauss.size())
+      dbc_error("double_branched_cover: outer arc label is out of range");
+
   PD pd = build_pd(gauss, signs);
-  RegionList regions_list = regions(pd);
+  vector<Crossing4> crs_reg;
+  RegionList regions_list = regions(pd, &crs_reg);
+  if ((int)regions_list.size() != (int)gauss.size() / 2 + 1)
+    dbc_error("double_branched_cover: Gauss diagram is not a connected planar knotoid");
   int outside_region = find_outside(outer, regions_list);
   if (outside_region < 0)
     dbc_error("double_branched_cover: outer arcs do not match any region");
   pair<int, int> end_regs = find_endpoint_regions(gauss, regions_list);
-  vector<Crossing4> crs_reg = crossing_regions(pd, regions_list);
   Graph arc_graph = build_arc_graph(crs_reg, pd);
   vector<int> cuts = find_cut(arc_graph, outside_region, end_regs);
   Cover cover = build_cover(gauss, signs, cuts);
@@ -545,31 +577,88 @@ DBCLift double_branched_cover_lift(const vector<int> &gauss,
   pair<vector<int>, vector<int> > covergc = renumber(cover);
   PD coverpd = build_cover_pd(covergc.first, covergc.second);
   RegionList cover_regions = regions(coverpd);
-  pair<vector<int>, vector<int> > in_out = find_in_out(cover_regions, new_out, outer);
+  int outside_face = -1, inside_face = -1;
+  pair<vector<int>, vector<int> > in_out = find_in_out(cover_regions, new_out, outer,
+                                                       &outside_face, &inside_face);
 
   DBCLift lift;
   lift.gauss = covergc.first;
   lift.signs = covergc.second;
   lift.outside = in_out.first;
   lift.inside = in_out.second;
+  lift.outside_region = outside_face;
+  lift.inside_region = inside_face;
   return lift;
 }
 
 //----------------------------------------------------------------------------
 // Public: Jones polynomial of a knot in a solid torus (jones_poly_st).
-Polynomial solid_torus_jones_polynomial(const DBCLift &lift, time_t timeout)
+Polynomial solid_torus_jones_polynomial(const DBCLift &lift, time_t timeout,
+                                         const std::string &method)
 {
   const vector<std::string> vars = {"A", "v"};
+  if (method != "default" && method != "simple" && method != "recursive" &&
+      method != "frontier" && method != "auto")
+    throw std::invalid_argument("Unknown double-branched-cover Jones method: " + method);
+  if (lift.gauss.empty())
+    {
+      if (!lift.signs.empty())
+        dbc_error("double_branched_cover: empty lift has crossing signs");
+      if (lift.outside_region < 0 || lift.inside_region < 0)
+        dbc_error("double_branched_cover: empty lift requires explicit boundary markers");
+      const long v_exponent = lift.outside_region == lift.inside_region ? 0 : 1;
+      return Polynomial::from_integer_laurent(IntegerLaurent(1), vars, {0, v_exponent});
+    }
   PD pd = build_cover_pd(lift.gauss, lift.signs);
-  RegionList regions_list = regions(pd);
+  vector<Crossing4> crs_reg;
+  RegionList regions_list = regions(pd, &crs_reg);
+  if ((int)regions_list.size() != (int)pd.size() + 2)
+    dbc_error("double_branched_cover: lift is not a connected planar knot diagram");
   int writhe = writhe_2(pd);
-  int outside_region = find_region_by_labels(lift.outside, regions_list);
-  int inside_region = find_region_by_labels(lift.inside, regions_list);
+  int outside_region = lift.outside_region;
+  int inside_region = lift.inside_region;
+  if (outside_region < -1 || outside_region >= (int)regions_list.size() ||
+      inside_region < -1 || inside_region >= (int)regions_list.size())
+    dbc_error("double_branched_cover: lift boundary region index is out of range");
+  if (outside_region < 0) outside_region = find_region_by_labels(lift.outside, regions_list);
+  if (inside_region < 0) inside_region = find_region_by_labels(lift.inside, regions_list);
   if (outside_region < 0 || inside_region < 0)
     dbc_error("double_branched_cover: lift boundary region not found");
-  vector<Crossing4> crs_reg = crossing_regions_2(pd, regions_list);
-
+  if (region_boundary_labels(regions_list, outside_region) != lift.outside ||
+      region_boundary_labels(regions_list, inside_region) != lift.inside)
+    dbc_error("double_branched_cover: lift boundary labels disagree with explicit region IDs");
   int n = (int)pd.size();
+
+  time_t t0 = time(NULL);
+  if (method == "frontier" || method == "auto")
+    {
+      try
+        {
+          vector<Crossing> frontier_crossings;
+          frontier_crossings.reserve(pd.size());
+          for (std::size_t i = 0; i < pd.size(); ++i)
+            {
+              Crossing crossing(pd[i][0], pd[i][1], pd[i][2], pd[i][3]);
+              crossing.set_region(0, 1, crs_reg[i][0]);
+              crossing.set_region(1, 2, crs_reg[i][1]);
+              crossing.set_region(2, 3, crs_reg[i][2]);
+              crossing.set_region(3, 0, crs_reg[i][3]);
+              frontier_crossings.push_back(crossing);
+            }
+          const std::set<int> marked_arcs = frontier_marked_arcs(
+              frontier_crossings, outside_region, inside_region);
+          FrontierStatistics statistics;
+          const std::map<std::pair<int,int>,IntegerLaurent> terms = decorated_frontier(
+              frontier_crossings, true, false, marked_arcs, 65536, 4194304,
+              timeout, t0, statistics);
+          return assemble_decorated_frontier(terms, vars, true, true, false, writhe);
+        }
+      catch (const FrontierLimit &)
+        {
+          if (method == "frontier") throw;
+          // auto mode falls back to the exact same exhaustive state sum below.
+        }
+    }
 
   // loop factor (-A^2 - A^-2)
   Polynomial loop(vars);
@@ -577,14 +666,16 @@ Polynomial solid_torus_jones_polynomial(const DBCLift &lift, time_t timeout)
   loop.add(-1.0, "A", -2);
 
   Polynomial total(vars);
-  time_t t0 = time(NULL);
-  for (long mask = 0; mask < (1L << n); mask++)
+  if (n >= std::numeric_limits<unsigned long>::digits)
+    throw std::length_error("DoubleBranchedCover: exhaustive state count exceeds machine mask width");
+  const unsigned long state_count = 1UL << n;
+  for (unsigned long mask = 0; mask < state_count; mask++)
     {
       if (timeout > 0 && time(NULL) - t0 >= timeout)
         throw std::runtime_error("DoubleBranchedCover: Timeout.");
       vector<int> bits(n);
       int ones = 0;
-      for (int i = 0; i < n; i++) { bits[i] = (mask >> i) & 1; ones += bits[i]; }
+      for (int i = 0; i < n; i++) { bits[i] = (mask >> i) & 1UL; ones += bits[i]; }
       int a_exp = (n - ones) - ones;   // A^(#0 - #1)
 
       Graph g = build_graph_2(bits, crs_reg);
@@ -614,9 +705,11 @@ Polynomial solid_torus_jones_polynomial(const DBCLift &lift, time_t timeout)
 Polynomial double_branched_cover_polynomial(const vector<int> &gauss,
                                             const vector<int> &signs,
                                             const vector<int> &outer,
-                                            time_t timeout)
+                                            time_t timeout,
+                                            const std::string &method)
 {
-  return solid_torus_jones_polynomial(double_branched_cover_lift(gauss, signs, outer), timeout);
+  return solid_torus_jones_polynomial(double_branched_cover_lift(gauss, signs, outer),
+                                      timeout, method);
 }
 
 //----------------------------------------------------------------------------
@@ -625,7 +718,8 @@ Polynomial double_branched_cover_polynomial(const vector<int> &gauss,
 // PlanarDiagram::save_to_file_extended_gauss_code and feeds it to the raw
 // Gauss-code implementation. Arcs are numbered in traversal order by that
 // writer, matching the position-based arc labels this invariant expects.
-Polynomial double_branched_cover_polynomial(PlanarDiagram &diagram, time_t timeout)
+Polynomial double_branched_cover_polynomial(PlanarDiagram &diagram, time_t timeout,
+                                            const std::string &method)
 {
   std::ostringstream oss;
   diagram.save_to_file_extended_gauss_code(oss, true);   // one line
@@ -652,5 +746,5 @@ Polynomial double_branched_cover_polynomial(PlanarDiagram &diagram, time_t timeo
     dbc_error("double_branched_cover: empty or non-knotoid diagram");
   if (signs.empty())
     dbc_error("double_branched_cover: could not read crossing signs");
-  return double_branched_cover_polynomial(gauss, signs, outer, timeout);
+  return double_branched_cover_polynomial(gauss, signs, outer, timeout, method);
 }

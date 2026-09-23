@@ -1,5 +1,10 @@
 # Invariant engine optimizations
 
+**Historical scope note:** This report records the first frontier release for
+classical knots and spherical Jones knotoids. Its statements below that
+exclude planar, arrow, or DBC methods are superseded by
+[`ANNULAR_FRONTIER_VALIDATION.md`](ANNULAR_FRONTIER_VALIDATION.md).
+
 These changes implement frontier dynamic programming, incremental graph
 bookkeeping, and dense exact Laurent arithmetic.
 The earlier [exponent-shift report](EXPONENT_SHIFT_VALIDATION.md) describes only

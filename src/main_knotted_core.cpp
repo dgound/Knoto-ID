@@ -211,8 +211,8 @@ void display_usage(char **argv,bool flag_help_all=false){
       cerr<<"               M=recursive-crossing-order"<<endl;
       cerr<<"               M=recursive-arc-order"<<endl;
       cerr<<"               M=recursive-region-order"<<endl;
-      cerr<<"               M=auto (frontier for spherical Jones; recursive fallback)"<<endl;
-      cerr<<"               M=frontier (spherical Jones only, exact integer coefficients)"<<endl;
+      cerr<<"               M=auto (frontier state sum with evaluator fallback)"<<endl;
+      cerr<<"               M=frontier (exact frontier for Jones, Turaev, and arrow variants)"<<endl;
       cerr<<"               M=recursive-legacy or recursive-verify (graph reference/checks)"<<endl;
       cerr<<endl;
       cerr<<"  -d, --debug"<<endl;  

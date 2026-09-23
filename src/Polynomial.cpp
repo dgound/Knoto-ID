@@ -214,11 +214,38 @@ void Polynomial::shift_exponents(const string & var,long exponent)
 //---------------------------------------------------------------------------
 Polynomial Polynomial::from_integer_laurent(const IntegerLaurent& value)
 {
-  Polynomial result(vector<string>(1,"A"));
+  return from_integer_laurent(value,vector<string>(1,"A"),vector<long>(1,0));
+}
+
+//---------------------------------------------------------------------------
+Polynomial Polynomial::from_integer_laurent(const IntegerLaurent& value,
+                                             const vector<string>& variables,
+                                             const vector<long>& fixed_exponents)
+{
+  if(variables.size()!=fixed_exponents.size())
+    throw invalid_argument("Polynomial::from_integer_laurent(): variable and exponent dimensions differ");
+  map<string,size_t> variable_indices;
+  for(size_t i=0;i<variables.size();++i)
+    {
+      if(!variable_indices.insert(make_pair(variables[i],i)).second)
+        throw invalid_argument("Polynomial::from_integer_laurent(): duplicate variable name");
+    }
+  if(variable_indices.find("A")==variable_indices.end())
+    throw invalid_argument("Polynomial::from_integer_laurent(): variable A is not present");
+
+  Polynomial result(variables);
+  const size_t laurent_variable=result.var_names_to_index.find("A")->second;
   result.exact_arithmetic=true;
   for(size_t i=0;i<value.coefficients.size();++i)
     if(value.coefficients[i]!=0)
-      result.exact_coefficients[vector<long>(1,IntegerLaurent::checked_add(value.offset,i))]=value.coefficients[i];
+      {
+        vector<long> exponents(variables.size(),0);
+        for(size_t j=0;j<variables.size();++j)
+          exponents[result.var_names_to_index.find(variables[j])->second]=fixed_exponents[j];
+        exponents[laurent_variable]=IntegerLaurent::checked_add(
+          exponents[laurent_variable],IntegerLaurent::checked_add(value.offset,static_cast<long>(i)));
+        result.exact_coefficients[exponents]=value.coefficients[i];
+      }
   return result;
 }
 
@@ -599,4 +626,3 @@ int Polynomial::add_variable(string var_name)
 
   return new_index;
 }
-

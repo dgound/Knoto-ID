@@ -15,6 +15,7 @@
 #define DOUBLEBRANCHEDCOVER_HH
 
 #include <ctime>
+#include <string>
 #include <vector>
 #include <Polynomial.hh>
 #include <PlanarDiagram.hh>
@@ -28,6 +29,10 @@ struct DBCLift
   std::vector<int> signs;    // crossing signs of the lift
   std::vector<int> outside;  // arc labels on the outer region boundary
   std::vector<int> inside;   // arc labels on the inner region boundary
+  // Exact face IDs in the deterministically traced lifted PD. The arc vectors
+  // remain for source compatibility and for manually constructed DBCLift data.
+  int outside_region = -1;
+  int inside_region = -1;
 };
 
 // Build the double branched cover ("gc_in_st" in the reference).
@@ -37,15 +42,18 @@ DBCLift double_branched_cover_lift(const std::vector<int> &gauss,
 
 // Jones polynomial (in A and v) of a knot in a solid torus ("jones_poly_st").
 // timeout (in seconds, 0 = no timeout) throws std::runtime_error if exceeded.
-Polynomial solid_torus_jones_polynomial(const DBCLift &lift, time_t timeout = 0);
+Polynomial solid_torus_jones_polynomial(const DBCLift &lift, time_t timeout = 0,
+                                         const std::string &method = "default");
 
 // Full invariant from a planar knotoid's extended oriented Gauss code.
 Polynomial double_branched_cover_polynomial(const std::vector<int> &gauss,
                                             const std::vector<int> &signs,
                                             const std::vector<int> &outer,
-                                            time_t timeout = 0);
+                                            time_t timeout = 0,
+                                            const std::string &method = "default");
 
 // Full invariant from a KnotoID planar PlanarDiagram (flag_planar == true).
-Polynomial double_branched_cover_polynomial(PlanarDiagram &diagram, time_t timeout = 0);
+Polynomial double_branched_cover_polynomial(PlanarDiagram &diagram, time_t timeout = 0,
+                                            const std::string &method = "default");
 
 #endif

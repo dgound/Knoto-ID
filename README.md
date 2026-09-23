@@ -48,9 +48,12 @@ version 1.4.0, releases are published in this repository at
 * New double branched cover invariant for planar knotoids: the Jones
   polynomial (in variables A and v) of the double branched cover, a
   knot in a solid torus. It is available in `polynomial_invariant` via
-  the new option `--double-branched-cover` (requires `--planar` and an
-  open, non-cyclic curve/diagram), and from the Python bindings as
-  `double_branched_cover_polynomial`.
+  `--double-branched-cover` (requires `--planar` and an open, non-cyclic
+  curve/diagram), and from the Python bindings as
+  `double_branched_cover_polynomial`. Both Python overloads accept
+  `method="frontier"` for exact frontier evaluation or `method="auto"`
+  to allow fallback to the exhaustive state sum. The command-line program
+  selects these methods with `--polynomial-method=frontier` or `auto`.
 * New Python bindings (the `KnotoID` package in `python/`), built with
   [pybind11](https://github.com/pybind/pybind11). They expose the
   `Polygon`, `PlanarDiagram`, `PolynomialInvariant`, `Polynomial` and
@@ -172,7 +175,7 @@ print(kn.PolynomialInvariant(diagram, True).get_polynomial_simple())
 print(kn.double_branched_cover_polynomial(diagram))
 ```
 
-For exact frontier evaluation of a knot's Jones polynomial:
+For exact frontier evaluation of Jones, loop-arrow, or DBC polynomials:
 
 ```python
 diagram = kn.PlanarDiagram(False)
@@ -187,10 +190,22 @@ print(stats.peak_states, stats.max_boundary, stats.transitions)
 The high-level API accepts `analyzer.analyze_curve(points, jones_method="frontier")`
 and `analyzer.knotted_core(points, jones_method="frontier")` on a configured
 `KnotoID` instance. The default remains `"recursive"`. Frontier evaluation
-supports knots and spherical Jones knotoids; unsupported open planar/arrow
-variants or exhausted frontier budgets raise errors at the low-level API.
-`analyze_curve` propagates those errors and retains its usual timeout histogram
-entries for actual evaluation timeouts.
+supports knots, spherical Jones knotoids, planar Turaev loop brackets, arrow
+polynomials, loop-arrow polynomials, and the DBC Jones polynomial. A requested
+frontier budget exhaustion raises an error; `"auto"` allows the compatible
+recursive or exhaustive state-sum fallback. `analyze_curve` retains its usual
+timeout histogram entries for actual evaluation timeouts.
+
+For a raw planar-knotoid Gauss code, the DBC method can be selected directly:
+
+```python
+polynomial = kn.double_branched_cover_polynomial(
+    gauss, signs, outer_arcs, method="frontier")
+```
+
+`double_branched_cover_lift(...)` also exposes `outside_region` and
+`inside_region`, the traced face IDs used to distinguish the two boundaries
+of the annulus.
 
 Use `"auto"` to allow fallback to cached recursion, which retains double-based
 coefficients. On the low-level engine, `set_frontier_limits(states, coefficients)`

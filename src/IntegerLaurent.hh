@@ -74,5 +74,27 @@ public:
       { next[i]-=coefficients[i]; next[i+4]-=coefficients[i]; }
     coefficients.swap(next); offset=next_offset;
   }
+  // Divide exactly by delta=-(A^2+A^-2). The input is left untouched if
+  // divisibility fails; a normalized quotient replaces it on success.
+  void divide_delta_exact()
+  {
+    if(empty()) return;
+    if(coefficients.size()<5)
+      throw std::logic_error("IntegerLaurent is not divisible by delta");
+
+    const std::size_t quotient_size=coefficients.size()-4;
+    const long quotient_offset=checked_add(offset,2);
+    std::vector<Integer> quotient(quotient_size);
+    for(std::size_t i=0;i<quotient_size;++i)
+      quotient[i]=-coefficients[i]-(i>=4?quotient[i-4]:Integer(0));
+
+    for(std::size_t i=quotient_size;i<coefficients.size();++i)
+      if(coefficients[i]!=-(i>=4?quotient[i-4]:Integer(0)))
+        throw std::logic_error("IntegerLaurent is not divisible by delta");
+
+    coefficients.swap(quotient);
+    offset=quotient_offset;
+    normalize();
+  }
 };
 #endif
