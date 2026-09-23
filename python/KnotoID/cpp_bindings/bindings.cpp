@@ -234,6 +234,8 @@ py::class_<KnottedCore>(m, "KnottedCore")
         .def_readonly("signs", &DBCLift::signs)
         .def_readonly("outside", &DBCLift::outside)
         .def_readonly("inside", &DBCLift::inside)
+        .def_readonly("outside_region", &DBCLift::outside_region)
+        .def_readonly("inside_region", &DBCLift::inside_region)
         .def("__repr__", [](const DBCLift &l) {
             return "<DBCLift gauss=" + std::to_string(l.gauss.size()) + " crossings>";
         });
@@ -242,11 +244,15 @@ py::class_<KnottedCore>(m, "KnottedCore")
           py::arg("gauss"), py::arg("signs"), py::arg("outer"), ostream_redirect());
 
     m.def("double_branched_cover_polynomial",
-          (Polynomial (*)(const std::vector<int> &, const std::vector<int> &, const std::vector<int> &, time_t))
+          (Polynomial (*)(const std::vector<int> &, const std::vector<int> &, const std::vector<int> &, time_t, const std::string&))
               &double_branched_cover_polynomial,
-          py::arg("gauss"), py::arg("signs"), py::arg("outer"), py::arg("timeout") = 0, ostream_redirect());
+          py::arg("gauss"), py::arg("signs"), py::arg("outer"), py::arg("timeout") = 0,
+          py::arg("method") = "default", ostream_redirect(),
+          "Evaluate the DBC Jones polynomial. Methods are default, frontier, or auto.");
 
     m.def("double_branched_cover_polynomial",
-          (Polynomial (*)(PlanarDiagram &, time_t)) &double_branched_cover_polynomial,
-          py::arg("diagram"), py::arg("timeout") = 0, ostream_redirect());
+          (Polynomial (*)(PlanarDiagram &, time_t, const std::string&)) &double_branched_cover_polynomial,
+          py::arg("diagram"), py::arg("timeout") = 0, py::arg("method") = "default",
+          ostream_redirect(),
+          "Evaluate the DBC Jones polynomial of a planar diagram. Methods are default, frontier, or auto.");
 }

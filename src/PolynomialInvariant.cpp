@@ -17,6 +17,7 @@
 
 
 #include "PolynomialInvariant.hh"
+#include "PlanarFrontier.hh"
 
 
 using namespace std;
@@ -545,20 +546,19 @@ Polynomial PolynomialInvariant::get_polynomial_recursive(string method,bool flag
   frontier_statistics=FrontierStatistics();
   if(method=="auto"||method=="frontier")
     {
-      const bool supported=flag_cyclic||(!flag_planar&&!flag_arrow_polynomial);
-      if(!supported&&method=="frontier")
-        throw invalid_argument("Frontier method supports knots and spherical Jones knotoids only");
-      if(supported)
+      const bool classical_frontier=flag_cyclic||(!flag_planar&&!flag_arrow_polynomial);
+      try
         {
-          try
-            {
-              return Polynomial::from_integer_laurent(frontier_jones(crossings,flag_cyclic,diagram.get_writhe(),
-                frontier_max_states,frontier_max_coefficients,timeout,t0,frontier_statistics));
-            }
-          catch(const FrontierLimit&)
-            { if(method=="frontier") throw; }
+          if(classical_frontier)
+            return Polynomial::from_integer_laurent(frontier_jones(crossings,flag_cyclic,diagram.get_writhe(),
+              frontier_max_states,frontier_max_coefficients,timeout,t0,frontier_statistics));
+          return decorated_planar_polynomial(crossings,var_names,flag_cyclic,flag_planar,
+            flag_arrow_polynomial,region_endpoint2,diagram.get_writhe(),frontier_max_states,
+            frontier_max_coefficients,timeout,t0,frontier_statistics);
         }
-      method="default"; // Planar/arrow modes and state-budget fallback retain the recursive engine.
+      catch(const FrontierLimit&)
+        { if(method=="frontier") throw; }
+      method="default"; // Auto falls back to recursive arithmetic if a frontier budget is exceeded.
     }
   use_region_cache=method!="legacy";
   verify_region_cache=method=="verify";

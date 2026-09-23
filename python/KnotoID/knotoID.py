@@ -265,9 +265,10 @@ class KnotoID:
                               jones_method:str='recursive'):
         """Analyze projections using the selected Jones evaluation method.
 
-        ``frontier`` uses exact integer arithmetic for knots and spherical
-        Jones knotoids, raising on unsupported variants or exhausted budgets.
-        ``auto`` falls back to cached, double-based recursion when necessary.
+        ``frontier`` uses exact integer arithmetic for supported Jones,
+        planar loop-bracket, and arrow-polynomial variants, raising when its
+        state or coefficient budget is exhausted. ``auto`` falls back to the
+        corresponding recursive evaluator when necessary.
         The default ``recursive`` retains cached recursion. Existing recursive
         ordering methods and ``simple`` are also accepted.
         """
@@ -388,9 +389,10 @@ class KnotoID:
                      ):
         """Find the knotted core using the requested ``jones_method``.
 
-        ``frontier`` selects exact Jones evaluation for knots and spherical
-        Jones knotoids. ``auto`` permits fallback to double-based recursion;
-        ``recursive`` is the default.
+        ``frontier`` selects exact evaluation for supported Jones,
+        planar loop-bracket, and arrow-polynomial variants. ``auto`` permits
+        fallback to the corresponding recursive evaluator; ``recursive`` is
+        the default.
         """
         print('Performing knotted core analysis.')
         if all_chains:
