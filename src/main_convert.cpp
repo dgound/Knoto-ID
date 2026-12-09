@@ -17,6 +17,8 @@
 
 #include "main.h"
 
+#include "PassMoveSelection.hh"
+
 using namespace std;
 
 string input_filename="stdin";
@@ -26,6 +28,7 @@ bool flag_dont_use_fixed_projection=true;
 bool flag_debug=false;
 bool flag_cyclic=false;
 bool flag_3d_reduction=false;
+bool flag_pass_moves=false;
 bool flag_simplify_diagram=false;
 bool flag_planar=false; //diagram is on the plane (not the sphere) 
 long max_nb_random_moves_III=100000;
@@ -140,6 +143,10 @@ void display_usage(char **argv,bool flag_help_all=false){
   cerr<<"      --simplify-diagram"<<endl;
   cerr<<"           simplify the knot(oid) diagram with Reidemeister moves."<<endl;
   cerr<<endl;
+  cerr<<"      --pass-moves"<<endl;
+  cerr<<"           try over/under pass moves; keep them only when frontier width and work improve."<<endl;
+  cerr<<"           protect endpoints and the planar exterior."<<endl;
+  cerr<<"           implies --simplify-diagram."<<endl;
   cerr<<"      --nb-moves-III=N"<<endl;
   cerr<<"           max number of iterations for simplification with random Reidemeister"<<endl;
   cerr<<"           moves III (default="<<max_nb_random_moves_III<<"). Only used with --simplify-diagram."<<endl;
@@ -228,6 +235,7 @@ int main(int argc, char **argv)
   int longIndex = 0;
   static const char *optString = "ho:ds:VN:F:n:m:p";
   static const struct option longOpts[] = {
+    { "pass-moves", no_argument, NULL, 1000 },
     { "help", no_argument, NULL, 'h' },
     { "output", required_argument, NULL, 'o' },
     { "debug", no_argument, NULL, 'd' },
@@ -258,6 +266,10 @@ int main(int argc, char **argv)
   opt = getopt_long( argc, argv, optString, longOpts, &longIndex );
   while( opt != -1 ) {
     switch( opt ) {
+    case 1000:
+      flag_pass_moves=true;
+      flag_simplify_diagram=true;
+      break;
     case 'o':
       output_filename = optarg;
       break;
@@ -573,35 +585,48 @@ int main(int argc, char **argv)
 
   
   if(flag_simplify_diagram)
-    {
-      cerr<<"Simplifying diagram"<<endl;
-      diagram.simplify();
-      cerr<<"diagram has "<<diagram.get_nb_crossings(true)<<" crossings"<<endl;
-      if(flag_debug)
-	{
-	  cerr<<"diagram:"<<endl;
-	  diagram.save_to_file_list(cerr);
-	}
-      if(max_nb_random_moves_III>0)
-	{
-	  cerr<<"Simplifying diagram with random Reidemeister moves III (max "<<max_nb_random_moves_III<<" moves)"<<endl;
-	  diagram.simplify_with_random_reidemeister_moves_III(max_nb_random_moves_III,max_nb_unsuccessfull_random_moves_III);
-	  cerr<<"diagram has "<<diagram.get_nb_crossings(true)<<" crossings"<<endl;
-	  if(flag_debug)
-	    {
-	      cerr<<"diagram:"<<endl;
-	      diagram.save_to_file_list(cerr);
-	    }
-	  cerr<<"Final simplifying diagram"<<endl;
-	  diagram.simplify();
-	  cerr<<"diagram has "<<diagram.get_nb_crossings(true)<<" crossings"<<endl;
-	  if(flag_debug)
-	    {
-	      cerr<<"diagram:"<<endl;
-	      diagram.save_to_file_list(cerr);
-	    }
-	}
-    }
+            {
+              if(flag_pass_moves)
+                {
+                  const PassMoveSelection choice=simplify_with_frontier_selection(
+                    diagram,max_nb_random_moves_III,max_nb_unsuccessfull_random_moves_III,
+                    diagram_frontier_complexity);
+                  if(flag_debug) cerr<<"Pass-move frontier selection: "
+                    <<choice<<endl;
+                  cerr<<"diagram has "<<diagram.get_nb_crossings(true)<<" crossings"<<endl;
+                }
+              else
+                {
+                  cerr<<"Simplifying diagram"<<endl;
+                  diagram.simplify();
+                  cerr<<"diagram has "<<diagram.get_nb_crossings(true)<<" crossings"<<endl;
+                  if(flag_debug)
+                    {
+                      cerr<<"diagram:"<<endl;
+                      diagram.save_to_file_list(cerr);
+                    }
+                  if(max_nb_random_moves_III>0)
+                    {
+                      cerr<<"Simplifying diagram with random Reidemeister moves III (max "<<max_nb_random_moves_III<<" moves)"<<endl;
+                      diagram.simplify_with_random_reidemeister_moves_III(max_nb_random_moves_III,max_nb_unsuccessfull_random_moves_III);
+                      cerr<<"diagram has "<<diagram.get_nb_crossings(true)<<" crossings"<<endl;
+                      if(flag_debug)
+                        {
+                          cerr<<"diagram:"<<endl;
+                          diagram.save_to_file_list(cerr);
+                        }
+                      cerr<<"Final simplifying diagram"<<endl;
+                      diagram.simplify();
+                      cerr<<"diagram has "<<diagram.get_nb_crossings(true)<<" crossings"<<endl;
+                      if(flag_debug)
+                        {
+                          cerr<<"diagram:"<<endl;
+                          diagram.save_to_file_list(cerr);
+                        }
+                    }
+
+                }
+            }
 
   //open output file
   ostream file(cout.rdbuf());

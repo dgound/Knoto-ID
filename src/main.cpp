@@ -17,6 +17,8 @@
 
 #include "main.h"
 
+#include "PassMoveSelection.hh"
+
 using namespace std;
 
 string input_filename="stdin";
@@ -29,6 +31,7 @@ bool flag_debug=false;
 string debug_filename="debug";
 bool flag_cyclic=false;
 bool flag_3d_reduction=true;
+bool flag_pass_moves=false;
 bool flag_simplify_diagram=true;
 bool flag_planar=false; //diagram is on the plane (not the sphere)
 bool flag_arrow_polynomial=false;
@@ -47,7 +50,7 @@ time_t timeout=0;
 
 // The recursive ordering/debug variants apply only to the ordinary Jones
 // recursion. Preserve their historical DBC behavior by mapping them to the
-// DBC exhaustive state sum; `simple`, `frontier`, and `auto` stay selectable.
+// DBC exhaustive state sum; recursive-simplify opts into the annular recursion.
 string double_branched_cover_method(const string& method)
 {
   if(method=="recursive"||method=="recursive-crossing-order"||
@@ -182,6 +185,10 @@ void display_usage(char **argv,bool flag_help_all=false){
   cerr<<"           polynomial. Only works for planar knotoids: requires --planar and an"<<endl;
   cerr<<"           open, non-cyclic curve/diagram (--closure-method=open)."<<endl;
   cerr<<endl;
+  cerr<<"      --pass-moves"<<endl;
+  cerr<<"           try over/under pass moves; keep them only when frontier width and work improve."<<endl;
+  cerr<<"           protect endpoints and the planar exterior; DBC compares lifted diagrams."<<endl;
+  cerr<<"           ignored with --no-diagram-simplification."<<endl;
   cerr<<"      --nb-moves-III=N"<<endl;
   cerr<<"           max number of iterations for simplification with random Reidemeister"<<endl;
   cerr<<"           moves III (default="<<max_nb_random_moves_III<<")."<<endl;
@@ -264,13 +271,14 @@ void display_usage(char **argv,bool flag_help_all=false){
       cerr<<"           Possible values are:"<<endl;
       cerr<<"               M=simple   (i.e. brute force)"<<endl;
       cerr<<"               M=recursive"<<endl;
+      cerr<<"               M=recursive-simplify (experimental exact recursion with RI/II at every branch)"<<endl;
       cerr<<"               M=recursive-crossing-order"<<endl;
       cerr<<"               M=recursive-arc-order"<<endl;
       cerr<<"               M=recursive-region-order"<<endl;
       cerr<<"               M=auto (frontier state sum with evaluator fallback)"<<endl;
       cerr<<"               M=frontier (exact frontier for Jones, Turaev, and arrow variants)"<<endl;
-      cerr<<"                 For --double-branched-cover, recursive variants use its default state sum."<<endl;
-      cerr<<"                 simple, auto, and frontier remain available for DBC."<<endl;
+      cerr<<"                 For DBC, older recursive variants use its default exhaustive state sum."<<endl;
+      cerr<<"                 simple, auto, frontier, and recursive-simplify are available for DBC."<<endl;
       cerr<<"               M=recursive-legacy or recursive-verify (graph reference/checks)"<<endl;
       cerr<<endl;
       cerr<<"  -d, --debug"<<endl;
@@ -295,6 +303,7 @@ int main(int argc, char **argv)
   int longIndex = 0;
   static const char *optString = "ho:ds:VN:F:n:m:p";
   static const struct option longOpts[] = {
+    { "pass-moves", no_argument, NULL, 1000 },
     { "help", no_argument, NULL, 'h' },
     { "output", required_argument, NULL, 'o' },
     { "debug", no_argument, NULL, 'd' },
@@ -324,6 +333,9 @@ int main(int argc, char **argv)
   opt = getopt_long( argc, argv, optString, longOpts, &longIndex );
   while( opt != -1 ) {
     switch( opt ) {
+    case 1000:
+      flag_pass_moves=true;
+      break;
     case 'o':
       output_filename_jones = optarg;
       break;
@@ -827,35 +839,48 @@ int main(int argc, char **argv)
   
 
 	  if(flag_simplify_diagram)
-	    {
-	      cerr<<"Simplifying diagram"<<endl;
-	      diagram.simplify();
-	      cerr<<"diagram has "<<diagram.get_nb_crossings(true)<<" crossings"<<endl;
-	      if(flag_debug)
-		{
-		  cerr<<"diagram:"<<endl;
-		  diagram.save_to_file_list(cerr);
-		}
-	      if(max_nb_random_moves_III>0)
-		{
-		  cerr<<"Simplifying diagram with random Reidemeister moves III (max "<<max_nb_random_moves_III<<" moves)"<<endl;
-		  diagram.simplify_with_random_reidemeister_moves_III(max_nb_random_moves_III,max_nb_unsuccessfull_random_moves_III);
-		  cerr<<"diagram has "<<diagram.get_nb_crossings(true)<<" crossings"<<endl;
-		  if(flag_debug)
-		    {
-		      cerr<<"diagram:"<<endl;
-		      diagram.save_to_file_list(cerr);
-		    }
-		  cerr<<"Final simplifying diagram"<<endl;
-		  diagram.simplify();
-		  cerr<<"diagram has "<<diagram.get_nb_crossings(true)<<" crossings"<<endl;
-		  if(flag_debug)
-		    {
-		      cerr<<"diagram:"<<endl;
-		      diagram.save_to_file_list(cerr);
-		    }
-		}
-	    }
+            {
+              if(flag_pass_moves)
+                {
+                  const PassMoveSelection choice=simplify_with_frontier_selection(
+                    diagram,max_nb_random_moves_III,max_nb_unsuccessfull_random_moves_III,
+                    flag_double_branched_cover ? double_branched_cover_frontier_complexity : diagram_frontier_complexity);
+                  if(flag_debug) cerr<<"Pass-move frontier selection: "
+                    <<choice<<endl;
+                  cerr<<"diagram has "<<diagram.get_nb_crossings(true)<<" crossings"<<endl;
+                }
+              else
+                {
+                  cerr<<"Simplifying diagram"<<endl;
+                  diagram.simplify();
+                  cerr<<"diagram has "<<diagram.get_nb_crossings(true)<<" crossings"<<endl;
+                  if(flag_debug)
+                    {
+                      cerr<<"diagram:"<<endl;
+                      diagram.save_to_file_list(cerr);
+                    }
+                  if(max_nb_random_moves_III>0)
+                    {
+                      cerr<<"Simplifying diagram with random Reidemeister moves III (max "<<max_nb_random_moves_III<<" moves)"<<endl;
+                      diagram.simplify_with_random_reidemeister_moves_III(max_nb_random_moves_III,max_nb_unsuccessfull_random_moves_III);
+                      cerr<<"diagram has "<<diagram.get_nb_crossings(true)<<" crossings"<<endl;
+                      if(flag_debug)
+                        {
+                          cerr<<"diagram:"<<endl;
+                          diagram.save_to_file_list(cerr);
+                        }
+                      cerr<<"Final simplifying diagram"<<endl;
+                      diagram.simplify();
+                      cerr<<"diagram has "<<diagram.get_nb_crossings(true)<<" crossings"<<endl;
+                      if(flag_debug)
+                        {
+                          cerr<<"diagram:"<<endl;
+                          diagram.save_to_file_list(cerr);
+                        }
+                    }
+
+                }
+            }
 		            
 	  //output diagram
 	  if(output_filename_diagram!="")
@@ -891,7 +916,7 @@ int main(int argc, char **argv)
 		    jones_polynomial=double_branched_cover_polynomial(diagram,timeout,double_branched_cover_method(jones_method));
 		  else if(jones_method=="simple")
 		    jones_polynomial=jones->get_polynomial_simple();
-		  else if(jones_method=="auto"||jones_method=="frontier")
+		  else if(jones_method=="auto"||jones_method=="frontier"||jones_method=="recursive-simplify")
 		    jones_polynomial=jones->get_polynomial_recursive(jones_method);
 		  else if(jones_method=="recursive-legacy"||jones_method=="recursive-verify")
 		    jones_polynomial=jones->get_polynomial_recursive(jones_method=="recursive-legacy" ? "legacy" : "verify");
@@ -1117,14 +1142,27 @@ int main(int argc, char **argv)
 		{
 		  diagram.set_debug(flag_debug);
 		  if(flag_simplify_diagram)
-		    {
-		      diagram.simplify();
-		      if(max_nb_random_moves_III>0)
-			{
-			  diagram.simplify_with_random_reidemeister_moves_III(max_nb_random_moves_III,max_nb_unsuccessfull_random_moves_III);
-			  diagram.simplify();
-			}
-		    }
+            {
+              if(flag_pass_moves)
+                {
+                  const PassMoveSelection choice=simplify_with_frontier_selection(
+                    diagram,max_nb_random_moves_III,max_nb_unsuccessfull_random_moves_III,
+                    flag_double_branched_cover ? double_branched_cover_frontier_complexity : diagram_frontier_complexity);
+                  if(flag_debug) cerr<<"Pass-move frontier selection: "
+                    <<choice<<endl;
+                  cerr<<"diagram has "<<diagram.get_nb_crossings(true)<<" crossings"<<endl;
+                }
+              else
+                {
+                  diagram.simplify();
+                  if(max_nb_random_moves_III>0)
+                    {
+                      diagram.simplify_with_random_reidemeister_moves_III(max_nb_random_moves_III,max_nb_unsuccessfull_random_moves_III);
+                      diagram.simplify();
+                    }
+
+                }
+            }
       
       
 
@@ -1141,7 +1179,7 @@ int main(int argc, char **argv)
 			    jones_polynomial=double_branched_cover_polynomial(diagram,timeout,double_branched_cover_method(jones_method));
 			  else if(jones_method=="simple")
 			    jones_polynomial=jones->get_polynomial_simple();
-			  else if(jones_method=="auto"||jones_method=="frontier")
+			  else if(jones_method=="auto"||jones_method=="frontier"||jones_method=="recursive-simplify")
 			    jones_polynomial=jones->get_polynomial_recursive(jones_method,true);
 			  else if(jones_method=="recursive-legacy"||jones_method=="recursive-verify")
 			    jones_polynomial=jones->get_polynomial_recursive(jones_method=="recursive-legacy" ? "legacy" : "verify",true);
@@ -1327,35 +1365,48 @@ int main(int argc, char **argv)
 	    }
 
 	  if(flag_simplify_diagram)
-	    {
-	      cerr<<"Simplifying diagram"<<endl;
-	      diagram.simplify();
-	      cerr<<"diagram has "<<diagram.get_nb_crossings(true)<<" crossings"<<endl;
-	      if(flag_debug)
-		{
-		  cerr<<"diagram:"<<endl;
-		  diagram.save_to_file_list(cerr);
-		}
-	      if(max_nb_random_moves_III>0)
-		{
-		  cerr<<"Simplifying diagram with random Reidemeister moves III (max "<<max_nb_random_moves_III<<" moves)"<<endl;
-		  diagram.simplify_with_random_reidemeister_moves_III(max_nb_random_moves_III,max_nb_unsuccessfull_random_moves_III);
-		  cerr<<"diagram has "<<diagram.get_nb_crossings(true)<<" crossings"<<endl;
-		  if(flag_debug)
-		    {
-		      cerr<<"diagram:"<<endl;
-		      diagram.save_to_file_list(cerr);
-		    }
-		  cerr<<"Final simplifying diagram"<<endl;
-		  diagram.simplify();
-		  cerr<<"diagram has "<<diagram.get_nb_crossings(true)<<" crossings"<<endl;
-		  if(flag_debug)
-		    {
-		      cerr<<"diagram:"<<endl;
-		      diagram.save_to_file_list(cerr);
-		    }
-		}
-	    }
+            {
+              if(flag_pass_moves)
+                {
+                  const PassMoveSelection choice=simplify_with_frontier_selection(
+                    diagram,max_nb_random_moves_III,max_nb_unsuccessfull_random_moves_III,
+                    flag_double_branched_cover ? double_branched_cover_frontier_complexity : diagram_frontier_complexity);
+                  if(flag_debug) cerr<<"Pass-move frontier selection: "
+                    <<choice<<endl;
+                  cerr<<"diagram has "<<diagram.get_nb_crossings(true)<<" crossings"<<endl;
+                }
+              else
+                {
+                  cerr<<"Simplifying diagram"<<endl;
+                  diagram.simplify();
+                  cerr<<"diagram has "<<diagram.get_nb_crossings(true)<<" crossings"<<endl;
+                  if(flag_debug)
+                    {
+                      cerr<<"diagram:"<<endl;
+                      diagram.save_to_file_list(cerr);
+                    }
+                  if(max_nb_random_moves_III>0)
+                    {
+                      cerr<<"Simplifying diagram with random Reidemeister moves III (max "<<max_nb_random_moves_III<<" moves)"<<endl;
+                      diagram.simplify_with_random_reidemeister_moves_III(max_nb_random_moves_III,max_nb_unsuccessfull_random_moves_III);
+                      cerr<<"diagram has "<<diagram.get_nb_crossings(true)<<" crossings"<<endl;
+                      if(flag_debug)
+                        {
+                          cerr<<"diagram:"<<endl;
+                          diagram.save_to_file_list(cerr);
+                        }
+                      cerr<<"Final simplifying diagram"<<endl;
+                      diagram.simplify();
+                      cerr<<"diagram has "<<diagram.get_nb_crossings(true)<<" crossings"<<endl;
+                      if(flag_debug)
+                        {
+                          cerr<<"diagram:"<<endl;
+                          diagram.save_to_file_list(cerr);
+                        }
+                    }
+
+                }
+            }
 		            
 	  //output diagram
 	  if(output_filename_diagram!="")
@@ -1391,7 +1442,7 @@ int main(int argc, char **argv)
 	    jones_polynomial=double_branched_cover_polynomial(diagram,timeout,double_branched_cover_method(jones_method));
 		  else if(jones_method=="simple")
 		    jones_polynomial=jones->get_polynomial_simple();
-		  else if(jones_method=="auto"||jones_method=="frontier")
+		  else if(jones_method=="auto"||jones_method=="frontier"||jones_method=="recursive-simplify")
 		    jones_polynomial=jones->get_polynomial_recursive(jones_method);
 		  else if(jones_method=="recursive-legacy"||jones_method=="recursive-verify")
 		    jones_polynomial=jones->get_polynomial_recursive(jones_method=="recursive-legacy" ? "legacy" : "verify");

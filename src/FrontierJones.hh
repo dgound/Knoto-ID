@@ -2,6 +2,7 @@
 #define KNOTOID_FRONTIER_JONES_HH
 
 #include "PlanarDiagram.hh"
+#include "FrontierComplexity.hh"
 #include "IntegerLaurent.hh"
 #include "RollbackUnionFind.hh"
 #include <unordered_map>
@@ -76,22 +77,7 @@ inline IntegerLaurent frontier_jones(const std::vector<Crossing>& crossings,bool
       if(timeout>0&&time(NULL)-started>=timeout) throw std::runtime_error("PolynomialInvariant: Timeout.");
       // Deterministic greedy order: minimize the next cut, then maximize the
       // number of incident arcs already attached to the processed tangle.
-      std::size_t chosen=0;
-      int best_width=std::numeric_limits<int>::max(),best_attached=-1;
-      for(std::size_t candidate=0;candidate<remaining.size();++candidate)
-        {
-          const Crossing& crossing=crossings[remaining[candidate]];
-          int width=active.size(),attached=0;
-          for(int k=0;k<4;++k)
-            {
-              int arc=crossing.get_arc(k),multiplicity=0;
-              for(int j=0;j<4;++j) if(crossing.get_arc(j)==arc) ++multiplicity;
-              if(multiplicity==2) continue; // A self-loop never crosses this cut.
-              if(active.count(arc)) { --width; ++attached; } else ++width;
-            }
-          if(width<best_width||(width==best_width&&attached>best_attached))
-            { chosen=candidate; best_width=width; best_attached=attached; }
-        }
+      const std::size_t chosen=frontier_next_crossing(crossings,remaining,active);
       Crossing crossing=crossings[remaining[chosen]];
       remaining.erase(remaining.begin()+chosen);
       const int old_size=boundary.size();

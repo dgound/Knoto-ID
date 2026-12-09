@@ -566,7 +566,7 @@ string KnottedCore::get_jones(Polygon & polygon,double & frequ, unsigned long nb
 	    {
 	      if(jones_method=="simple")
 		jones_polynomial=jones.get_polynomial_simple();
-	      else if(jones_method=="auto"||jones_method=="frontier")
+	      else if(jones_method=="auto"||jones_method=="frontier"||jones_method=="recursive-simplify")
 	        jones_polynomial=jones.get_polynomial_recursive(jones_method,true);
 	      else if(jones_method=="recursive-legacy"||jones_method=="recursive-verify")
 	        jones_polynomial=jones.get_polynomial_recursive(jones_method=="recursive-legacy" ? "legacy" : "verify",true);

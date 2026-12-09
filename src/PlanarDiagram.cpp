@@ -17,6 +17,10 @@
 
 
 #include "PlanarDiagram.hh"
+#include "PassMoves.hh"
+#ifdef KNOTOID_WITH_KNOODLE
+#include "KnoodleBackend.hh"
+#endif
 
 
 using namespace std;
@@ -2007,7 +2011,70 @@ void PlanarDiagram::simplify()
 }
 
 //--------------------------------------------------------------------------
-void PlanarDiagram::simplify_with_random_reidemeister_moves_III( long maxiterations,long maxiterations_unsuccessfull)  
+void PlanarDiagram::simplify_with_pass_moves_fast()
+{
+#ifdef KNOTOID_WITH_KNOODLE
+  if(is_cyclic() && !flag_planar)
+    {
+      // A one-crossing closed diagram is an RI curl. Handle it locally:
+      // upstream's minimal one-crossing representation can enter a diagnostic
+      // path during simplification (and attempt to open its global log file).
+      if(get_nb_crossings(true)==1)
+        { clean(); simplify(); return; }
+      // Valid compact inputs already use every arc in [0,2*n) twice. Avoid
+      // clean()'s map-based relabeling on the common projection/import path;
+      // it costs much more than upstream simplification on large unknots.
+      bool compact=true;
+      for(const Crossing& c:crossings)
+        for(int p=0;p<4;++p)
+          if(c.get_arc(p)<0 || static_cast<size_t>(c.get_arc(p))>=2*crossings.size()) compact=false;
+      if(!compact) clean();
+      vector<int> code;
+      code.reserve(4*crossings.size());
+      for(const Crossing& c:crossings)
+        for(int p=0;p<4;++p) code.push_back(c.get_arc(p));
+      const vector<int> output=knoodle_simplify_closed(code);
+      if(output.size()>=code.size()) return;
+      vector<Crossing> replacement;
+      for(size_t i=0;i<output.size();i+=4)
+        replacement.emplace_back(output[i],output[i+1],output[i+2],output[i+3]);
+      PlanarDiagram candidate(replacement,false,flag_debug);
+      if(!candidate.check()) throw logic_error("Knoodle: invalid converted diagram");
+      crossings.swap(candidate.crossings);
+      return;
+    }
+#endif
+  simplify_with_pass_moves();
+}
+
+int PlanarDiagram::simplify_with_pass_moves()
+{
+  clean();
+  simplify();
+  int moves=0;
+  while(get_nb_crossings(true)>1)
+    {
+      create_regions();
+      vector<Crossing> replacement;
+      if(!pass_moves_detail::shorten(crossings,is_cyclic(),flag_planar,replacement)) break;
+      PlanarDiagram candidate(flag_planar,flag_debug);
+      candidate.crossings.swap(replacement);
+      candidate.initialize();
+      candidate.create_regions();
+      if(!candidate.check() || candidate.get_nb_crossings(true)>=get_nb_crossings(true))
+        {
+          if(flag_debug) { save_to_file_list(cerr); candidate.save_to_file_list(cerr); }
+          throw logic_error("Pass moves: invalid rerouting");
+        }
+      crossings.swap(candidate.crossings);
+      ++moves;
+      simplify();
+    }
+  return moves;
+}
+
+//--------------------------------------------------------------------------
+void PlanarDiagram::simplify_with_random_reidemeister_moves_III( long maxiterations,long maxiterations_unsuccessfull)
 {
   if(maxiterations==0)
     return;
