@@ -17,6 +17,36 @@ ENDIF(STATIC_LINKING)
 
 FIND_PACKAGE(Boost REQUIRED  COMPONENTS regex)
 
+# Keep the default build dependency-free beyond Boost. Supplying a recursive
+# upstream checkout enables the actual Knoodle reducer for spherical knots.
+set(KNOODLE_SOURCE_DIR "" CACHE PATH "Recursive Knoodle source checkout")
+option(KNOTOID_USE_KNOODLE "Use Knoodle's fast pass reducer for closed spherical knots" OFF)
+if(KNOTOID_USE_KNOODLE)
+  if(NOT EXISTS "${KNOODLE_SOURCE_DIR}/Knoodle.hpp")
+    message(FATAL_ERROR "KNOTOID_USE_KNOODLE requires KNOODLE_SOURCE_DIR (recursive checkout)")
+  endif()
+  add_library(knoodle_backend STATIC src/KnoodleBackend.cpp)
+  set_property(TARGET knoodle_backend PROPERTY CXX_STANDARD 20)
+  set_property(TARGET knoodle_backend PROPERTY POSITION_INDEPENDENT_CODE ON)
+  target_include_directories(knoodle_backend PRIVATE ${Boost_INCLUDE_DIRS}
+    ${KNOODLE_SOURCE_DIR} ${KNOODLE_SOURCE_DIR}/submodules/Tensors
+    ${KNOODLE_SOURCE_DIR}/submodules/Min-Cost-Flow-Class/OPTUtils
+    ${KNOODLE_SOURCE_DIR}/submodules/Min-Cost-Flow-Class/MCFClass
+    ${KNOODLE_SOURCE_DIR}/submodules/Min-Cost-Flow-Class/MCFSimplex)
+  if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+    target_compile_options(knoodle_backend PRIVATE -fenable-matrix)
+  endif()
+  add_definitions(-DKNOTOID_WITH_KNOODLE)
+  link_libraries(knoodle_backend)
+  foreach(knoodle_notice IN ITEMS LICENSE submodules/Tensors/LICENSE
+      submodules/Tensors/submodules/Tools/LICENSE submodules/Min-Cost-Flow-Class/LICENSE
+      deps/pcg-cpp/LICENSE-MIT.txt deps/pcg-cpp/LICENSE-APACHE.txt deps/pcg-cpp/LICENSE.spdx)
+    get_filename_component(knoodle_notice_dir "${knoodle_notice}" DIRECTORY)
+    install(FILES "${KNOODLE_SOURCE_DIR}/${knoodle_notice}"
+      DESTINATION "share/licenses/Knoto-ID/Knoodle/${knoodle_notice_dir}" COMPONENT applications)
+  endforeach()
+endif()
+
 add_subdirectory (src) 
 
 

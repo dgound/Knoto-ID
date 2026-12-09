@@ -17,6 +17,8 @@
 
 #include "main.h"
 
+#include "PassMoveSelection.hh"
+
 using namespace std;
 
 string input_filename="stdin";
@@ -30,6 +32,7 @@ string debug_filename="debug";
 bool flag_cyclic_input=false;//input curve is cyclic
 bool flag_cyclic=false;//jones polynomial evaluation: flag_cyclic=true: knot, flag_cyclic=false: knotoid
 bool flag_3d_reduction=true;
+bool flag_pass_moves=false;
 bool flag_simplify_diagram=true;
 bool flag_planar=false; //diagram is on the plane (not the sphere) 
 bool flag_arrow_polynomial=false; 
@@ -144,6 +147,10 @@ void display_usage(char **argv,bool flag_help_all=false){
   cerr<<"           for knotoids and loop arrow polynomial instead of Turaev loop bracket."<<endl;
   cerr<<"           This option is only relevant for open curves (--closure-method=open)."<<endl;
   cerr<<endl;
+  cerr<<"      --pass-moves"<<endl;
+  cerr<<"           try over/under pass moves; keep them only when frontier width and work improve."<<endl;
+  cerr<<"           protect endpoints and the planar exterior."<<endl;
+  cerr<<"           ignored with --no-diagram-simplification."<<endl;
   cerr<<"      --nb-moves-III=N"<<endl;  
   cerr<<"           max number of iterations for simplification with random Reidemeister"<<endl;
   cerr<<"           moves III (default="<<max_nb_random_moves_III<<")."<<endl;
@@ -208,6 +215,7 @@ void display_usage(char **argv,bool flag_help_all=false){
       cerr<<"           Possible values are:"<<endl;
       cerr<<"               M=simple   (i.e. brute force)"<<endl;
       cerr<<"               M=recursive"<<endl;
+      cerr<<"               M=recursive-simplify (experimental exact recursion with RI/II at every branch)"<<endl;
       cerr<<"               M=recursive-crossing-order"<<endl;
       cerr<<"               M=recursive-arc-order"<<endl;
       cerr<<"               M=recursive-region-order"<<endl;
@@ -240,6 +248,7 @@ int main(int argc, char **argv)
   int longIndex = 0;
   static const char *optString = "ho:ds:VN:n:m:Cp";
   static const struct option longOpts[] = {
+    { "pass-moves", no_argument, NULL, 1000 },
     { "help", no_argument, NULL, 'h' },
     { "output", required_argument, NULL, 'o' },
     { "debug", no_argument, NULL, 'd' },
@@ -267,6 +276,9 @@ int main(int argc, char **argv)
   opt = getopt_long( argc, argv, optString, longOpts, &longIndex );
   while( opt != -1 ) {
     switch( opt ) {
+    case 1000:
+      flag_pass_moves=true;
+      break;
     case 'o':
       output_filename = optarg;
       break;
@@ -1065,14 +1077,27 @@ string get_jones(Polygon & polygon,double & frequ,unsigned long nb_projections,s
 	{
 	  diagram.set_debug(flag_debug);
 	  if(flag_simplify_diagram)
-	    {
-	      diagram.simplify();
-	      if(max_nb_random_moves_III>0)
-		{
-		  diagram.simplify_with_random_reidemeister_moves_III(max_nb_random_moves_III,max_nb_unsuccessfull_random_moves_III);
-		  diagram.simplify();
-		}
-	    }
+            {
+              if(flag_pass_moves)
+                {
+                  const PassMoveSelection choice=simplify_with_frontier_selection(
+                    diagram,max_nb_random_moves_III,max_nb_unsuccessfull_random_moves_III,
+                    diagram_frontier_complexity);
+                  if(flag_debug) cerr<<"Pass-move frontier selection: "
+                    <<choice<<endl;
+                  cerr<<"diagram has "<<diagram.get_nb_crossings(true)<<" crossings"<<endl;
+                }
+              else
+                {
+                  diagram.simplify();
+                  if(max_nb_random_moves_III>0)
+                    {
+                      diagram.simplify_with_random_reidemeister_moves_III(max_nb_random_moves_III,max_nb_unsuccessfull_random_moves_III);
+                      diagram.simplify();
+                    }
+
+                }
+            }
 	  //////////evaluate jones//////////////
 	  PolynomialInvariant jones(diagram,flag_planar,flag_arrow_polynomial,flag_debug);
 	  jones.set_timeout(timeout);
@@ -1082,7 +1107,7 @@ string get_jones(Polygon & polygon,double & frequ,unsigned long nb_projections,s
 	    {
 	      if(jones_method=="simple")
 		jones_polynomial=jones.get_polynomial_simple();
-	      else if(jones_method=="auto"||jones_method=="frontier")
+	      else if(jones_method=="auto"||jones_method=="frontier"||jones_method=="recursive-simplify")
 	        jones_polynomial=jones.get_polynomial_recursive(jones_method,true);
 	      else if(jones_method=="recursive-legacy"||jones_method=="recursive-verify")
 	        jones_polynomial=jones.get_polynomial_recursive(jones_method=="recursive-legacy" ? "legacy" : "verify",true);

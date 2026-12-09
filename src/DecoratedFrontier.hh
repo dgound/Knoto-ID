@@ -206,25 +206,7 @@ inline std::map<std::pair<int,int>,IntegerLaurent> decorated_frontier(
       if(timeout>0&&time(NULL)-started>=timeout)
         throw std::runtime_error("Decorated frontier: Timeout.");
 
-      std::size_t chosen=0;
-      int best_width=std::numeric_limits<int>::max(),best_attached=-1;
-      for(std::size_t candidate=0;candidate<remaining.size();++candidate)
-        {
-          const Crossing& crossing=crossings[remaining[candidate]];
-          int width=static_cast<int>(active.size()),attached=0;
-          for(int k=0;k<4;++k)
-            {
-              const int arc=crossing.get_arc(k);
-              int multiplicity=0;
-              for(int j=0;j<4;++j)
-                if(crossing.get_arc(j)==arc) ++multiplicity;
-              if(multiplicity==2) continue;
-              if(active.count(arc)) { --width; ++attached; }
-              else ++width;
-            }
-          if(width<best_width||(width==best_width&&attached>best_attached))
-            { chosen=candidate; best_width=width; best_attached=attached; }
-        }
+      const std::size_t chosen=frontier_next_crossing(crossings,remaining,active);
 
       const Crossing crossing=crossings[remaining[chosen]];
       remaining.erase(remaining.begin()+chosen);

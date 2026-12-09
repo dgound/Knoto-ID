@@ -19,6 +19,8 @@
 #include <vector>
 #include <Polynomial.hh>
 #include <PlanarDiagram.hh>
+#include "FrontierComplexity.hh"
+#include "RecursiveStatistics.hh"
 
 // The double branched cover of a planar knotoid: a knot in a solid torus,
 // described by its Gauss code plus the arcs bounding the two distinguished
@@ -43,7 +45,8 @@ DBCLift double_branched_cover_lift(const std::vector<int> &gauss,
 // Jones polynomial (in A and v) of a knot in a solid torus ("jones_poly_st").
 // timeout (in seconds, 0 = no timeout) throws std::runtime_error if exceeded.
 Polynomial solid_torus_jones_polynomial(const DBCLift &lift, time_t timeout = 0,
-                                         const std::string &method = "default");
+                                         const std::string &method = "default",
+                                         RecursiveStatistics* statistics = nullptr);
 
 // Full invariant from a planar knotoid's extended oriented Gauss code.
 Polynomial double_branched_cover_polynomial(const std::vector<int> &gauss,
@@ -55,5 +58,12 @@ Polynomial double_branched_cover_polynomial(const std::vector<int> &gauss,
 // Full invariant from a KnotoID planar PlanarDiagram (flag_planar == true).
 Polynomial double_branched_cover_polynomial(PlanarDiagram &diagram, time_t timeout = 0,
                                             const std::string &method = "default");
+
+// Optional recursive diagnostics, also retained when evaluation times out.
+Polynomial double_branched_cover_polynomial(PlanarDiagram &diagram,time_t timeout,
+    const std::string &method,RecursiveStatistics* statistics);
+
+// Structural frontier cost of the actual lifted diagram (no polynomial work).
+FrontierComplexity double_branched_cover_frontier_complexity(PlanarDiagram& diagram);
 
 #endif

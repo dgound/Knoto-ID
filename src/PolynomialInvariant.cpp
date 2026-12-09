@@ -62,9 +62,6 @@ PolynomialInvariant::PolynomialInvariant(PlanarDiagram & diagram_original,bool f
   //     | 
   //    
 
-  timeout=0;
-  use_region_cache=false;
-  verify_region_cache=false;
   //create graph_region
   diagram.create_regions();
   if(flag_debug)
@@ -74,6 +71,59 @@ PolynomialInvariant::PolynomialInvariant(PlanarDiagram & diagram_original,bool f
     }
   //create "distance" graph with nodes=regions, edges = nb arcs to cross (with property d=nb arcs to cross)
   crossings=diagram.get_crossings();
+  normalization_writhe=diagram.get_writhe();
+  initialize_region_graph();
+}
+
+PolynomialInvariant::PolynomialInvariant(const vector<Crossing>& annular_crossings,
+    int writhe,int outside,int inside)
+  : flag_annular(true),annular_outside(outside),annular_inside(inside),
+    normalization_writhe(writhe),flag_debug(false),flag_planar(false),
+    diagram(false),crossings(annular_crossings),flag_arrow_polynomial(false)
+{
+  if(crossings.empty()) throw invalid_argument("Annular recursion requires a nonempty PD");
+  initialize_region_graph();
+  if(!flag_cyclic) throw invalid_argument("Annular recursion requires closed curves");
+  for(int r:{outside,inside})
+    if(r<0 || static_cast<size_t>(r)>=map_region_to_vertex.size() ||
+       map_region_to_vertex[r]==graph_traits<graph_t>::null_vertex())
+      throw invalid_argument("Annular recursion: missing marked face");
+}
+
+Polynomial PolynomialInvariant::annular_polynomial_recursive(const vector<Crossing>& crossings,
+    int writhe,int outside,int inside,time_t timeout,RecursiveStatistics* statistics)
+{
+  PolynomialInvariant engine(crossings,writhe,outside,inside);
+  engine.set_timeout(timeout);
+  try
+    {
+      Polynomial result=engine.get_polynomial_recursive("recursive-simplify",true);
+      if(statistics) *statistics=engine.get_recursive_statistics();
+      return result;
+    }
+  catch(...)
+    { if(statistics) *statistics=engine.get_recursive_statistics(); throw; }
+}
+
+bool PolynomialInvariant::protected_region(int region) const
+{
+  return flag_annular ? region==annular_outside || region==annular_inside
+    : region==1 || region==region_endpoint1 || region==region_endpoint2;
+}
+
+Polynomial PolynomialInvariant::recursive_zero() const
+{
+  return exact_recursive ? Polynomial::from_integer_laurent(IntegerLaurent(),var_names,
+                            vector<long>(var_names.size(),0)) : Polynomial(var_names);
+}
+
+void PolynomialInvariant::initialize_region_graph()
+{
+  timeout=0;
+  use_region_cache=false;
+  verify_region_cache=false;
+  input_crossing_count=0;
+  for(const Crossing& c:crossings) if(c.arc0>=0 && c.arc1>=0) ++input_crossing_count;
   boundary_arc_capacity=0;
   for(size_t c=0;c<crossings.size();++c)
     for(int k=0;k<4;++k) boundary_arc_capacity=max(boundary_arc_capacity,crossings[c].get_arc(k)+1);
@@ -206,7 +256,7 @@ PolynomialInvariant::PolynomialInvariant(PlanarDiagram & diagram_original,bool f
     }
   if((region_endpoint1<0&&region_endpoint2>=0)||(region_endpoint1>=0&&region_endpoint2<0))
     {
-      if(diagram.get_nb_crossings(true)==0)//only one arc
+      if(input_crossing_count==0)//only one arc
 	{
 	  if(region_endpoint1>=0)
 	    region_endpoint2=region_endpoint1;
@@ -246,6 +296,7 @@ PolynomialInvariant::PolynomialInvariant(PlanarDiagram & diagram_original,bool f
 
   var_names.clear();
   var_names.push_back("A");
+  if(flag_annular) var_names.push_back("v");
   if(!flag_cyclic)
     {
       if(flag_planar)
@@ -334,7 +385,7 @@ Polynomial PolynomialInvariant::get_polynomial_simple()
       cerr<<"ERROR PolynomialInvariant::get_polynomial_simple(): not implemented for (loop) arrow polynomial"<<endl;
       exit(1);
     }
-  if(diagram.get_nb_crossings(true)==0)
+  if(input_crossing_count==0)
     {
       Polynomial polynomial_jones(var_names);
       polynomial_jones.add(1);
@@ -509,7 +560,7 @@ Polynomial PolynomialInvariant::get_polynomial_simple()
     cerr<<endl;
 
   //evaluate writhe
-  int writhe=diagram.get_writhe();
+  int writhe=normalization_writhe;
   //multiply polynomial_jones by  (-A^3)^-writhe =(-A^-sign(writhe)*3)^|writhe|
   if(writhe>0)
     {
@@ -544,16 +595,19 @@ Polynomial PolynomialInvariant::get_polynomial_recursive(string method,bool flag
 {
   t0=time(NULL);
   frontier_statistics=FrontierStatistics();
+  recursive_statistics=RecursiveStatistics();
+  exact_recursive=method=="recursive-simplify";
+  if(exact_recursive) method="default";
   if(method=="auto"||method=="frontier")
     {
       const bool classical_frontier=flag_cyclic||(!flag_planar&&!flag_arrow_polynomial);
       try
         {
           if(classical_frontier)
-            return Polynomial::from_integer_laurent(frontier_jones(crossings,flag_cyclic,diagram.get_writhe(),
+            return Polynomial::from_integer_laurent(frontier_jones(crossings,flag_cyclic,normalization_writhe,
               frontier_max_states,frontier_max_coefficients,timeout,t0,frontier_statistics));
           return decorated_planar_polynomial(crossings,var_names,flag_cyclic,flag_planar,
-            flag_arrow_polynomial,region_endpoint2,diagram.get_writhe(),frontier_max_states,
+            flag_arrow_polynomial,region_endpoint2,normalization_writhe,frontier_max_states,
             frontier_max_coefficients,timeout,t0,frontier_statistics);
         }
       catch(const FrontierLimit&)
@@ -569,9 +623,9 @@ Polynomial PolynomialInvariant::get_polynomial_recursive(string method,bool flag
       if(map_crossing_to_edge_1[c].second) graph_regions[map_crossing_to_edge_1[c].first].length=2;
       if(map_crossing_to_edge_2[c].second) graph_regions[map_crossing_to_edge_2[c].first].length=2;
     }
-  if(diagram.get_nb_crossings(true)==0)
+  if(input_crossing_count==0)
     {
-      Polynomial polynomial_jones(var_names);
+      Polynomial polynomial_jones=recursive_zero();
       polynomial_jones.add(1);
       return polynomial_jones;
     }
@@ -607,7 +661,7 @@ Polynomial PolynomialInvariant::get_polynomial_recursive(string method,bool flag
   //   \-----/
   //
     
-  Polynomial polynomial_jones(var_names);
+  Polynomial polynomial_jones=recursive_zero();
 
 
   set<int> remaining_crossings;
@@ -633,9 +687,9 @@ Polynomial PolynomialInvariant::get_polynomial_recursive(string method,bool flag
     }
 
   //evaluate writhe
-  int writhe=diagram.get_writhe();
+  int writhe=normalization_writhe;
   //multiply polynomial_jones by  (-A^3)^-writhe 
-  Polynomial tmp(var_names);
+  Polynomial tmp=recursive_zero();
   if(writhe%2==0)
     tmp.add(1,"A",-3*writhe);//(-A^-3)^-writhe
   else
@@ -690,6 +744,9 @@ int PolynomialInvariant::get_region_components(vector<int>& labels)
 Polynomial PolynomialInvariant::jones_recursive(string method,vector<int> & crossing_type,set<int> &remaining_crossings,int last_smoothed_crossing)
 {
   UnionFindScope restore_components(region_components);
+  ++recursive_statistics.nodes;
+  if(exact_recursive && timeout>0 && time(NULL)-t0>=timeout)
+    throw runtime_error("PolynomialInvariant: Timeout.");
   if(!flag_debug&&time(NULL)-t1>=2)
     {
       time_t t_tot=time(NULL)-t0;
@@ -722,8 +779,8 @@ Polynomial PolynomialInvariant::jones_recursive(string method,vector<int> & cros
     }
 
   vector<int> smoothed_crossings;//store crossings smoothed in this function call
-  Polynomial polynomial_result(var_names);
-  Polynomial polynomial_tmp(var_names);
+  Polynomial polynomial_result=recursive_zero();
+  Polynomial polynomial_tmp=recursive_zero();
   int total_typeI_removal=0;//=(nb positive type I removal)-(nb negative type I removal) => to evaluate correction (-A^3)^total_typeI_removal to the jones polynomial
   vector<int> total_multiplicity;//total_multiplicity[r]=sum of multiplicity in region r. If regions r1 and r2 are merged, it will contain the same informatoin for both regions. Only used if method="region_order"
   vector<int> total_sign;//total_sign[r]=sum of sign in region r. only used if method="region_order"
@@ -741,7 +798,7 @@ Polynomial PolynomialInvariant::jones_recursive(string method,vector<int> & cros
       vector<bool> component_removed(ncomponents,false);//component_removed[n]==true if the component has been removed (merged with another component)
       for (graph_traits<graph_t>::vertex_iterator it=vertices(graph_regions).first; it!=vertices(graph_regions).second;it++)
 	{
-	  if(graph_regions[*it].region==1||graph_regions[*it].region==region_endpoint1||graph_regions[*it].region==region_endpoint2)
+	  if(protected_region(graph_regions[*it].region))
 	    component_exterior[vertex_component[*it]]=true;
 	  for(graph_traits<graph_t>::out_edge_iterator e = out_edges(*it,graph_regions).first;e!=out_edges(*it,graph_regions).second;e++)
 	    {
@@ -966,6 +1023,10 @@ Polynomial PolynomialInvariant::jones_recursive(string method,vector<int> & cros
 			    }
 			  cerr<<" ***********************"<<endl;
 			}
+                  if(flag_remove_typeI)
+                    { ++recursive_statistics.type_I; if(last_smoothed_crossing>=0) ++recursive_statistics.interior_type_I; }
+                  else
+                    { ++recursive_statistics.type_II; if(last_smoothed_crossing>=0) ++recursive_statistics.interior_type_II; }
 		      //find corresponding edges & crossing and set crossing_type, graph_regions edge length
 		      for(int j=0;j<edges.size();j++)
 			{
@@ -1045,7 +1106,7 @@ Polynomial PolynomialInvariant::jones_recursive(string method,vector<int> & cros
                           for(graph_traits<graph_t>::vertex_iterator v=vertices(graph_regions).first;v!=vertices(graph_regions).second;++v)
                             {
                               int component=vertex_component[*v],region=graph_regions[*v].region;
-                              if(region==1||region==region_endpoint1||region==region_endpoint2) reference_exterior[component]=true;
+                              if(protected_region(region)) reference_exterior[component]=true;
                               for(graph_traits<graph_t>::out_edge_iterator edge=out_edges(*v,graph_regions).first;edge!=out_edges(*v,graph_regions).second;++edge)
                                 if(graph_regions[*edge].length==2&&graph_regions[*edge].crossing>=0&&crossing_type[graph_regions[*edge].crossing]==2)
                                   {
@@ -1116,6 +1177,7 @@ Polynomial PolynomialInvariant::jones_recursive(string method,vector<int> & cros
   
   if(remaining_crossings.size()==0)//finished
     {
+      ++recursive_statistics.leaves;
       count_real+=1;
       count_max+=1;
       if(flag_debug)
@@ -1127,15 +1189,15 @@ Polynomial PolynomialInvariant::jones_recursive(string method,vector<int> & cros
 	}
       //shortest path
       int shortest_path_length=-1;
-      if(flag_planar&&!flag_cyclic)
+      if(flag_annular || (flag_planar&&!flag_cyclic))
 	{
 	  vector<int> distances(num_vertices(graph_regions));
 	  //dijkstra_shortest_paths(graph, Source, predecessor_map(&parents[0]).distance_map(&distances[0]));
-	  dijkstra_shortest_paths(graph_regions,map_region_to_vertex[1], 
+	  dijkstra_shortest_paths(graph_regions,map_region_to_vertex[flag_annular ? annular_outside : 1],
 				  weight_map(get(&EdgeProperties::length, graph_regions))
 				  .distance_map(make_iterator_property_map(distances.begin(),get(vertex_index, graph_regions)))
 				  );
-	  shortest_path_length=distances[map_region_to_vertex[region_endpoint2]];
+	  shortest_path_length=distances[map_region_to_vertex[flag_annular ? annular_inside : region_endpoint2]];
 	}
       //filter graph (keep only edges of length 0):
       graph_t_zero_length graph_regions_filtered(graph_regions, edge_predicate_zero_length(graph_regions)); 
@@ -1149,7 +1211,9 @@ Polynomial PolynomialInvariant::jones_recursive(string method,vector<int> & cros
       if(shortest_path_length>=0)
 	q=shortest_path_length;//nb rings containing the segment
       int p=nrings-q;//nb ring disjoints from the segment;
-      if(flag_cyclic)
+      // An annular state with essential circles contributes delta^(nrings-q).
+      // Only states without essential circles use the reduced Jones factor.
+      if(flag_cyclic && (!flag_annular || q==0))
 	p=p-1;//
 
       int nb_kinks=-1;
@@ -1243,7 +1307,7 @@ Polynomial PolynomialInvariant::jones_recursive(string method,vector<int> & cros
 	  //(-A^2-A^-2)^p
 	  if(p>0)//p=nb rings disjoint from segment
 	    {
-	      Polynomial polynomial_delta(var_names);//-A^2-A^-2
+	      Polynomial polynomial_delta=recursive_zero();//-A^2-A^-2
 	      polynomial_delta.add(-1,"A",2);
 	      polynomial_delta.add(-1,"A",-2);
 	      for(int i=0;i<p;i++)//p always positive
@@ -1252,7 +1316,7 @@ Polynomial PolynomialInvariant::jones_recursive(string method,vector<int> & cros
 	  //multiply by pk^q or qk^q
 	  if(q>0)//q=nb rings enclosing segment.  q>0 only with flag_planar
 	    {
-	      Polynomial polynomial_tmp(var_names);//var^q
+	      Polynomial polynomial_tmp=recursive_zero();//var^q
 	      if(kinks[0]<0)
 		polynomial_tmp.add(1,"p"+k_str.str(),q);//WARNING: variables p1,p2,... not the same as p defined above
 	      else
@@ -1261,7 +1325,7 @@ Polynomial PolynomialInvariant::jones_recursive(string method,vector<int> & cros
 	    }
 	  else//multiply by Lk (if flag_planar=false) or mk or wk (if flag_planar=true)
 	    {
-	      Polynomial polynomial_tmp(var_names);//Lk
+	      Polynomial polynomial_tmp=recursive_zero();//Lk
 	      if(flag_planar)
 		{
 		  if(kinks[0]<0)		  
@@ -1282,7 +1346,7 @@ Polynomial PolynomialInvariant::jones_recursive(string method,vector<int> & cros
 	  //(-A^2-A^-2)^p
 	  if(p>0)//p=nb rings disjoint from segment
 	    {
-	      Polynomial polynomial_delta(var_names);//-A^2-A^-2
+	      Polynomial polynomial_delta=recursive_zero();//-A^2-A^-2
 	      polynomial_delta.add(-1,"A",2);
 	      polynomial_delta.add(-1,"A",-2);
 	      for(int i=0;i<p;i++)//p always positive
@@ -1291,13 +1355,13 @@ Polynomial PolynomialInvariant::jones_recursive(string method,vector<int> & cros
 	  //multiply by v^q
 	  if(q>0)//q=nb rings enclosing segment
 	    {
-	      Polynomial polynomial_vq(var_names);//v^q
+	      Polynomial polynomial_vq=recursive_zero();//v^q
 	      polynomial_vq.add(1,"v",q);
 	      polynomial_result.multiply(polynomial_vq,true);
 	    }
 	}      
       //multiply by (-A^3)^total_typeI_removal
-      Polynomial polynomial_A3(var_names);//(-A^3)^total_typeI_removal
+      Polynomial polynomial_A3=recursive_zero();//(-A^3)^total_typeI_removal
       if(total_typeI_removal%2==0)
 	polynomial_A3.add(1,"A",3*total_typeI_removal);
       else
@@ -1480,7 +1544,7 @@ Polynomial PolynomialInvariant::jones_recursive(string method,vector<int> & cros
 
   polynomial_result.add(polynomial_tmp,true);//A^1*jones_recursive(crossing_type=0)+A^(-1)*jones_recursive(crossing_type=1)
   //multiply by (-A^3)^total_typeI_removal
-  Polynomial polynomial_A3(var_names);//(-A^3)^total_typeI_removal
+  Polynomial polynomial_A3=recursive_zero();//(-A^3)^total_typeI_removal
   if(total_typeI_removal%2==0)
     polynomial_A3.add(1,"A",3*total_typeI_removal);
   else

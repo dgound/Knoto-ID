@@ -3,6 +3,7 @@
 
 #include "DoubleBranchedCover.hh"
 #include "PlanarFrontier.hh"
+#include "PolynomialInvariant.hh"
 
 #include <algorithm>
 #include <array>
@@ -594,11 +595,12 @@ DBCLift double_branched_cover_lift(const vector<int> &gauss,
 //----------------------------------------------------------------------------
 // Public: Jones polynomial of a knot in a solid torus (jones_poly_st).
 Polynomial solid_torus_jones_polynomial(const DBCLift &lift, time_t timeout,
-                                         const std::string &method)
+                                         const std::string &method,RecursiveStatistics* statistics)
 {
+  if(statistics) *statistics=RecursiveStatistics();
   const vector<std::string> vars = {"A", "v"};
   if (method != "default" && method != "simple" && method != "recursive" &&
-      method != "frontier" && method != "auto")
+      method != "frontier" && method != "auto" && method != "recursive-simplify")
     throw std::invalid_argument("Unknown double-branched-cover Jones method: " + method);
   if (lift.gauss.empty())
     {
@@ -630,7 +632,7 @@ Polynomial solid_torus_jones_polynomial(const DBCLift &lift, time_t timeout,
   int n = (int)pd.size();
 
   time_t t0 = time(NULL);
-  if (method == "frontier" || method == "auto")
+  if (method == "frontier" || method == "auto" || method == "recursive-simplify")
     {
       try
         {
@@ -645,6 +647,9 @@ Polynomial solid_torus_jones_polynomial(const DBCLift &lift, time_t timeout,
               crossing.set_region(3, 0, crs_reg[i][3]);
               frontier_crossings.push_back(crossing);
             }
+          if(method=="recursive-simplify")
+            return PolynomialInvariant::annular_polynomial_recursive(frontier_crossings,writhe,
+              outside_region,inside_region,timeout,statistics);
           const std::set<int> marked_arcs = frontier_marked_arcs(
               frontier_crossings, outside_region, inside_region);
           FrontierStatistics statistics;
@@ -718,9 +723,12 @@ Polynomial double_branched_cover_polynomial(const vector<int> &gauss,
 // PlanarDiagram::save_to_file_extended_gauss_code and feeds it to the raw
 // Gauss-code implementation. Arcs are numbered in traversal order by that
 // writer, matching the position-based arc labels this invariant expects.
-Polynomial double_branched_cover_polynomial(PlanarDiagram &diagram, time_t timeout,
-                                            const std::string &method)
+static DBCLift lift_diagram(PlanarDiagram &diagram)
 {
+  // The diagram writer emits "empty_diagram" for a crossing-free arc. Its
+  // lift is the essential core of the solid torus (v), not the S^3 unknot (1).
+  if(!diagram.is_cyclic() && diagram.get_nb_crossings(true)==0)
+    return double_branched_cover_lift(vector<int>(),vector<int>(),vector<int>(1,0));
   std::ostringstream oss;
   diagram.save_to_file_extended_gauss_code(oss, true);   // one line
 
@@ -746,5 +754,23 @@ Polynomial double_branched_cover_polynomial(PlanarDiagram &diagram, time_t timeo
     dbc_error("double_branched_cover: empty or non-knotoid diagram");
   if (signs.empty())
     dbc_error("double_branched_cover: could not read crossing signs");
-  return double_branched_cover_polynomial(gauss, signs, outer, timeout, method);
+  return double_branched_cover_lift(gauss, signs, outer);
+}
+
+Polynomial double_branched_cover_polynomial(PlanarDiagram &diagram, time_t timeout,
+                                            const std::string &method)
+{ return solid_torus_jones_polynomial(lift_diagram(diagram),timeout,method); }
+
+Polynomial double_branched_cover_polynomial(PlanarDiagram &diagram,time_t timeout,
+    const std::string &method,RecursiveStatistics* statistics)
+{ return solid_torus_jones_polynomial(lift_diagram(diagram),timeout,method,statistics); }
+
+FrontierComplexity double_branched_cover_frontier_complexity(PlanarDiagram& diagram)
+{
+  const DBCLift lift=lift_diagram(diagram);
+  const PD pd=build_cover_pd(lift.gauss,lift.signs);
+  vector<Crossing> crossings;
+  crossings.reserve(pd.size());
+  for(const Crossing4& c:pd) crossings.emplace_back(c[0],c[1],c[2],c[3]);
+  return frontier_complexity(crossings,true);
 }

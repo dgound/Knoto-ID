@@ -270,10 +270,12 @@ class KnotoID:
         state or coefficient budget is exhausted. ``auto`` falls back to the
         corresponding recursive evaluator when necessary.
         The default ``recursive`` retains cached recursion. Existing recursive
-        ordering methods and ``simple`` are also accepted.
+        ordering methods and ``simple`` are also accepted. ``recursive-simplify``
+        selects exact coefficients with RI/II reductions at every branch.
         """
         methods = {
             'recursive': 'default',
+            'recursive-simplify': 'recursive-simplify',
             'recursive-crossing-order': 'crossing_order',
             'recursive-arc-order': 'arc_order',
             'recursive-region-order': 'region_order',
@@ -392,7 +394,7 @@ class KnotoID:
         ``frontier`` selects exact evaluation for supported Jones,
         planar loop-bracket, and arrow-polynomial variants. ``auto`` permits
         fallback to the corresponding recursive evaluator; ``recursive`` is
-        the default.
+        the default. ``recursive-simplify`` selects exact RI/II recursion.
         """
         print('Performing knotted core analysis.')
         if all_chains:

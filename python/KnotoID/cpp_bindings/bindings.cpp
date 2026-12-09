@@ -35,6 +35,14 @@ PYBIND11_MODULE(knotoID_cpp, m) {
         .def_readonly("max_boundary", &FrontierStatistics::max_boundary)
         .def_readonly("transitions", &FrontierStatistics::transitions);
 
+    py::class_<RecursiveStatistics>(m, "RecursiveStatistics")
+        .def_readonly("nodes", &RecursiveStatistics::nodes)
+        .def_readonly("leaves", &RecursiveStatistics::leaves)
+        .def_readonly("type_I", &RecursiveStatistics::type_I)
+        .def_readonly("type_II", &RecursiveStatistics::type_II)
+        .def_readonly("interior_type_I", &RecursiveStatistics::interior_type_I)
+        .def_readonly("interior_type_II", &RecursiveStatistics::interior_type_II);
+
     m.def("set_seed", &set_seed, "Set the seed for the random number generator");
 
     py::class_<PolynomialInvariant>(m, "PolynomialInvariant")
@@ -47,12 +55,12 @@ PYBIND11_MODULE(knotoID_cpp, m) {
         .def("set_frontier_limits", &PolynomialInvariant::set_frontier_limits,
              py::arg("states"), py::arg("coefficients"))
         .def("get_frontier_statistics", &PolynomialInvariant::get_frontier_statistics)
+        .def("get_recursive_statistics", &PolynomialInvariant::get_recursive_statistics)
         .def("get_polynomial_simple", &PolynomialInvariant::get_polynomial_simple, ostream_redirect())
         .def("get_polynomial_recursive", &PolynomialInvariant::get_polynomial_recursive,
              py::arg("method") = "default", py::arg("flag_silent") = false,
-             "Evaluate with default cached recursion, frontier (exact spherical Jones), "
-             "auto (frontier with recursive fallback), legacy, or verify. "
-             "Frontier rejects unsupported variants and exhausted resource budgets.",
+             "Evaluate with default cached recursion, recursive-simplify (exact RI/II recursion), "
+             "frontier, auto (frontier with recursive fallback), legacy, or verify.",
              ostream_redirect())
         ;
 
@@ -143,6 +151,7 @@ PYBIND11_MODULE(knotoID_cpp, m) {
     .def("reorder_crossings", &PlanarDiagram::reorder_crossings, ostream_redirect())
     .def("close", &PlanarDiagram::close, py::arg("flag_overpass") = false, ostream_redirect())
     .def("simplify", &PlanarDiagram::simplify, ostream_redirect())
+    .def("simplify_with_pass_moves", &PlanarDiagram::simplify_with_pass_moves, ostream_redirect())
     .def("simplify_with_random_reidemeister_moves_III", &PlanarDiagram::simplify_with_random_reidemeister_moves_III, py::arg("maxiterations"), py::arg("maxiterations_unsuccessfull"), ostream_redirect())
     .def("create_regions", &PlanarDiagram::create_regions, ostream_redirect())
     .def("get_writhe", &PlanarDiagram::get_writhe, ostream_redirect())

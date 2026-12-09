@@ -269,6 +269,14 @@ public:
   //iteratively remove crossings with Reidemeister moves I and II until no changes.
   //assumes that crossings are ordered along the polygon, otherwise, will fail to detect Reidemeister moves II
   void simplify();
+  // Shorten uniform over/under passes, interleaved with Reidemeister I/II.
+  // Knotoids require a disk support disjoint from both endpoints; planar
+  // diagrams additionally protect the exterior. Returns accepted pass moves.
+  int simplify_with_pass_moves();
+  // Polynomial pipeline entry: optional upstream reducer for spherical knots,
+  // otherwise the native endpoint/exterior-preserving pass reducer above.
+  void simplify_with_pass_moves_fast();
+  bool is_planar() const { return flag_planar; }
   //iteratively remove crossings with Reidemeister moves I and II until no changes.
   //assumes that crossings are ordered along the polygon, otherwise, will fail to detect Reidemeister moves II
   //then apply 1 random reidemeister move III and iterates during at most maxiterations iterations.

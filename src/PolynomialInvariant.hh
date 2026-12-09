@@ -28,6 +28,7 @@
 #include <sstream>
 #include <PlanarDiagram.hh>
 #include <Polynomial.hh>
+#include "RecursiveStatistics.hh"
 #include <stdexcept>
 #include "RollbackUnionFind.hh"
 #include "FrontierJones.hh"
@@ -51,10 +52,16 @@ public:
   //if flag_arrow_polynomial, evaluate (loop) arrow polynomial for open diagrams instead of Jones or Turaev polynomials for knotoids 
   PolynomialInvariant(PlanarDiagram & diagram,bool flag_planar,bool flag_arrow_polynomial=false,bool flag_debug=false);
 
+  // Exact RI/II-simplifying recursion for a validated nonempty annular PD.
+  // Sector region IDs and the two marked faces must be retained from the lift.
+  static Polynomial annular_polynomial_recursive(const std::vector<Crossing>& crossings,
+    int writhe,int outside,int inside,time_t timeout,RecursiveStatistics* statistics=nullptr);
+  RecursiveStatistics get_recursive_statistics() const { return recursive_statistics; }
+
   void set_timeout(time_t t){timeout=t;}//timeout=0 => no timeout
   time_t get_timeout(){return timeout;}
   Polynomial get_polynomial_simple();//not implemented for (loop) arrow polynomial (flag_arrow_polynomial=true)
-  Polynomial get_polynomial_recursive(std::string method="default",bool flag_silent=false);//also: auto, frontier, legacy, verify
+  Polynomial get_polynomial_recursive(std::string method="default",bool flag_silent=false);//also: recursive-simplify, auto, frontier, legacy, verify
   void set_frontier_limits(std::size_t states,std::size_t coefficients)
   {
     if(states==0||coefficients==0) throw std::invalid_argument("Frontier budgets must be positive");
@@ -64,6 +71,14 @@ public:
 
 
 private:
+  PolynomialInvariant(const std::vector<Crossing>& annular_crossings,int writhe,int outside,int inside);
+  void initialize_region_graph();
+  bool protected_region(int region) const;
+  Polynomial recursive_zero() const;
+  bool flag_annular=false,exact_recursive=false;
+  int annular_outside=-1,annular_inside=-1,normalization_writhe=0;
+  std::size_t input_crossing_count=0;
+  RecursiveStatistics recursive_statistics;
   std::size_t frontier_max_states=65536,frontier_max_coefficients=4194304;
   FrontierStatistics frontier_statistics;
   int boundary_arc_capacity;
