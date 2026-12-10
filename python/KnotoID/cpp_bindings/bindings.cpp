@@ -11,6 +11,7 @@
 #include "PlanarDiagram.hh"
 #include "KnottedCore.hh"
 #include "DoubleBranchedCover.hh"
+#include "PassMoveSelection.hh"
 
 namespace py = pybind11;
 
@@ -20,15 +21,27 @@ namespace py = pybind11;
 using ostream_redirect = py::call_guard<py::scoped_ostream_redirect, py::scoped_estream_redirect>;
 
 // Setup random number generator
-boost::random::mt19937 rng; // Mersenne Twister RNG
-
 void set_seed(unsigned int seed) {
-    rng.seed(seed);
+    random_generator.seed(seed);
 };
 
 
 // Pybind11 module
 PYBIND11_MODULE(knotoID_cpp, m) {
+
+#ifdef KNOTOID_WITH_KNOODLE
+    m.attr("has_knoodle_backend") = true;
+#else
+    m.attr("has_knoodle_backend") = false;
+#endif
+    py::class_<FrontierComplexity>(m, "FrontierComplexity")
+        .def_readonly("max_boundary", &FrontierComplexity::max_boundary)
+        .def_readonly("log_work", &FrontierComplexity::log_work);
+    py::class_<PassMoveSelection>(m, "PassMoveSelection")
+        .def_readonly("baseline", &PassMoveSelection::baseline)
+        .def_readonly("candidate", &PassMoveSelection::candidate)
+        .def_readonly("kept_candidate", &PassMoveSelection::kept_candidate)
+        .def_readonly("baseline_evaluated", &PassMoveSelection::baseline_evaluated);
 
     py::class_<FrontierStatistics>(m, "FrontierStatistics")
         .def_readonly("peak_states", &FrontierStatistics::peak_states)
@@ -152,6 +165,19 @@ PYBIND11_MODULE(knotoID_cpp, m) {
     .def("close", &PlanarDiagram::close, py::arg("flag_overpass") = false, ostream_redirect())
     .def("simplify", &PlanarDiagram::simplify, ostream_redirect())
     .def("simplify_with_pass_moves", &PlanarDiagram::simplify_with_pass_moves, ostream_redirect())
+    .def("simplify_with_frontier_selection",
+         [](PlanarDiagram &diagram, long moves, long unsuccessful, bool dbc) {
+             if (moves < 0 || unsuccessful < 0)
+                 throw std::invalid_argument("Reidemeister III limits must be non-negative");
+             if (dbc && (!diagram.is_planar() || diagram.is_cyclic()))
+                 throw std::invalid_argument("DBC requires an open planar knotoid");
+             return simplify_with_frontier_selection(diagram, moves, unsuccessful,
+                 dbc ? double_branched_cover_frontier_complexity : diagram_frontier_complexity);
+         }, py::arg("max_nb_random_moves_III") = 100000,
+         py::arg("max_nb_unsuccessfull_random_moves_III") = 2000,
+         py::arg("double_branched_cover") = false, ostream_redirect(),
+         "Apply the CLI pass-move guard in place and return its cost comparison. "
+         "For DBC, compare the actual lifts; endpoints and the planar exterior are protected.")
     .def("simplify_with_random_reidemeister_moves_III", &PlanarDiagram::simplify_with_random_reidemeister_moves_III, py::arg("maxiterations"), py::arg("maxiterations_unsuccessfull"), ostream_redirect())
     .def("create_regions", &PlanarDiagram::create_regions, ostream_redirect())
     .def("get_writhe", &PlanarDiagram::get_writhe, ostream_redirect())
@@ -199,7 +225,8 @@ py::class_<KnottedCore>(m, "KnottedCore")
                      const std::string& jones_method, 
                      long max_nb_random_moves_III, 
                      long max_nb_unsuccessfull_random_moves_III, 
-                     bool debug) {
+                     bool debug,
+                     bool pass_moves) {
         py::buffer_info info = input.request();
         if (info.ndim != 2 || info.shape[1] != 3) {
             throw std::runtime_error("Input should be a 2D array with 3 columns");
@@ -213,7 +240,7 @@ py::class_<KnottedCore>(m, "KnottedCore")
             z_coords[i] = ptr[i * 3 + 2];
         }
 
-        return new KnottedCore(x_coords, y_coords, z_coords, formattedData, projectionlist_projections, projectionlist_weights, all_chains, closure_method, planar, arrow_polynomial, cyclic, cyclic_input, kc_search_path, reduction_3d, simplify_diagram, timeout, jones_method, max_nb_random_moves_III, max_nb_unsuccessfull_random_moves_III, debug);
+        return new KnottedCore(x_coords, y_coords, z_coords, formattedData, projectionlist_projections, projectionlist_weights, all_chains, closure_method, planar, arrow_polynomial, cyclic, cyclic_input, kc_search_path, reduction_3d, simplify_diagram, timeout, jones_method, max_nb_random_moves_III, max_nb_unsuccessfull_random_moves_III, debug, pass_moves);
     }), 
     py::arg("input"),
     py::arg("formattedData"),
@@ -232,7 +259,8 @@ py::class_<KnottedCore>(m, "KnottedCore")
     py::arg("jones_method") = "recursive",
     py::arg("max_nb_random_moves_III") = 100000,
     py::arg("max_nb_unsuccessfull_random_moves_III") = 2000,
-    py::arg("debug") = false)
+    py::arg("debug") = false,
+    py::arg("pass_moves") = false)
     .def("run", &KnottedCore::Run, ostream_redirect());
     // py::bind_map<std::map<std::string, std::vector<std::string>>>(m, "StringVectorMap");
 
@@ -253,15 +281,47 @@ py::class_<KnottedCore>(m, "KnottedCore")
           py::arg("gauss"), py::arg("signs"), py::arg("outer"), ostream_redirect());
 
     m.def("double_branched_cover_polynomial",
-          (Polynomial (*)(const std::vector<int> &, const std::vector<int> &, const std::vector<int> &, time_t, const std::string&))
-              &double_branched_cover_polynomial,
+          [](const std::vector<int> &gauss, const std::vector<int> &signs,
+             const std::vector<int> &outer, time_t timeout, const std::string &method, bool passes) {
+              if (!passes || gauss.empty())
+                  return double_branched_cover_polynomial(gauss, signs, outer, timeout, method);
+              // Validate using the DBC API before passing data to the legacy parser.
+              double_branched_cover_lift(gauss, signs, outer);
+              std::ostringstream code;
+              // The diagram parser expects labels in first-visit order; the
+              // raw DBC API also accepts arbitrary permutations of 1..n.
+              std::vector<int> labels(signs.size() + 1, 0), ordered_signs;
+              for (int c : gauss) {
+                  const int label = std::abs(c);
+                  if (!labels[label]) {
+                      labels[label] = ordered_signs.size() + 1;
+                      ordered_signs.push_back(signs[label - 1]);
+                  }
+                  code << (c > 0 ? labels[label] : -labels[label]) << ' ';
+              }
+              for (int s : ordered_signs) code << (s > 0 ? '+' : '-');
+              for (int a : outer) code << ' ' << a;
+              PlanarDiagram diagram(true);
+              diagram.load_from_string_extended_gauss_code(code.str(), false);
+              simplify_with_frontier_selection(diagram, 0, 0, double_branched_cover_frontier_complexity);
+              return double_branched_cover_polynomial(diagram, timeout, method);
+          },
           py::arg("gauss"), py::arg("signs"), py::arg("outer"), py::arg("timeout") = 0,
-          py::arg("method") = "default", ostream_redirect(),
-          "Evaluate the DBC Jones polynomial. Methods are default, frontier, or auto.");
+          py::arg("method") = "default", py::arg("pass_moves") = false, ostream_redirect(),
+          "Evaluate DBC with default, frontier, auto, or recursive-simplify. "
+          "pass_moves enables guarded preprocessing without random RIII moves.");
 
     m.def("double_branched_cover_polynomial",
-          (Polynomial (*)(PlanarDiagram &, time_t, const std::string&)) &double_branched_cover_polynomial,
+          [](PlanarDiagram &input, time_t timeout, const std::string &method, bool passes) {
+              if (!passes) return double_branched_cover_polynomial(input, timeout, method);
+              if (!input.is_planar() || input.is_cyclic())
+                  throw std::invalid_argument("DBC requires an open planar knotoid");
+              PlanarDiagram diagram = input;
+              simplify_with_frontier_selection(diagram, 0, 0, double_branched_cover_frontier_complexity);
+              return double_branched_cover_polynomial(diagram, timeout, method);
+          },
           py::arg("diagram"), py::arg("timeout") = 0, py::arg("method") = "default",
-          ostream_redirect(),
-          "Evaluate the DBC Jones polynomial of a planar diagram. Methods are default, frontier, or auto.");
+          py::arg("pass_moves") = false, ostream_redirect(),
+          "Evaluate DBC with default, frontier, auto, or recursive-simplify. "
+          "pass_moves simplifies a copy using lifted frontier costs, without random RIII moves.");
 }

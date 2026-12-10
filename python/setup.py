@@ -2,7 +2,7 @@ import sys
 import os
 import subprocess
 from setuptools import setup, find_packages
-from pybind11.setup_helpers import Pybind11Extension, build_ext
+from pybind11.setup_helpers import Pybind11Extension, build_ext, has_flag
 from pathlib import Path
 
 def find_boost_dirs():
@@ -104,6 +104,51 @@ include_dirs = [
 # Library directories
 library_dirs = [boost_lib]
 
+use_knoodle = os.getenv('KNOTOID_USE_KNOODLE', '').lower() in ('1', 'on', 'true', 'yes')
+backend_sources = []
+backend_macros = []
+backend_notices = []
+if use_knoodle:
+    if sys.platform == 'darwin':
+        # Knoodle uses C++20 floating-point formatting from macOS 13.3.
+        target = os.environ.setdefault('MACOSX_DEPLOYMENT_TARGET', '13.3')
+        if tuple(map(int, target.split('.')[:2])) < (13, 3):
+            raise RuntimeError('The Knoodle backend requires MACOSX_DEPLOYMENT_TARGET >= 13.3')
+    source_dir = os.getenv('KNOODLE_SOURCE_DIR')
+    if not source_dir or not (Path(source_dir) / 'Knoodle.hpp').is_file():
+        raise RuntimeError('KNOTOID_USE_KNOODLE requires KNOODLE_SOURCE_DIR (recursive checkout)')
+    source = Path(source_dir).resolve()
+    include_dirs.extend(str(source / path) for path in (
+        '.', 'submodules/Tensors', 'submodules/Min-Cost-Flow-Class/OPTUtils',
+        'submodules/Min-Cost-Flow-Class/MCFClass', 'submodules/Min-Cost-Flow-Class/MCFSimplex'))
+    backend_sources.append('../src/KnoodleBackend.cpp')
+    backend_macros.append(('KNOTOID_WITH_KNOODLE', '1'))
+    for notice in ('LICENSE', 'submodules/Tensors/LICENSE',
+                   'submodules/Tensors/submodules/Tools/LICENSE',
+                   'submodules/Min-Cost-Flow-Class/LICENSE',
+                   'deps/pcg-cpp/LICENSE-MIT.txt', 'deps/pcg-cpp/LICENSE-APACHE.txt',
+                   'deps/pcg-cpp/LICENSE.spdx'):
+        path = source / notice
+        if not path.is_file():
+            raise RuntimeError(f'Incomplete recursive Knoodle checkout: missing {path}')
+        backend_notices.append((str(Path('share/licenses/Knoto-ID/Knoodle') / Path(notice).parent),
+                                [str(path)]))
+
+
+class KnotoIDBuildExt(build_ext):
+    def run(self):
+        # Compiler flags/optional backend changes are not tracked by setuptools'
+        # timestamp cache. Rebuild to avoid silently reusing a different backend.
+        self.force = True
+        super().run()
+
+    def build_extensions(self):
+        if use_knoodle and self.compiler.compiler_type == 'unix' and has_flag(self.compiler, '-fenable-matrix'):
+            for extension in self.extensions:
+                extension.extra_compile_args.append('-fenable-matrix')
+        super().build_extensions()
+
+
 # Define the Pybind11 extension
 ext_modules = [
     Pybind11Extension(
@@ -118,9 +163,11 @@ ext_modules = [
             "../src/PolynomialInvariant.cpp",
             "../src/DoubleBranchedCover.cpp",
             "../src/Random.cpp"
-        ],
+        ] + backend_sources,
         include_dirs=include_dirs,
         library_dirs=library_dirs,
+        define_macros=backend_macros,
+        cxx_std=20 if use_knoodle else 17,
     ),
 ]
 
@@ -132,7 +179,8 @@ setup(
     description="Python bindings for Knoto-ID",
     packages=find_packages(),
     ext_modules=ext_modules,
-    cmdclass={"build_ext": build_ext},
+    cmdclass={"build_ext": KnotoIDBuildExt},
+    data_files=backend_notices,
     install_requires=[
         "numpy",
         "pandas",
