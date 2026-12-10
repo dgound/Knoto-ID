@@ -98,6 +98,8 @@ By default, the polynomial invariant is the Jones polynomial for knotoids.
   Evaluate the arrow polynomial instead of Jones polynomial for knotoids (without \lstinline{--planar}) and loop arrow polynomial instead of Turaev loop bracket (with \lstinline{--planar}). This option is only relevant for open curves (\lstinline{--closure-method=open}).
 \item[\lstinline{--double-branched-cover}]\hfill\\
   Evaluate the double branched cover invariant instead of the Turaev loop bracket. This invariant is the Jones polynomial (in variables $A$ and $v$) of the double branched cover of the planar knotoid, which is a knot in a solid torus\footnote{see section ``\ref{sec:theory:jones:dbc} \nameref{sec:theory:jones:dbc}'' for more details.}. It is only defined for planar knotoids, so this option requires \lstinline{--planar} and an open curve (\lstinline{--closure-method=open}). It cannot be combined with \lstinline{--arrow-polynomial}.
+\item[\lstinline{--pass-moves}]\hfill\\
+  Also try to simplify the knot(oid) diagram with pass moves\footnote{see section ``\ref{sec:algorithms:diagramsimplication} \nameref{sec:algorithms:diagramsimplication}'' for more details.}. A pass move replaces a strand that runs entirely over, or entirely under, the rest of the diagram by a shorter route. For knotoids the endpoints are protected, and with \lstinline{--planar} the exterior region is protected as well. The result is kept only if it lowers both the estimated width and the estimated work of the frontier evaluation, otherwise the ordinary simplification is used. 
 \item[\lstinline{--nb-moves-III=NMOVES}]\hfill\\
   Use \lstinline{NMOVES} iterations to simplify the knot(oid) diagram using Reidemeister move III\footnote{see section  ``\ref{sec:algorithms:diagramsimplication} \nameref{sec:algorithms:diagramsimplication}'' for more details.}.\\
   Default \lstinline{100000}.
@@ -123,6 +125,17 @@ By default, the polynomial invariant is the Jones polynomial for knotoids.
   \end{itemize}
 \item[\lstinline{-n FILENAME}, \lstinline{--names-db=FILENAME}]\hfill\\
   Load a list of polynomials with corresponding knot(oid) names from file \lstinline{FILENAME}\footnote{see section ``\ref{sec:format:namesdb} \nameref{sec:format:namesdb}'' for more information on the file format.}. If the special filename \lstinline{internal} is used, it loads the internal database instead. For knots, the internal database is based on the Rolfsen and Hoste-Thistlethwaite Knot tables while for knotoids it is based on the classification proposed in \cite{goundaroulis2019}\footnote{see also section ``\ref{sec:theory:notations} \nameref{sec:theory:notations}'' for more information on the knot(oid) naming convention.}.
+\item[\lstinline{--polynomial-method=M}]\hfill\\
+  Use method \lstinline{M} to evaluate the polynomial invariant\footnote{see section ``\ref{sec:algorithms:jonespolynomial} \nameref{sec:algorithms:jonespolynomial}'' for more details.}. The main values are:
+  \begin{itemize}
+  \item \lstinline{recursive}: recursive evaluation with simplification by type I and II Reidemeister moves.
+  \item \lstinline{frontier}: exact frontier evaluation. If its internal limit on the number of states or coefficients is exceeded, the evaluation is aborted and the polynomial is replaced by \lstinline{TIMEOUT}.
+  \item \lstinline{auto}: try \lstinline{frontier} first and fall back to the recursive evaluation if the limit is exceeded.
+  \item \lstinline{recursive-simplify}: experimental recursive evaluation with exact coefficients.
+  \item \lstinline{simple}: brute force state sum.
+  \end{itemize}
+  With \lstinline{--double-branched-cover}, the values \lstinline{frontier}, \lstinline{auto} and \lstinline{recursive-simplify} are available. The other values use the state sum over all smoothings.\\
+  Default: \lstinline{recursive}.
 \item[\lstinline{--timeout=TIMEOUT}]\hfill\\
   Abort evaluation of polynomial invariant after \lstinline{TIMEOUT} seconds (integer number). Note: if the evaluation of the polynomial invariant is aborted, the polynomial is replaced by \lstinline{TIMEOUT}.
 \end{description}
@@ -187,6 +200,8 @@ By default, the polynomial invariant is the Jones polynomial for knotoids.
   For each subchain, evaluate its polynomial invariant for the knot(oid) diagram on a plane. If not specified, evaluate polynomial invariant for the knot(oid) diagram on the surface of a sphere. This option is only relevant for open curves (\lstinline{--closure-method=open}).
 \item[\lstinline{--arrow-polynomial}]\hfill\\
   For each subchain, evaluate the arrow polynomial instead of Jones polynomial for knotoids (without \lstinline{--planar}) and loop arrow polynomial instead of Turaev loop bracket (with \lstinline{--planar}). This option is only relevant for open curves (\lstinline{--closure-method=open}).
+\item[\lstinline{--pass-moves}]\hfill\\
+  Also try to simplify the knot(oid) diagram with pass moves\footnote{see section ``\ref{sec:algorithms:diagramsimplication} \nameref{sec:algorithms:diagramsimplication}'' for more details.}. A pass move replaces a strand that runs entirely over, or entirely under, the rest of the diagram by a shorter route. For knotoids the endpoints are protected, and with \lstinline{--planar} the exterior region is protected as well. The result is kept only if it lowers both the estimated width and the estimated work of the frontier evaluation, otherwise the ordinary simplification is used. 
 \item[\lstinline{--nb-moves-III=NMOVES}]\hfill\\
   Use \lstinline{NMOVES} iterations to simplify the knot(oid) diagram using Reidemeister move III\footnote{see section  ``\ref{sec:algorithms:diagramsimplication} \nameref{sec:algorithms:diagramsimplication}'' for more details.}.\\
   Default \lstinline{1000}.
@@ -204,6 +219,16 @@ By default, the polynomial invariant is the Jones polynomial for knotoids.
   \end{itemize}
 \item[\lstinline{-n FILENAME}, \lstinline{--names-db=FILENAME}]\hfill\\
   Load a list of polynomials with corresponding knot(oid) names from file \lstinline{FILENAME}\footnote{see section ``\ref{sec:format:namesdb} \nameref{sec:format:namesdb}'' for more information on the file format.}. If the special filename \lstinline{internal} is used, it loads the internal database instead. For knots, the internal database is based on the Rolfsen and Hoste-Thistlethwaite Knot tables while for knotoids it is based on the classification proposed in \cite{goundaroulis2019}\footnote{see also section ``\ref{sec:theory:notations} \nameref{sec:theory:notations}'' for more information on the knot(oid) naming convention.}.
+\item[\lstinline{--polynomial-method=M}]\hfill\\
+  Use method \lstinline{M} to evaluate the polynomial invariant\footnote{see section ``\ref{sec:algorithms:jonespolynomial} \nameref{sec:algorithms:jonespolynomial}'' for more details.}. The main values are:
+  \begin{itemize}
+  \item \lstinline{recursive}: recursive evaluation with simplification by type I and II Reidemeister moves.
+  \item \lstinline{frontier}: exact frontier evaluation. If its internal limit on the number of states or coefficients is exceeded, the evaluation is aborted and the polynomial is replaced by \lstinline{TIMEOUT}.
+  \item \lstinline{auto}: try \lstinline{frontier} first and fall back to the recursive evaluation if the limit is exceeded.
+  \item \lstinline{recursive-simplify}: experimental recursive evaluation with exact coefficients.
+  \item \lstinline{simple}: brute force state sum.
+  \end{itemize}
+  Default: \lstinline{recursive}.
 \item[\lstinline{--timeout=TIMEOUT}]\hfill\\
   Abort evaluation of polynomial invariant after \lstinline{TIMEOUT} seconds (integer number). Note: if the evaluation of the polynomial invariant is aborted, the polynomial is replaced by \lstinline{TIMEOUT}.
 \end{description}
@@ -280,6 +305,8 @@ Notes:
   %options for diagram simplification
 \item[\lstinline{--simplify-diagram}]\hfill\\
   Simplify the knot(oid) diagram using Reidemeister moves.
+\item[\lstinline{--pass-moves}]\hfill\\
+  Also try to simplify the knot(oid) diagram with pass moves\footnote{see section ``\ref{sec:algorithms:diagramsimplication} \nameref{sec:algorithms:diagramsimplication}'' for more details.}. A pass move replaces a strand that runs entirely over, or entirely under, the rest of the diagram by a shorter route. For knotoids the endpoints are protected, and with \lstinline{--planar} the exterior region is protected as well. The result is kept only if it lowers both the estimated width and the estimated work of the frontier evaluation, otherwise the ordinary simplification is used. This option implies \lstinline{--simplify-diagram}.
 \item[\lstinline{--nb-moves-III=NMOVES}]\hfill\\
   Use \lstinline{NMOVES} iterations to simplify the knot(oid) diagram using Reidemeister move III\footnote{see section  ``\ref{sec:algorithms:diagramsimplication} \nameref{sec:algorithms:diagramsimplication}'' for more details.}. This option is only used with \lstinline{--simplify-diagram}.\\
   Default \lstinline{100000}.
@@ -336,9 +363,28 @@ The combination of Random shuffling with type III Reidemeister followed by a sim
 
 While this simplification method can strongly reduce the complexity of the knot(oid) diagram, and therefore the computational time, it introduces an overhead that can become non-negligible for relatively simple diagrams. Therefore it may be worth adjusting the number of iterations with \lstinline{--nb-moves-III} and \lstinline{--nb-unsuccessfull-moves-III} to find the optimal balance between computational effort spent in the simplification of the knot(oid) diagram and in the evaluation of the polynomial invariant.
 
+\paragraph{Pass moves.}
+With option \lstinline{--pass-moves}, the simplification with type I and II Reidemeister moves is combined with pass moves. A pass is a part of the curve that goes through consecutive crossings always as the overpass, or always as the underpass. Such a strand can be lifted above (or pushed below) the rest of the diagram and laid down along another route between the same two points. If a route crossing fewer arcs exists, the strand is replaced and the number of crossings decreases.
+
+For knotoids, a pass move is only applied if it does not touch a region containing an endpoint and if the regions swept by the move form a disk. With \lstinline{--planar}, the exterior region is protected in the same way. These conditions ensure that the type of the knotoid is preserved, on the sphere and on the plane. They are conservative, so some valid moves are not applied.
+
+Pass moves change the sequence of random type III Reidemeister moves, and a diagram with fewer crossings is not always faster to evaluate. Therefore the complete simplification is performed twice from the same state of the random number generator, once with and once without pass moves. The diagram obtained with pass moves is kept only if both the largest number of cut arcs and the estimated work of the frontier evaluation (see section ``\ref{sec:algorithms:jonespolynomial} \nameref{sec:algorithms:jonespolynomial}'') are strictly smaller. With \lstinline{--double-branched-cover}, the comparison is made on the lifted diagrams. Both simplifications add to the computational time.
+
+When {\it Knoto-ID} is built with the optional Knoodle backend\footnote{\url{https://github.com/HenrikSchumacher/Knoodle}. Enabled at build time with the cmake options \lstinline{-DKNOTOID_USE_KNOODLE=ON} and \lstinline{-DKNOODLE_SOURCE_DIR}.}, the pass moves of closed curves on the sphere are performed by Knoodle. Knotoids and planar diagrams always use the implementation described above.
+
 
 \subsubsection{\label{sec:algorithms:jonespolynomial}Polynomial invariant}
 The polynomial invariants are evaluated by recursively applying the skein relations discussed in section ``\ref{sec:theory:jones} \nameref{sec:theory:jones}'' to all crossings of the knot(oid) diagram. At each step of the recursion, the resulting diagram is simplified by type I and II Reidemeister moves whenever possible, thus reducing the number of iteration in the recursion. Although the run time of this algorithm still scales exponentially with the number of crossings in the diagram, the simplification by type I and II Reidemeister moves reduces the execution time by a factor that increase exponentially with the number of crossings.
+
+\paragraph{Frontier evaluation.}
+With \lstinline{--polynomial-method=frontier}, the polynomial invariant is evaluated as a state sum that processes the crossings one at a time. The crossings already processed are separated from the remaining ones by a set of cut arcs, the frontier. Instead of following each of the $2^n$ smoothings of a diagram with $n$ crossings separately, the algorithm only records how the cut arcs are connected to each other on the processed side. All partial smoothings that connect the cut arcs in the same way are merged and their contributions are added. The run time is therefore governed by the largest number of cut arcs met during the evaluation rather than by the number of crossings. At each step the next crossing is chosen so that the number of cut arcs stays as small as possible.
+
+For the Turaev loop bracket, the arrow polynomial, the loop arrow polynomial and the double branched cover invariant, each connection between cut arcs additionally carries the information required by these invariants (the cusps met along the open component, and whether the connection crosses a path joining the two distinguished regions). Fewer partial smoothings can be merged in these cases.
+
+The frontier evaluation uses integer coefficients of arbitrary precision. The number of states and the number of stored coefficients are limited. If a limit is exceeded the evaluation stops (\lstinline{--polynomial-method=frontier}) or continues with the recursive evaluation (\lstinline{--polynomial-method=auto}).
+
+\paragraph{Recursive evaluation with exact coefficients.}
+With \lstinline{--polynomial-method=recursive-simplify}, the recursive evaluation described above is performed with exact coefficients. This method is experimental. It is also available for the double branched cover invariant, in which case the two distinguished regions of the lifted diagram are protected during the simplification by type I and II Reidemeister moves.
 
 
 \subsubsection{\label{sec:algorithms:knottedcore}Knotted core}
