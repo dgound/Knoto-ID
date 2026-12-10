@@ -171,10 +171,6 @@ moves (not the number of removed crossings). This low-level Python/C++ method
 remains an unconditional crossing reducer; the frontier selection policy is
 applied by the CLI pipelines.
 
-Matched timings for the frontier-aware policy, including comparison overhead,
-are in [the selection benchmark report](tests/PASS_MOVES_FRONTIER_SELECTION.md).
-The earlier unconditional-pass timings are retained for comparison.
-
 For DBC, simplification acts on the **planar knotoid before the lift**. The
 lifted knot is evaluated with its solid-torus boundary data intact; it is not
 passed to an ordinary knot simplifier. A crossing-free knotoid has DBC
@@ -189,8 +185,6 @@ bidirectional search; decorated diagrams preserve the original shortest-route
 tie-break, because changing it can worsen the polynomial frontier.
 The native reducer does not include Knoodle's ReAPR or connected-summand machinery, and cannot
 guarantee a minimal diagram or fast polynomial evaluation for every input.
-Measured polynomial-stage and full-command timings, including slowdowns and
-resource-limit failures, are in [the runtime benchmark report](tests/PASS_MOVES_RUNTIME.md).
 
 ### Optional upstream Knoodle backend
 
@@ -217,14 +211,6 @@ frontier-order calculation. Debug output explicitly reports the skipped
 comparison. This case leaves the random generator untouched; other comparisons
 retain the baseline-generator policy above. Omitting `--pass-moves` preserves
 the ordinary pipeline in both builds.
-
-Matched upstream/native timings and the remaining performance gap are recorded
-in [the Knoodle control report](tests/KNOODLE_PERFORMANCE.md).
-The [explicit level-5 comparison](tests/KNOODLE_LEVEL5.md) also runs
-`knoodlesimplify --simplify-level=5` directly on the identical closed-knot diagrams.
-The [stored-classification invariant audit](tests/CLASSIFICATION_PASS_MOVES.md)
-checks every listed planar loop-arrow/DBC and spherical arrow value, plus the
-stored closure polynomials with their documented variable convention.
   
 
 ## Experimental simplifying recursion
@@ -256,9 +242,6 @@ continues to target frontier and is not tuned to this recursive evaluator.
 The Python `get_polynomial_recursive("recursive-simplify")` and DBC `method`
 argument select the same mode. `get_recursive_statistics()` reports node/leaf
 counts and root/interior reduction totals for ordinary diagrams.
-
-Matched runtime measurements are in
-[the recursive-versus-frontier report](tests/RECURSIVE_SIMPLIFY_RUNTIME.md).
 
 ## Installation
 
