@@ -16,6 +16,7 @@
 // along with Knoto-ID.  If not, see <http://www.gnu.org/licenses/>.
 
 #include "KnottedCore.hh"
+#include "PassMoveSelection.hh"
 
 
 using namespace std;
@@ -40,7 +41,8 @@ KnottedCore::KnottedCore(
     const std::string& jones_method,
     const long& max_nb_random_moves_III,
     const long& max_nb_unsuccessfull_random_moves_III,
-    const bool& debug
+    const bool& debug,
+    const bool& pass_moves
 ):x_coords(x_coords), y_coords(y_coords), z_coords(z_coords), formattedData(formattedData),
    projectionlist_projections(projectionlist_projections), 
   projectionlist_weights(projectionlist_weights), all_chains(all_chains),  
@@ -48,7 +50,7 @@ KnottedCore::KnottedCore(
    cyclic(cyclic), cyclic_input(cyclic_input), kc_search_path(kc_search_path), reduction_3d(reduction_3d), 
    simplify_diagram(simplify_diagram), timeout(timeout), jones_method(jones_method), 
    max_nb_random_moves_III(max_nb_random_moves_III), max_nb_unsuccessfull_random_moves_III(max_nb_unsuccessfull_random_moves_III), 
-   debug(debug){
+   debug(debug), pass_moves(pass_moves){
 }
 
 
@@ -550,12 +552,10 @@ string KnottedCore::get_jones(Polygon & polygon,double & frequ, unsigned long nb
 	  diagram.set_debug(debug);
 	  if(simplify_diagram)
 	    {
-	      diagram.simplify();
-	      if(max_nb_random_moves_III>0)
-		{
-		  diagram.simplify_with_random_reidemeister_moves_III(max_nb_random_moves_III,max_nb_unsuccessfull_random_moves_III);
-		  diagram.simplify();
-		}
+	      if(pass_moves)
+                simplify_with_frontier_selection(diagram,max_nb_random_moves_III,max_nb_unsuccessfull_random_moves_III);
+              else
+                simplify_diagram_pipeline(diagram,false,max_nb_random_moves_III,max_nb_unsuccessfull_random_moves_III);
 	    }
 	  //////////evaluate jones//////////////
 	  PolynomialInvariant jones(diagram,planar,arrow_polynomial,debug);

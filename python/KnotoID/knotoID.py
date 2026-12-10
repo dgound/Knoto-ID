@@ -262,7 +262,8 @@ class KnotoID:
                               max_nb_unsuccessfull_random_moves_III:int = 2_000,
                               timeout:int=1,
                               knotted_core:bool=False,
-                              jones_method:str='recursive'):
+                              jones_method:str='recursive',
+                              pass_moves:bool=False):
         """Analyze projections using the selected Jones evaluation method.
 
         ``frontier`` uses exact integer arithmetic for supported Jones,
@@ -272,6 +273,9 @@ class KnotoID:
         The default ``recursive`` retains cached recursion. Existing recursive
         ordering methods and ``simple`` are also accepted. ``recursive-simplify``
         selects exact coefficients with RI/II reductions at every branch.
+        ``pass_moves=True`` compares the ordinary and pass-move simplification
+        pipelines and keeps the diagram with better estimated frontier cost,
+        just as the CLI does. Requires ``simplify_diagram=True`` to take effect.
         """
         methods = {
             'recursive': 'default',
@@ -287,6 +291,8 @@ class KnotoID:
         }
         if jones_method not in methods:
             raise ValueError(f"Unknown jones_method: {jones_method!r}")
+        if not isinstance(pass_moves, bool):
+            raise ValueError("pass_moves must be a boolean value.")
 
         self.validate_arguments(matrix, max_nb_random_moves_III, max_nb_unsuccessfull_random_moves_III, timeout, simplify_diagram)
 
@@ -321,10 +327,14 @@ class KnotoID:
                 if flag_valid_projection:
                     diagram.set_debug(self.flag_debug)
                     if simplify_diagram:
-                        diagram.simplify()
-                        if max_nb_random_moves_III > 0:
-                            diagram.simplify_with_random_reidemeister_moves_III(max_nb_random_moves_III, max_nb_unsuccessfull_random_moves_III)
+                        if pass_moves:
+                            diagram.simplify_with_frontier_selection(
+                                max_nb_random_moves_III, max_nb_unsuccessfull_random_moves_III)
+                        else:
                             diagram.simplify()
+                            if max_nb_random_moves_III > 0:
+                                diagram.simplify_with_random_reidemeister_moves_III(max_nb_random_moves_III, max_nb_unsuccessfull_random_moves_III)
+                                diagram.simplify()
 
                     # Evaluate polynomial invariants for the diagram
                     try:
@@ -387,7 +397,8 @@ class KnotoID:
                      jones_method:str='recursive',
                      max_nb_random_moves_III:int = 100_000,
                      max_nb_unsuccessfull_random_moves_III:int = 2_000,
-                     debug:bool=None
+                     debug:bool=None,
+                     pass_moves:bool=False
                      ):
         """Find the knotted core using the requested ``jones_method``.
 
@@ -395,7 +406,11 @@ class KnotoID:
         planar loop-bracket, and arrow-polynomial variants. ``auto`` permits
         fallback to the corresponding recursive evaluator; ``recursive`` is
         the default. ``recursive-simplify`` selects exact RI/II recursion.
+        ``pass_moves=True`` enables the CLI's guarded pass-move preprocessing
+        for each subchain when ``simplify_diagram=True``.
         """
+        if not isinstance(pass_moves, bool):
+            raise ValueError("pass_moves must be a boolean value.")
         print('Performing knotted core analysis.')
         if all_chains:
             print('Sub-chain analysis enabled.')
@@ -454,7 +469,8 @@ class KnotoID:
                                  jones_method,
                                  max_nb_random_moves_III,
                                  max_nb_unsuccessfull_random_moves_III,
-                                 debug
+                                 debug,
+                                 pass_moves
                                  ).run()
         if all_chains:
             self.all_chains_analysis = pd.DataFrame.from_dict(kc[1])

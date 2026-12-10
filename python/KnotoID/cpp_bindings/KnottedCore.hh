@@ -59,7 +59,8 @@ public:
         const std::string& jones_method = "recursive",
         const long& max_nb_random_moves_III = 100000,
         const long& max_nb_unsuccessfull_random_moves_III = 2000,
-        const bool& debug = false
+        const bool& debug = false,
+        const bool& pass_moves = false
     );
 
 std::tuple< std::map<std::string, std::vector<std::string>>, std::map<std::string, std::vector<std::string>>, std::map<std::string, std::vector<std::string>>> Run();
@@ -85,6 +86,7 @@ private:
     long max_nb_random_moves_III;
     long max_nb_unsuccessfull_random_moves_III;
     bool debug;
+    bool pass_moves;
 
     // std::string readFileContents(const std::string& filename);
     std::string get_jones(Polygon& polygon, double& frequ, unsigned long nb_projections, std::string closure_method);

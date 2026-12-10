@@ -45,6 +45,8 @@ $ pip install .
 \end{lstlisting}
 Boost is located automatically (searching conda, Homebrew, pkg-config and the default system paths). If boost is installed in a non-standard location, set the \lstinline{BOOST_ROOT} environment variable before running \lstinline{pip}.
 
+To compile the optional Knoodle backend into the extension, set \lstinline{KNOTOID_USE_KNOODLE=ON} and \lstinline{KNOODLE_SOURCE_DIR} to a recursive Knoodle checkout when running \lstinline{pip install .}. This requires a C++20 compiler and, on Macs, macOS 13.3 or later. The boolean \lstinline{knotoID_cpp.has_knoodle_backend} reports whether the backend is available. Guarded pass moves use it for closed spherical knots; open knotoids and planar diagrams use the native reducer. This build option does not require the separate \lstinline{pyknoodle} package.
+
 After installation, the high-level class is imported with
 \begin{lstlisting}
 from KnotoID import KnotoID
@@ -95,6 +97,8 @@ which prints the distribution of dominant invariants over the projections:
 Here the curve is identified as the knotoid \lstinline{3_1m} in 93\% of the projections. The main optional arguments of \lstinline{analyze_curve} are \lstinline{reduction_3d} (simplify the 3D curve before projecting, default \lstinline{True}), \lstinline{simplify_diagram} (simplify the projected diagram, default \lstinline{True}), \lstinline{timeout} (per-projection timeout in seconds) and \lstinline{jones_method}. The latter selects the method used to evaluate the polynomial invariant and accepts the values of the option \lstinline{--polynomial-method} (section ``\ref{sec:reference} \nameref{sec:reference}''), for example \lstinline{'recursive'} (the default), \lstinline{'frontier'} or \lstinline{'auto'}. With \lstinline{'frontier'}, an exception is raised if the limits of the frontier evaluation are exceeded.
 
 \subsubsection{\label{sec:python:knottedcore}Knotted core and subchains}
+Both \lstinline{analyze_curve} and \lstinline{knotted_core} accept \lstinline{pass_moves=True} (default \lstinline{False}). With \lstinline{simplify_diagram=True}, this applies the same frontier-cost guard as the command line: the pass-move candidate is kept only if both estimated peak width and work improve. The planar exterior and knotoid endpoints remain protected. The option \lstinline{jones_method='recursive-simplify'} enables exact RI/II simplification inside polynomial recursion and can be combined with pass moves.
+
 The method \lstinline{knotted_core(matrix, ...)} computes the knotted core (the shortest knotted subchain) and, optionally, the analysis of all subchains. It returns a tuple \lstinline{(knotted_core, all_chains, search_path)} of {\ttfamily pandas} \lstinline{DataFrame} objects (the last two are \lstinline{None} unless the corresponding options are enabled).
 \begin{lstlisting}
 core, chains, path = kid.knotted_core(curve,
@@ -142,6 +146,8 @@ The main classes are:
 \end{description}
 The module also provides \lstinline{set_seed(seed)} to seed the random number generator.
 
+The method \lstinline{diagram.simplify_with_frontier_selection()} applies guarded pass-move preprocessing in place. It accepts \lstinline{max_nb_random_moves_III=100000}, \lstinline{max_nb_unsuccessfull_random_moves_III=2000}, and \lstinline{double_branched_cover=False}. Setting the latter to \lstinline{True} scores the actual lifts of an open planar knotoid. The returned object exposes \lstinline{baseline}, \lstinline{candidate}, \lstinline{kept_candidate}, and \lstinline{baseline_evaluated}; each cost exposes \lstinline{max_boundary} and \lstinline{log_work}. The existing \lstinline{simplify_with_pass_moves()} remains an unguarded native simplification method.
+
 \subsection{\label{sec:python:pd}PD codes}
 A PD code is passed to \lstinline{load_from_pd_code(crossings, exterior_arcs=[])} as a nested list. Each element of \lstinline{crossings} is a list of exactly four arc labels describing one crossing, following the same 0-based KnotTheory convention as the \lstinline{pd} file format (section ``\ref{sec:format:pd} \nameref{sec:format:pd}''). PD codes carry no signs: which strand is the overpass is encoded by the order of the four labels. For a planar open knotoid, the arcs that touch the outer region (the arcs written as \lstinline{r[...]} in the file format) are passed in \lstinline{exterior_arcs}.
 
@@ -181,6 +187,8 @@ which prints
 <Polynomial: - A^(-16)*v + A^(-12)*v + A^(-4)*v>
 \end{lstlistingsmall}
 Both forms accept an optional \lstinline{timeout} argument (in seconds, \lstinline{0} means no timeout) and an optional \lstinline{method} argument, which can be \lstinline{'default'} (state sum over all smoothings), \lstinline{'frontier'}, \lstinline{'auto'} or \lstinline{'recursive-simplify'}. The related function \lstinline{double_branched_cover_lift(gauss, signs, outer)} returns the lift itself (the knot in the solid torus) as a \lstinline{DBCLift} object.
+
+Both DBC polynomial overloads accept \lstinline{pass_moves=True} to simplify a copy using lifted frontier costs, without random RIII moves. For RIII preprocessing, first call \lstinline{diagram.simplify_with_frontier_selection(double_branched_cover=True)}. Polynomial timeouts exclude preprocessing.
 
 \subsection{\label{sec:python:knoodle}Interoperability with Knoodle}
 The module \lstinline{KnotoID.knoodle_bridge} converts diagrams between {\it Knoto-ID} and Knoodle. Both use a 0-based PD code in the same column order. The only difference is that Knoodle carries an explicit handedness column (\lstinline{+1} or \lstinline{-1}) which {\it Knoto-ID} encodes implicitly through the order of the arc labels. The bridge drops that column on import and omits it on export.

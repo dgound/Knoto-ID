@@ -302,6 +302,52 @@ cd python
 pip install .
 ```
 
+The high-level methods expose the new simplification and evaluation options:
+
+```python
+result = kid.analyze_curve(curve, pass_moves=True, jones_method="frontier")
+core, chains, path = kid.knotted_core(
+    curve, pass_moves=True, jones_method="recursive-simplify")
+```
+
+`pass_moves` defaults to `False`. When `simplify_diagram=True` (the default),
+it uses the same frontier-cost comparison as the CLI and retains the ordinary
+diagram unless the pass-move candidate improves both cost estimates. Planar
+and spherical knotoids retain their respective endpoint and exterior constraints.
+
+For low-level diagrams, `diagram.simplify_with_frontier_selection()` applies
+this guard in place and returns `baseline`, `candidate`, `kept_candidate`, and
+`baseline_evaluated`. Each cost exposes `max_boundary` and `log_work`.
+Pass `double_branched_cover=True` to score the actual DBC lifts. This method
+accepts `max_nb_random_moves_III` and `max_nb_unsuccessfull_random_moves_III`
+(defaults 100000 and 2000). The existing `simplify_with_pass_moves()` remains
+the raw native reducer without the cost guard.
+
+Both DBC overloads also accept `pass_moves=True`, with `method="frontier"`
+or `method="recursive-simplify"` (as well as the existing methods):
+
+```python
+poly = kn.double_branched_cover_polynomial(
+    diagram, method="frontier", pass_moves=True)
+```
+
+This convenience option simplifies a copy of the planar knotoid, compares
+lifted frontier costs, and performs no random RIII moves. For RIII preprocessing,
+call `simplify_with_frontier_selection(double_branched_cover=True)` first.
+The polynomial timeout excludes preprocessing, as in the CLI.
+
+To include Knoodle's level-5-equivalent backend in the Python extension, use
+a recursive Knoodle checkout and a C++20 compiler (macOS 13.3 or later on Macs):
+
+```sh
+KNOTOID_USE_KNOODLE=ON KNOODLE_SOURCE_DIR=/path/to/Knoodle pip install .
+```
+
+`knotoID_cpp.has_knoodle_backend` reports whether it was compiled in. Guarded
+pass moves automatically use it for closed spherical knots; open knotoids,
+planar diagrams, and DBC keep the topology-safe native reducer. This backend
+does not require the separate `pyknoodle` interoperability package.
+
 Quick check. This uses the low-level `knotoID_cpp` module directly (not the
 high-level `KnotoID` class) to load the 3_1 planar knotoid from a PD code and
 compute two of its invariants:
