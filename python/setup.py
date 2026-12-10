@@ -127,7 +127,7 @@ ext_modules = [
 # Generic setup for cross-platform compatibility
 setup(
     name="KnotoID",
-    version="1.4.0",
+    version="2.0.0",
     author="Julien Dorier, Dimos Goundaroulis",
     description="Python bindings for Knoto-ID",
     packages=find_packages(),

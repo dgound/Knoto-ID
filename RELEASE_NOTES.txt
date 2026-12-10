@@ -1,4 +1,63 @@
 ====================================================================
+Knoto-ID v2.0.0
+====================================================================
+
+New features:
+
+* New exact frontier evaluation of the polynomial invariants, selected
+  with --polynomial-method=frontier (in polynomial_invariant and
+  knotted_core). It uses arbitrary-precision integer coefficients and
+  supports the Jones polynomial, the Turaev loop bracket, the arrow and
+  loop arrow polynomials, and the double branched cover invariant. It
+  stops with an error when its state or coefficient budget is exceeded.
+  --polynomial-method=auto tries the frontier evaluation first and falls
+  back to the recursive evaluation.
+
+* New --polynomial-method=recursive-simplify (experimental): recursive
+  evaluation with exact coefficients and Reidemeister moves I/II at
+  every branch. Also available for the double branched cover invariant.
+
+* New option --pass-moves (in polynomial_invariant, knotted_core and
+  convert_diagram): shorten strands that run entirely over or entirely
+  under the rest of the diagram. For knotoids the endpoints are
+  protected, and with --planar the exterior region as well. The result
+  is kept only when it lowers both the estimated frontier width and the
+  estimated frontier work, otherwise the ordinary simplification is used.
+
+* Optional Knoodle backend for --pass-moves on closed knots on the
+  sphere, enabled at build time with -DKNOTOID_USE_KNOODLE=ON and
+  -DKNOODLE_SOURCE_DIR. The default build does not depend on Knoodle.
+
+* Python bindings: new jones_method argument for the projection
+  analysis, PlanarDiagram.simplify_with_pass_moves, a method argument
+  for double_branched_cover_polynomial, set_frontier_limits, and
+  frontier and recursion statistics.
+
+Changes:
+
+* --polynomial-method=recursive (the default) now tracks merged regions
+  incrementally instead of rebuilding them at every recursion step. The
+  previous implementation remains available as
+  --polynomial-method=recursive-legacy, and recursive-verify checks one
+  against the other.
+
+* A C++14 compiler is now required.
+
+* A malformed or unsupported diagram given to the double branched cover
+  invariant now raises an error that is reported for that diagram,
+  instead of terminating the program.
+
+Bugs:
+
+* Double branched cover invariant: the region adjacent to each crossing
+  corner is now recorded while tracing the regions, instead of being
+  inferred from arc labels, which could select the wrong region. Results
+  can differ from version 1.4.0 for the affected diagrams.
+
+* Double branched cover invariant: a knotoid diagram without crossings
+  now gives v (the core of the solid torus) instead of 1.
+
+====================================================================
 Knoto-ID v1.4.0
 ====================================================================
 

@@ -43,6 +43,35 @@ guide and examples, are available for Linux, Mac OS X and Windows at
 version 1.4.0, releases are published in this repository at
 <https://github.com/dgound/Knoto-ID/releases>.
 
+## What's new in version 2.0.0
+
+* New exact frontier evaluation of the polynomial invariants, selected
+  with `--polynomial-method=frontier` in `polynomial_invariant` and
+  `knotted_core`. It uses arbitrary-precision integer coefficients and
+  supports the Jones polynomial, the Turaev loop bracket, the arrow and
+  loop arrow polynomials, and the double branched cover invariant.
+  `--polynomial-method=auto` tries the frontier evaluation first and
+  falls back to the recursive evaluation. Both Python overloads of
+  `double_branched_cover_polynomial` accept `method="frontier"` or
+  `method="auto"`.
+* New `--polynomial-method=recursive-simplify` (experimental): recursive
+  evaluation with exact coefficients and Reidemeister moves I/II at
+  every branch. See
+  [Experimental simplifying recursion](#experimental-simplifying-recursion).
+* New option `--pass-moves` in `polynomial_invariant`, `knotted_core`
+  and `convert_diagram`, with an optional Knoodle backend for closed
+  knots on the sphere. See
+  [Optional pass-move simplification](#optional-pass-move-simplification).
+* The default `--polynomial-method=recursive` now tracks merged regions
+  incrementally. The previous implementation remains available as
+  `recursive-legacy`.
+* Double branched cover invariant: fixed the identification of the
+  region adjacent to each crossing corner, which could select the wrong
+  region. Results can differ from version 1.4.0 for the affected
+  diagrams. A knotoid diagram without crossings now gives `v` instead
+  of `1`.
+* A C++14 compiler is now required.
+
 ## What's new in version 1.4.0
 
 * New double branched cover invariant for planar knotoids: the Jones
@@ -50,10 +79,7 @@ version 1.4.0, releases are published in this repository at
   knot in a solid torus. It is available in `polynomial_invariant` via
   `--double-branched-cover` (requires `--planar` and an open, non-cyclic
   curve/diagram), and from the Python bindings as
-  `double_branched_cover_polynomial`. Both Python overloads accept
-  `method="frontier"` for exact frontier evaluation or `method="auto"`
-  to allow fallback to the exhaustive state sum. The command-line program
-  selects these methods with `--polynomial-method=frontier` or `auto`.
+  `double_branched_cover_polynomial`.
 * New Python bindings (the `KnotoID` package in `python/`), built with
   [pybind11](https://github.com/pybind/pybind11). They expose the
   `Polygon`, `PlanarDiagram`, `PolynomialInvariant`, `Polynomial` and
