@@ -47,7 +47,7 @@ class PythonFrontierTest(unittest.TestCase):
     def test_curve_method_selection(self):
         reference = self.analyze('recursive-verify')
         self.assertNotIn(reference.iloc[0]['Polynomial'], ('TIMEOUT', 'Failed Projection', '+ 1'))
-        for method in ('frontier', 'auto', 'recursive'):
+        for method in ('frontier', 'auto', 'recursive', 'recursive-simplify'):
             self.assertTrue(reference.equals(self.analyze(method)))
 
     def test_invalid_method(self):

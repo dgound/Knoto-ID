@@ -71,6 +71,8 @@ void check_python_reference_rows(const std::string &tests_dir)
             expected, "Frontier DBC row " + std::to_string(rows + 1));
       equal(double_branched_cover_polynomial(gauss, signs, outer, 0, "auto"),
             expected, "Automatic DBC row " + std::to_string(rows + 1));
+      equal(double_branched_cover_polynomial(gauss, signs, outer, 0, "recursive-simplify"),
+            expected, "Simplifying recursion DBC row " + std::to_string(rows + 1));
       ++rows;
     }
   require(rows == 21, "Expected 21 DBC reference rows");
@@ -105,7 +107,7 @@ void check_empty_and_invalid_inputs()
   const DBCLift trivial = double_branched_cover_lift({}, {}, {0});
   require(trivial.outside_region == 0 && trivial.inside_region == 1,
           "The trivial lift must retain distinct annular boundary markers");
-  for (const std::string &method : {"default", "frontier", "auto"})
+  for (const std::string &method : {"default", "frontier", "auto", "recursive-simplify"})
     equal(solid_torus_jones_polynomial(trivial, 0, method), core,
           "Zero-crossing annular core (" + method + ")");
 

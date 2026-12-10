@@ -3,6 +3,7 @@
 #include "PlanarFrontier.hh"
 #include "Polygon.hh"
 #include <random>
+#include <cstdlib>
 
 namespace {
 int comparisons=0;
@@ -19,11 +20,13 @@ void equal(const Polynomial& a,const Polynomial& b,const char* context)
 void check_diagram(PlanarDiagram diagram,bool planar,bool arrow,bool cyclic)
 {
   PolynomialInvariant engine(diagram,planar,arrow);
-  engine.set_timeout(10);
+  const char* test_timeout=std::getenv("KNOTOID_TEST_TIMEOUT");
+  engine.set_timeout(test_timeout ? std::max(1,std::atoi(test_timeout)) : 10);
   Polynomial reference=engine.get_polynomial_recursive("legacy",true);
   equal(reference,engine.get_polynomial_recursive("default",true),"Cached regions");
   equal(reference,engine.get_polynomial_recursive("verify",true),"Verified regions/statistics/boundaries");
   equal(reference,engine.get_polynomial_recursive("arc_order",true),"Alternative crossing order");
+  equal(reference,engine.get_polynomial_recursive("recursive-simplify",true),"Exact simplifying recursion");
   equal(reference,engine.get_polynomial_recursive("auto",true),"Automatic engine");
   equal(reference,engine.get_polynomial_recursive("frontier",true),"Frontier bracket");
   equal(reference,engine.get_polynomial_recursive("verify",true),"Reuse after frontier evaluation");
