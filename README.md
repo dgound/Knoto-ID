@@ -98,7 +98,141 @@ are:
   3D curve.
 
 Please read the user guide distributed with Knoto-ID for more information.
+
+## Optional pass-move simplification
+
+Use `--pass-moves` in `polynomial_invariant`, `knotted_core`, or
+`convert_diagram` to shorten strands that run entirely over or entirely under
+the rest of the diagram. The simplifier searches for a shorter route through
+the diagram's regions, then repeats Reidemeister I/II simplification. It runs
+before, and again after, the existing random Reidemeister III stage. Every
+accepted pass move strictly decreases the crossing count; the default behavior
+without this flag is unchanged.
+
+The flag now retains the ordinary simplification result as a fallback. It runs
+both complete pipelines from the same random-generator state and accepts the
+pass-move result only if **both** its maximum frontier width and its estimated
+frontier work are strictly smaller. Equal-width or conflicting estimates keep
+the baseline. Work is estimated from the full greedy frontier-width profile,
+weighted for Laurent coefficient growth; it is not a measured state count or
+a guarantee of faster evaluation. The comparison uses the same crossing order
+as the frontier evaluators. For DBC, it scores the **actual lifted diagrams**.
+Both trials and scoring add preprocessing time. Subsequent projections use the
+baseline pipeline's final random-generator state for reproducibility. `--debug`
+prints the selection and costs. This policy applies with any polynomial method,
+but the estimate targets `--polynomial-method=frontier` (and its `auto` attempt).
+
+```sh
+polynomial_invariant --pass-moves --polynomial-method=frontier chain.xyz
+polynomial_invariant --planar --pass-moves --double-branched-cover \
+  --polynomial-method=frontier chain.xyz
+convert_diagram --input-format=gauss --output-format=gauss \
+  --planar --pass-moves diagram.gauss
+```
+
+For knots, the replacement is an over/under rerouting on the sphere. For
+knotoids, it must have a disk support disjoint from both endpoints. In planar
+mode, that disk must also avoid the exterior region. These checks are
+conservative: a move touching an endpoint-containing face or the planar
+exterior can be skipped even when a more detailed isotopy could justify it.
+This preserves the distinction between planar and spherical knotoids.
+
+The option implies `--simplify-diagram` in `convert_diagram`.
+`--no-diagram-simplification` disables it in the other two programs,
+regardless of argument order. The Python `PlanarDiagram` binding exposes
+`diagram.simplify_with_pass_moves()`, returning the number of accepted pass
+moves (not the number of removed crossings). This low-level Python/C++ method
+remains an unconditional crossing reducer; the frontier selection policy is
+applied by the CLI pipelines.
+
+Matched timings for the frontier-aware policy, including comparison overhead,
+are in [the selection benchmark report](tests/PASS_MOVES_FRONTIER_SELECTION.md).
+The earlier unconditional-pass timings are retained for comparison.
+
+For DBC, simplification acts on the **planar knotoid before the lift**. The
+lifted knot is evaluated with its solid-torus boundary data intact; it is not
+passed to an ordinary knot simplifier. A crossing-free knotoid has DBC
+polynomial `v`, representing the solid-torus core.
+
+The approach follows the pass-rerouting idea in
+[Knoodle's PassSimplifier](https://github.com/HenrikSchumacher/Knoodle/tree/88eae5389fcaba0314e87862f1f97c590cf82fda/src/PlanarDiagramComplex/PassSimplifier).
+The default build uses a native implementation with no Knoodle dependency.
+Its search reuses face incidence and contracts only the moving pass instead
+of rebuilding the dual graph for every candidate. Closed spherical knots use
+bidirectional search; decorated diagrams preserve the original shortest-route
+tie-break, because changing it can worsen the polynomial frontier.
+The native reducer does not include Knoodle's ReAPR or connected-summand machinery, and cannot
+guarantee a minimal diagram or fast polynomial evaluation for every input.
+Measured polynomial-stage and full-command timings, including slowdowns and
+resource-limit failures, are in [the runtime benchmark report](tests/PASS_MOVES_RUNTIME.md).
+
+### Optional upstream Knoodle backend
+
+To use Knoodle's actual in-place pass reducer for closed spherical knots, build
+with a separate recursive checkout of Knoodle and a C++20-capable compiler:
+
+```sh
+cmake -S . -B build-knoodle -DCMAKE_BUILD_TYPE=Release \
+  -DKNOTOID_USE_KNOODLE=ON -DKNOODLE_SOURCE_DIR=/path/to/Knoodle
+cmake --build build-knoodle -j4
+```
+
+The adapter was tested against Knoodle commit
+`88eae5389fcaba0314e87862f1f97c590cf82fda`, including its pinned submodules.
+`--pass-moves` then uses upstream simplify-level-5 settings: rerouting, disconnect and connected-sum
+decomposition, reconnecting factors before polynomial evaluation. ReAPR
+re-embedding remains disabled. This optional backend is not used for planar
+knots, knotoids, or DBC lifts; those retain the native topology constraints.
+The standalone Python build also retains the native backend.
+
+A crossing-free upstream result certifies optimal frontier complexity, so the
+flag accepts it immediately without running the ordinary baseline or its
+frontier-order calculation. Debug output explicitly reports the skipped
+comparison. This case leaves the random generator untouched; other comparisons
+retain the baseline-generator policy above. Omitting `--pass-moves` preserves
+the ordinary pipeline in both builds.
+
+Matched upstream/native timings and the remaining performance gap are recorded
+in [the Knoodle control report](tests/KNOODLE_PERFORMANCE.md).
+The [explicit level-5 comparison](tests/KNOODLE_LEVEL5.md) also runs
+`knoodlesimplify --simplify-level=5` directly on the identical closed-knot diagrams.
+The [stored-classification invariant audit](tests/CLASSIFICATION_PASS_MOVES.md)
+checks every listed planar loop-arrow/DBC and spherical arrow value, plus the
+stored closure polynomials with their documented variable convention.
   
+
+## Experimental simplifying recursion
+
+`--polynomial-method=recursive-simplify` evaluates with exact coefficients and
+Reidemeister I/II reductions at every recursive smoothing branch. It works for
+knots, spherical/planar knotoids, and `--planar --double-branched-cover`.
+Knoto-ID's existing ordinary recursive evaluator already performs these local
+reductions; the new mode makes its arithmetic exact and extends the machinery
+to the annular DBC calculation. The older method names keep their behavior.
+
+```sh
+polynomial_invariant --planar --polynomial-method=recursive-simplify chain.xyz
+polynomial_invariant --planar --double-branched-cover \
+  --polynomial-method=recursive-simplify chain.xyz
+```
+
+For DBC, reductions protect both marked annular regions. At each completed
+state, circles separating these regions contribute `v`; the remaining circles
+contribute `-A^2-A^-2`, with the reduced normalization when there are no essential
+circles. This preserves the annular data after smoothing, including states
+with multiple link components. Planar knotoids still protect the exterior and
+endpoint regions; spherical knotoids protect their endpoint regions.
+
+This experiment covers **RI/II simplification during recursion**. Pass moves
+remain an optional preprocessing step (`--pass-moves`); it does not add branch
+pass rerouting, ReAPR, or connected-sum factorization. The pass-selection score
+continues to target frontier and is not tuned to this recursive evaluator.
+The Python `get_polynomial_recursive("recursive-simplify")` and DBC `method`
+argument select the same mode. `get_recursive_statistics()` reports node/leaf
+counts and root/interior reduction totals for ordinary diagrams.
+
+Matched runtime measurements are in
+[the recursive-versus-frontier report](tests/RECURSIVE_SIMPLIFY_RUNTIME.md).
 
 ## Installation
 
@@ -121,7 +255,7 @@ make test
 make install
 ```
 
-#### Installation was tested with the following configurations:
+## Installation was tested with the following configurations:
 * Mac OS X 10.12.6: Apple LLVM 9.0.0 compiler, cmake 3.9.4 from
   [Homebrew](https://brew.sh/), boost 1.65.1 from
   [Homebrew](https://brew.sh/).
