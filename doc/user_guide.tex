@@ -114,6 +114,28 @@ $^3$ Center for Integrative Genomics, University of Lausanne, Switzerland.\\
 \tableofcontents
 \newpage
 
+\section*{What's new in version 2.0.0}
+\addcontentsline{toc}{section}{What's new in version 2.0.0}
+
+Version 2.0.0 of {\it Knoto-ID} introduces new methods to evaluate the polynomial invariants and to simplify knot(oid) diagrams.
+
+\begin{itemize}
+\item {\bf Frontier evaluation of the polynomial invariants.} A new exact method evaluates the polynomial invariants by processing the crossings one at a time and merging the partial smoothings that are connected in the same way. It is selected with \lstinline{--polynomial-method=frontier} in \lstinline{polynomial_invariant} and \lstinline{knotted_core}, and supports the Jones polynomial, the Turaev loop bracket, the arrow and loop arrow polynomials and the double branched cover invariant. With \lstinline{--polynomial-method=auto}, the recursive evaluation is used when the frontier evaluation exceeds its limits. See section ``\ref{sec:algorithms:jonespolynomial} \nameref{sec:algorithms:jonespolynomial}''.
+\item {\bf Recursive evaluation with exact coefficients.} With \lstinline{--polynomial-method=recursive-simplify}, the recursive evaluation is performed with exact coefficients. This method is experimental. It is also available for the double branched cover invariant.
+\item {\bf Pass moves.} The new option \lstinline{--pass-moves} shortens strands that run entirely over or entirely under the rest of the diagram. It is available in \lstinline{polynomial_invariant}, \lstinline{knotted_core} and \lstinline{convert_diagram}. Endpoints of knotoids, and the exterior region of planar diagrams, are protected. An optional Knoodle backend can be enabled at build time for closed curves on the sphere. See section ``\ref{sec:algorithms:diagramsimplication} \nameref{sec:algorithms:diagramsimplication}''.
+\item {\bf Python module.} The new evaluation methods, the pass moves and evaluation statistics are available from the Python module. See section ``\ref{sec:python} \nameref{sec:python}''.
+\end{itemize}
+
+The following changes affect existing behaviour.
+
+\begin{itemize}
+\item The default recursive evaluation of the polynomial invariants now keeps track of merged regions incrementally instead of rebuilding them at each step of the recursion. The previous implementation remains available with \lstinline{--polynomial-method=recursive-legacy}.
+\item Double branched cover invariant: the region adjacent to each crossing is now identified while tracing the regions of the diagram. In version 1.4.0 the wrong region could be selected, so results can differ for the affected diagrams. A knotoid diagram without crossings now gives $v$ instead of $1$. An invalid diagram is now reported for that diagram instead of terminating the program.
+\item A compiler supporting C++14 is now required.
+\end{itemize}
+
+\newpage
+
 \section*{What's new in version 1.4.0}
 \addcontentsline{toc}{section}{What's new in version 1.4.0}
 
