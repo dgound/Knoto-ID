@@ -1,0 +1,15 @@
+{
+  "checks": [
+    "All 903 native CTest cases passed.",
+    "All 23 Python tests passed against a fresh native extension.",
+    "All three focused AddressSanitizer/UndefinedBehaviorSanitizer tests passed, including the full topology audit.",
+    "All 5016 stored classification rows match for both raw and frontier-selected outputs: 1137 planar loop-arrow, 1137 DBC, 156 spherical arrow, and 2586 over/under-closure rows. Closure rows retain the documented A -> A^-1 reference-convention conversion.",
+    "3729 randomized topology cases retained the exact frozen fingerprint 3308c4199b2bf3b0, with 45396 passes, 23382 local reductions, 502692 searches, 2566759 queue pops, and 3012145 locally retraced darts.",
+    "Independent face reconstruction, shortest-path and disk-certificate oracles, exhaustive fixed-point checks and zero-subscription fallback passed. Endpoint and exterior protections remain audited after each mutation.",
+    "50000 deterministic indexed-heap operations matched a std::set reference, including priority ties, duplicate insertion, arbitrary deletion, recycled IDs and independent copies.",
+    "3529 pass-move test diagrams and 458 invariant comparisons passed, including protected loop cases and DBC. The 2982-diagram disk audit passed 596400 certificate comparisons.",
+    "All seven closed controls matched native Jones polynomials under each of Knoodle 5, 5 + local 2 and budgeted 6 (21 separate comparisons). Timed-run output checks are also recorded in benchmarks.json.",
+    "The explicit DBC curve-32-2 and closed curve-60-0 frontier/polynomial regression fixtures passed.",
+    "All 84 timed Knoodle outputs (7 controls \u00d7 3 variants \u00d7 4 runs) matched native Jones polynomials; all 21 raw native outputs and all 24 frontier selections/scores matched the frozen baseline."
+  ]
+}

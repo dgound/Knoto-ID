@@ -1,5 +1,11 @@
 // Build only when KNOODLE_SOURCE_DIR points to a recursive upstream checkout.
 // This is the actual upstream implementation, not the native pass prototype.
+#include <filesystem>
+// ReAPR initializes upstream's logger lazily; keep its files in temporary
+// storage instead of the upstream default user's home directory.
+#define TOOLS_LOG_DIR std::filesystem::temp_directory_path()
+#define TOOLS_LOG_NAME "knotoid_knoodle_benchmark_log"
+#define TOOLS_PROFILE_NAME "knotoid_knoodle_benchmark_profile"
 #include "tools/knoodlesimplify_config.hpp"
 #include <chrono>
 #include <fstream>
@@ -20,10 +26,13 @@ int main(int argc,char** argv)
   if(!input.eof() || entries.empty() || entries.size()%4) return 2;
   Diagram original=Diagram::FromUnsignedPDCode(entries.data(),entries.size()/4);
   if(original.InvalidQ()) return 3;
-  const int level=std::stoi(argv[2]),repeats=std::stoi(argv[3]);
-  if(level!=5 || repeats<1) return 2;
+  const std::string preset=argv[2];
+  const int repeats=std::stoi(argv[3]);
+  if((preset!="5" && preset!="5-local2" && preset!="6-budget") || repeats<1) return 2;
   Config config;
-  config.simplify_level=level;
+  config.simplify_level=preset=="6-budget"?6:5;
+  if(preset=="5-local2") config.local_opt_level=2;
+  if(preset=="6-budget") { config.max_reapr_attempts=1; config.rotation_trials=5; }
   const auto args=BuildSimplifyArgs(config);
   // Check every settings field, including those omitted by the upstream debug
   // printer. Our earlier default-settings + embedding_trials=0 control should
@@ -37,9 +46,9 @@ int main(int argc,char** argv)
   };
   Complex::Simplify_Args_T previous;
   previous.embedding_trials=0;
-  if(fields(args)!=fields(previous))
+  if(preset=="5" && fields(args)!=fields(previous))
     { std::cerr<<"Level 5 differs from the previous control settings\n"; return 5; }
-  std::cerr<<"preset=5; previous_control_settings_identical=true\n";
+  std::cerr<<"preset="<<preset<<"; previous_control_settings_identical="<<(fields(args)==fields(previous)?"true":"false")<<"\n";
   PrintSimplifyArgs(args,std::cerr);
   std::cout<<std::setprecision(12);
   for(int repeat=0;repeat<repeats;++repeat)
@@ -49,9 +58,10 @@ int main(int argc,char** argv)
       complex.Simplify(args);
       const double elapsed=std::chrono::duration<double>(std::chrono::steady_clock::now()-start).count();
       std::cout<<original.CrossingCount()<<'\t'<<complex.CrossingCount()<<'\t'<<elapsed<<std::endl;
-      if(repeat==0 && std::string(argv[4])!="-")
+      if(std::string(argv[4])!="-")
         {
-          std::ofstream output(argv[4]);
+          const std::string path=std::string(argv[4])+(repeat?"."+std::to_string(repeat):"");
+          std::ofstream output(path);
           output<<"PD[";
           if(complex.CrossingCount()>0)
             {

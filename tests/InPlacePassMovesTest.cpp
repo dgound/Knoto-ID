@@ -33,11 +33,42 @@ static void dependency_storage()
   }
 }
 
+// Exercise ties, duplicate inserts, arbitrary erasure, recycling and copies.
+static void priority_storage()
+{
+  pass_moves_detail::PassMovePriorityQueue queue; queue.resize(127);
+  std::set<std::pair<std::uint64_t,int>> reference;
+  std::vector<int> key(127,-1);
+  std::mt19937 random(91572);
+  for(int i=0;i<50000;++i) {
+    int c=random()%127,op=random()%5;
+    if(op<3) {
+      int priority=random()%31;
+      queue.insert(priority,c);
+      if(key[c]<0) { key[c]=priority; reference.insert({priority,c}); }
+    } else if(op==3) {
+      queue.erase(c);
+      if(key[c]>=0) { reference.erase({key[c],c}); key[c]=-1; }
+    } else if(!reference.empty()) {
+      int expected=reference.begin()->second;
+      if(queue.pop()!=expected) throw std::logic_error("priority queue ordering");
+      reference.erase(reference.begin()); key[expected]=-1;
+    }
+    if(queue.empty()!=reference.empty()) throw std::logic_error("priority queue emptiness");
+    if(i%97==0) {
+      auto copy=queue;
+      for(auto item:reference) if(copy.pop()!=item.second) throw std::logic_error("priority queue copy/order");
+      if(!copy.empty()) throw std::logic_error("priority queue excess entries");
+    }
+  }
+}
+
 int main(int argc,char** argv)
 {
   if(argc!=2) return 2;
   try {
     dependency_storage();
+    priority_storage();
     {
       Polygon polygon(std::string(argv[1])+"/knoodle_runtime_inputs/monotone-128.xyz",true,false);
       auto d=polygon.get_planar_diagram(.23,.47,1,false); d.simplify(); d.create_regions();

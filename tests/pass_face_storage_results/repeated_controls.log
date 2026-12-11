@@ -1,0 +1,9 @@
+monotone-256 sphere None {'seconds': {'before': 0.062091396, 'after': 0.062671646}}
+monotone-256 plane None {'seconds': {'before': 0.0619058335, 'after': 0.06308333299999999}}
+monotone-512 sphere None {'seconds': {'before': 0.5550296875, 'after': 0.5486569375}}
+monotone-512 plane None {'seconds': {'before': 0.452500792, 'after': 0.446660938}}
+curve-32-2 knot None {'seconds': {'before': 0.00018140624999999998, 'after': 0.00016305225}}
+curve-60-0 plane default {'polynomial_seconds': {'before': 0.1443483669, 'after': 0.1441141332}, 'pipeline_seconds': {'before': 0.16648305019999998, 'after': 0.16611111229999997}}
+curve-32-2 dbc default {'polynomial_seconds': {'before': 0.045971870799999995, 'after': 0.0458060876}, 'pipeline_seconds': {'before': 0.059923725100000005, 'after': 0.0600676083}}
+curve-60-0 knot default {'polynomial_seconds': {'before': 0.0167378542, 'after': 0.0167514416}, 'pipeline_seconds': {'before': 0.0337284959, 'after': 0.0337199501}}
+curve-32-1 dbc isolated {'polynomial_seconds': {'before': 0.0543498541, 'after': 0.0542781834}, 'pipeline_seconds': {'before': 0.0563361208, 'after': 0.056260829400000004}}

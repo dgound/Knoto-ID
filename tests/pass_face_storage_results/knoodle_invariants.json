@@ -1,0 +1,534 @@
+[
+  {
+    "input": "knoodle_runtime_inputs/monotone-128.xyz",
+    "native": "Polynomial:  + 1",
+    "variants": {
+      "5": {
+        "polynomial": "Polynomial:  + 1",
+        "match": true,
+        "run": {
+          "status": "ok",
+          "samples": [
+            {
+              "initial": 1887,
+              "final": 0,
+              "seconds": 0.000145917
+            }
+          ],
+          "command": [
+            "/Users/dimos/Documents/GitHub/Knoto-ID/build-pass-local/tests/knoodle_benchmark",
+            "/var/folders/q_/0d_q4w3x3g9bx7wm7z2pqv7r0000gn/T/native-knoodle-invariants-141dhj2o/input.pd.tsv",
+            "5",
+            "1",
+            "/var/folders/q_/0d_q4w3x3g9bx7wm7z2pqv7r0000gn/T/native-knoodle-invariants-141dhj2o/knoodle.pd"
+          ],
+          "wall_limit": 60,
+          "stderr": "preset=5; previous_control_settings_identical=true\nsimplify-args:\n  local_opt_level          = 0\n  rerouteQ                 = true\n  disconnectQ              = true\n  compressQ                = true\n  compress_initialQ        = true\n  splitQ                   = true\n  canonicalizeQ            = true\n  compression_threshold    = 0\n  start_max_dist           = 9223372036854775807\n  final_max_dist           = 9223372036854775807\n  embedding_trials         = 0\n  rotation_trials          = 25\n  randomize_bends          = 2\n  permute_randomQ          = true\n  randomize_virtual_edgesQ = true\n  scaling                  = 1\n  z_grid_size              = 0\n  energy                   = TV\n"
+        }
+      },
+      "5-local2": {
+        "polynomial": "Polynomial:  + 1",
+        "match": true,
+        "run": {
+          "status": "ok",
+          "samples": [
+            {
+              "initial": 1887,
+              "final": 0,
+              "seconds": 0.00029125
+            }
+          ],
+          "command": [
+            "/Users/dimos/Documents/GitHub/Knoto-ID/build-pass-local/tests/knoodle_benchmark",
+            "/var/folders/q_/0d_q4w3x3g9bx7wm7z2pqv7r0000gn/T/native-knoodle-invariants-141dhj2o/input.pd.tsv",
+            "5-local2",
+            "1",
+            "/var/folders/q_/0d_q4w3x3g9bx7wm7z2pqv7r0000gn/T/native-knoodle-invariants-141dhj2o/knoodle.pd"
+          ],
+          "wall_limit": 60,
+          "stderr": "preset=5-local2; previous_control_settings_identical=false\nsimplify-args:\n  local_opt_level          = 2\n  rerouteQ                 = true\n  disconnectQ              = true\n  compressQ                = true\n  compress_initialQ        = true\n  splitQ                   = true\n  canonicalizeQ            = true\n  compression_threshold    = 0\n  start_max_dist           = 9223372036854775807\n  final_max_dist           = 9223372036854775807\n  embedding_trials         = 0\n  rotation_trials          = 25\n  randomize_bends          = 2\n  permute_randomQ          = true\n  randomize_virtual_edgesQ = true\n  scaling                  = 1\n  z_grid_size              = 0\n  energy                   = TV\n"
+        }
+      },
+      "6-budget": {
+        "polynomial": "Polynomial:  + 1",
+        "match": true,
+        "run": {
+          "status": "ok",
+          "samples": [
+            {
+              "initial": 1887,
+              "final": 0,
+              "seconds": 9.1292e-05
+            }
+          ],
+          "command": [
+            "/Users/dimos/Documents/GitHub/Knoto-ID/build-pass-local/tests/knoodle_benchmark",
+            "/var/folders/q_/0d_q4w3x3g9bx7wm7z2pqv7r0000gn/T/native-knoodle-invariants-141dhj2o/input.pd.tsv",
+            "6-budget",
+            "1",
+            "/var/folders/q_/0d_q4w3x3g9bx7wm7z2pqv7r0000gn/T/native-knoodle-invariants-141dhj2o/knoodle.pd"
+          ],
+          "wall_limit": 60,
+          "stderr": "preset=6-budget; previous_control_settings_identical=false\nsimplify-args:\n  local_opt_level          = 0\n  rerouteQ                 = true\n  disconnectQ              = true\n  compressQ                = true\n  compress_initialQ        = true\n  splitQ                   = true\n  canonicalizeQ            = true\n  compression_threshold    = 0\n  start_max_dist           = 9223372036854775807\n  final_max_dist           = 9223372036854775807\n  embedding_trials         = 1\n  rotation_trials          = 5\n  randomize_bends          = 2\n  permute_randomQ          = true\n  randomize_virtual_edgesQ = true\n  scaling                  = 1\n  z_grid_size              = 0\n  energy                   = TV\n"
+        }
+      }
+    },
+    "match": true
+  },
+  {
+    "input": "knoodle_runtime_inputs/monotone-256.xyz",
+    "native": "Polynomial:  + 1",
+    "variants": {
+      "5": {
+        "polynomial": "Polynomial:  + 1",
+        "match": true,
+        "run": {
+          "status": "ok",
+          "samples": [
+            {
+              "initial": 6469,
+              "final": 0,
+              "seconds": 0.000289667
+            }
+          ],
+          "command": [
+            "/Users/dimos/Documents/GitHub/Knoto-ID/build-pass-local/tests/knoodle_benchmark",
+            "/var/folders/q_/0d_q4w3x3g9bx7wm7z2pqv7r0000gn/T/native-knoodle-invariants-141dhj2o/input.pd.tsv",
+            "5",
+            "1",
+            "/var/folders/q_/0d_q4w3x3g9bx7wm7z2pqv7r0000gn/T/native-knoodle-invariants-141dhj2o/knoodle.pd"
+          ],
+          "wall_limit": 60,
+          "stderr": "preset=5; previous_control_settings_identical=true\nsimplify-args:\n  local_opt_level          = 0\n  rerouteQ                 = true\n  disconnectQ              = true\n  compressQ                = true\n  compress_initialQ        = true\n  splitQ                   = true\n  canonicalizeQ            = true\n  compression_threshold    = 0\n  start_max_dist           = 9223372036854775807\n  final_max_dist           = 9223372036854775807\n  embedding_trials         = 0\n  rotation_trials          = 25\n  randomize_bends          = 2\n  permute_randomQ          = true\n  randomize_virtual_edgesQ = true\n  scaling                  = 1\n  z_grid_size              = 0\n  energy                   = TV\n"
+        }
+      },
+      "5-local2": {
+        "polynomial": "Polynomial:  + 1",
+        "match": true,
+        "run": {
+          "status": "ok",
+          "samples": [
+            {
+              "initial": 6469,
+              "final": 0,
+              "seconds": 0.000918709
+            }
+          ],
+          "command": [
+            "/Users/dimos/Documents/GitHub/Knoto-ID/build-pass-local/tests/knoodle_benchmark",
+            "/var/folders/q_/0d_q4w3x3g9bx7wm7z2pqv7r0000gn/T/native-knoodle-invariants-141dhj2o/input.pd.tsv",
+            "5-local2",
+            "1",
+            "/var/folders/q_/0d_q4w3x3g9bx7wm7z2pqv7r0000gn/T/native-knoodle-invariants-141dhj2o/knoodle.pd"
+          ],
+          "wall_limit": 60,
+          "stderr": "preset=5-local2; previous_control_settings_identical=false\nsimplify-args:\n  local_opt_level          = 2\n  rerouteQ                 = true\n  disconnectQ              = true\n  compressQ                = true\n  compress_initialQ        = true\n  splitQ                   = true\n  canonicalizeQ            = true\n  compression_threshold    = 0\n  start_max_dist           = 9223372036854775807\n  final_max_dist           = 9223372036854775807\n  embedding_trials         = 0\n  rotation_trials          = 25\n  randomize_bends          = 2\n  permute_randomQ          = true\n  randomize_virtual_edgesQ = true\n  scaling                  = 1\n  z_grid_size              = 0\n  energy                   = TV\n"
+        }
+      },
+      "6-budget": {
+        "polynomial": "Polynomial:  + 1",
+        "match": true,
+        "run": {
+          "status": "ok",
+          "samples": [
+            {
+              "initial": 6469,
+              "final": 0,
+              "seconds": 0.000273208
+            }
+          ],
+          "command": [
+            "/Users/dimos/Documents/GitHub/Knoto-ID/build-pass-local/tests/knoodle_benchmark",
+            "/var/folders/q_/0d_q4w3x3g9bx7wm7z2pqv7r0000gn/T/native-knoodle-invariants-141dhj2o/input.pd.tsv",
+            "6-budget",
+            "1",
+            "/var/folders/q_/0d_q4w3x3g9bx7wm7z2pqv7r0000gn/T/native-knoodle-invariants-141dhj2o/knoodle.pd"
+          ],
+          "wall_limit": 60,
+          "stderr": "preset=6-budget; previous_control_settings_identical=false\nsimplify-args:\n  local_opt_level          = 0\n  rerouteQ                 = true\n  disconnectQ              = true\n  compressQ                = true\n  compress_initialQ        = true\n  splitQ                   = true\n  canonicalizeQ            = true\n  compression_threshold    = 0\n  start_max_dist           = 9223372036854775807\n  final_max_dist           = 9223372036854775807\n  embedding_trials         = 1\n  rotation_trials          = 5\n  randomize_bends          = 2\n  permute_randomQ          = true\n  randomize_virtual_edgesQ = true\n  scaling                  = 1\n  z_grid_size              = 0\n  energy                   = TV\n"
+        }
+      }
+    },
+    "match": true
+  },
+  {
+    "input": "knoodle_runtime_inputs/monotone-512.xyz",
+    "native": "Polynomial:  + 1",
+    "variants": {
+      "5": {
+        "polynomial": "Polynomial:  + 1",
+        "match": true,
+        "run": {
+          "status": "ok",
+          "samples": [
+            {
+              "initial": 29833,
+              "final": 0,
+              "seconds": 0.00123275
+            }
+          ],
+          "command": [
+            "/Users/dimos/Documents/GitHub/Knoto-ID/build-pass-local/tests/knoodle_benchmark",
+            "/var/folders/q_/0d_q4w3x3g9bx7wm7z2pqv7r0000gn/T/native-knoodle-invariants-141dhj2o/input.pd.tsv",
+            "5",
+            "1",
+            "/var/folders/q_/0d_q4w3x3g9bx7wm7z2pqv7r0000gn/T/native-knoodle-invariants-141dhj2o/knoodle.pd"
+          ],
+          "wall_limit": 60,
+          "stderr": "preset=5; previous_control_settings_identical=true\nsimplify-args:\n  local_opt_level          = 0\n  rerouteQ                 = true\n  disconnectQ              = true\n  compressQ                = true\n  compress_initialQ        = true\n  splitQ                   = true\n  canonicalizeQ            = true\n  compression_threshold    = 0\n  start_max_dist           = 9223372036854775807\n  final_max_dist           = 9223372036854775807\n  embedding_trials         = 0\n  rotation_trials          = 25\n  randomize_bends          = 2\n  permute_randomQ          = true\n  randomize_virtual_edgesQ = true\n  scaling                  = 1\n  z_grid_size              = 0\n  energy                   = TV\n"
+        }
+      },
+      "5-local2": {
+        "polynomial": "Polynomial:  + 1",
+        "match": true,
+        "run": {
+          "status": "ok",
+          "samples": [
+            {
+              "initial": 29833,
+              "final": 0,
+              "seconds": 0.004188625
+            }
+          ],
+          "command": [
+            "/Users/dimos/Documents/GitHub/Knoto-ID/build-pass-local/tests/knoodle_benchmark",
+            "/var/folders/q_/0d_q4w3x3g9bx7wm7z2pqv7r0000gn/T/native-knoodle-invariants-141dhj2o/input.pd.tsv",
+            "5-local2",
+            "1",
+            "/var/folders/q_/0d_q4w3x3g9bx7wm7z2pqv7r0000gn/T/native-knoodle-invariants-141dhj2o/knoodle.pd"
+          ],
+          "wall_limit": 60,
+          "stderr": "preset=5-local2; previous_control_settings_identical=false\nsimplify-args:\n  local_opt_level          = 2\n  rerouteQ                 = true\n  disconnectQ              = true\n  compressQ                = true\n  compress_initialQ        = true\n  splitQ                   = true\n  canonicalizeQ            = true\n  compression_threshold    = 0\n  start_max_dist           = 9223372036854775807\n  final_max_dist           = 9223372036854775807\n  embedding_trials         = 0\n  rotation_trials          = 25\n  randomize_bends          = 2\n  permute_randomQ          = true\n  randomize_virtual_edgesQ = true\n  scaling                  = 1\n  z_grid_size              = 0\n  energy                   = TV\n"
+        }
+      },
+      "6-budget": {
+        "polynomial": "Polynomial:  + 1",
+        "match": true,
+        "run": {
+          "status": "ok",
+          "samples": [
+            {
+              "initial": 29833,
+              "final": 0,
+              "seconds": 0.001233834
+            }
+          ],
+          "command": [
+            "/Users/dimos/Documents/GitHub/Knoto-ID/build-pass-local/tests/knoodle_benchmark",
+            "/var/folders/q_/0d_q4w3x3g9bx7wm7z2pqv7r0000gn/T/native-knoodle-invariants-141dhj2o/input.pd.tsv",
+            "6-budget",
+            "1",
+            "/var/folders/q_/0d_q4w3x3g9bx7wm7z2pqv7r0000gn/T/native-knoodle-invariants-141dhj2o/knoodle.pd"
+          ],
+          "wall_limit": 60,
+          "stderr": "preset=6-budget; previous_control_settings_identical=false\nsimplify-args:\n  local_opt_level          = 0\n  rerouteQ                 = true\n  disconnectQ              = true\n  compressQ                = true\n  compress_initialQ        = true\n  splitQ                   = true\n  canonicalizeQ            = true\n  compression_threshold    = 0\n  start_max_dist           = 9223372036854775807\n  final_max_dist           = 9223372036854775807\n  embedding_trials         = 1\n  rotation_trials          = 5\n  randomize_bends          = 2\n  permute_randomQ          = true\n  randomize_virtual_edgesQ = true\n  scaling                  = 1\n  z_grid_size              = 0\n  energy                   = TV\n"
+        }
+      }
+    },
+    "match": true
+  },
+  {
+    "input": "knoodle_runtime_inputs/monotone-1024.xyz",
+    "native": "Polynomial:  + 1",
+    "variants": {
+      "5": {
+        "polynomial": "Polynomial:  + 1",
+        "match": true,
+        "run": {
+          "status": "ok",
+          "samples": [
+            {
+              "initial": 121618,
+              "final": 0,
+              "seconds": 0.006251417
+            }
+          ],
+          "command": [
+            "/Users/dimos/Documents/GitHub/Knoto-ID/build-pass-local/tests/knoodle_benchmark",
+            "/var/folders/q_/0d_q4w3x3g9bx7wm7z2pqv7r0000gn/T/native-knoodle-invariants-141dhj2o/input.pd.tsv",
+            "5",
+            "1",
+            "/var/folders/q_/0d_q4w3x3g9bx7wm7z2pqv7r0000gn/T/native-knoodle-invariants-141dhj2o/knoodle.pd"
+          ],
+          "wall_limit": 60,
+          "stderr": "preset=5; previous_control_settings_identical=true\nsimplify-args:\n  local_opt_level          = 0\n  rerouteQ                 = true\n  disconnectQ              = true\n  compressQ                = true\n  compress_initialQ        = true\n  splitQ                   = true\n  canonicalizeQ            = true\n  compression_threshold    = 0\n  start_max_dist           = 9223372036854775807\n  final_max_dist           = 9223372036854775807\n  embedding_trials         = 0\n  rotation_trials          = 25\n  randomize_bends          = 2\n  permute_randomQ          = true\n  randomize_virtual_edgesQ = true\n  scaling                  = 1\n  z_grid_size              = 0\n  energy                   = TV\n"
+        }
+      },
+      "5-local2": {
+        "polynomial": "Polynomial:  + 1",
+        "match": true,
+        "run": {
+          "status": "ok",
+          "samples": [
+            {
+              "initial": 121618,
+              "final": 0,
+              "seconds": 0.018302916
+            }
+          ],
+          "command": [
+            "/Users/dimos/Documents/GitHub/Knoto-ID/build-pass-local/tests/knoodle_benchmark",
+            "/var/folders/q_/0d_q4w3x3g9bx7wm7z2pqv7r0000gn/T/native-knoodle-invariants-141dhj2o/input.pd.tsv",
+            "5-local2",
+            "1",
+            "/var/folders/q_/0d_q4w3x3g9bx7wm7z2pqv7r0000gn/T/native-knoodle-invariants-141dhj2o/knoodle.pd"
+          ],
+          "wall_limit": 60,
+          "stderr": "preset=5-local2; previous_control_settings_identical=false\nsimplify-args:\n  local_opt_level          = 2\n  rerouteQ                 = true\n  disconnectQ              = true\n  compressQ                = true\n  compress_initialQ        = true\n  splitQ                   = true\n  canonicalizeQ            = true\n  compression_threshold    = 0\n  start_max_dist           = 9223372036854775807\n  final_max_dist           = 9223372036854775807\n  embedding_trials         = 0\n  rotation_trials          = 25\n  randomize_bends          = 2\n  permute_randomQ          = true\n  randomize_virtual_edgesQ = true\n  scaling                  = 1\n  z_grid_size              = 0\n  energy                   = TV\n"
+        }
+      },
+      "6-budget": {
+        "polynomial": "Polynomial:  + 1",
+        "match": true,
+        "run": {
+          "status": "ok",
+          "samples": [
+            {
+              "initial": 121618,
+              "final": 0,
+              "seconds": 0.005054083
+            }
+          ],
+          "command": [
+            "/Users/dimos/Documents/GitHub/Knoto-ID/build-pass-local/tests/knoodle_benchmark",
+            "/var/folders/q_/0d_q4w3x3g9bx7wm7z2pqv7r0000gn/T/native-knoodle-invariants-141dhj2o/input.pd.tsv",
+            "6-budget",
+            "1",
+            "/var/folders/q_/0d_q4w3x3g9bx7wm7z2pqv7r0000gn/T/native-knoodle-invariants-141dhj2o/knoodle.pd"
+          ],
+          "wall_limit": 60,
+          "stderr": "preset=6-budget; previous_control_settings_identical=false\nsimplify-args:\n  local_opt_level          = 0\n  rerouteQ                 = true\n  disconnectQ              = true\n  compressQ                = true\n  compress_initialQ        = true\n  splitQ                   = true\n  canonicalizeQ            = true\n  compression_threshold    = 0\n  start_max_dist           = 9223372036854775807\n  final_max_dist           = 9223372036854775807\n  embedding_trials         = 1\n  rotation_trials          = 5\n  randomize_bends          = 2\n  permute_randomQ          = true\n  randomize_virtual_edgesQ = true\n  scaling                  = 1\n  z_grid_size              = 0\n  energy                   = TV\n"
+        }
+      }
+    },
+    "match": true
+  },
+  {
+    "input": "pass_runtime_inputs/curve-32-1.xyz",
+    "native": "Polynomial:  - 2*A^(-32) + 5*A^(-28) - 9*A^(-24) + 13*A^(-20) - 14*A^(-16) + 15*A^(-12) - 13*A^(-8) + 9*A^(-4) - 5 + 2*A^(4)",
+    "variants": {
+      "5": {
+        "polynomial": "Polynomial:  - 2*A^(-32) + 5*A^(-28) - 9*A^(-24) + 13*A^(-20) - 14*A^(-16) + 15*A^(-12) - 13*A^(-8) + 9*A^(-4) - 5 + 2*A^(4)",
+        "match": true,
+        "run": {
+          "status": "ok",
+          "samples": [
+            {
+              "initial": 110,
+              "final": 15,
+              "seconds": 9.1042e-05
+            }
+          ],
+          "command": [
+            "/Users/dimos/Documents/GitHub/Knoto-ID/build-pass-local/tests/knoodle_benchmark",
+            "/var/folders/q_/0d_q4w3x3g9bx7wm7z2pqv7r0000gn/T/native-knoodle-invariants-141dhj2o/input.pd.tsv",
+            "5",
+            "1",
+            "/var/folders/q_/0d_q4w3x3g9bx7wm7z2pqv7r0000gn/T/native-knoodle-invariants-141dhj2o/knoodle.pd"
+          ],
+          "wall_limit": 60,
+          "stderr": "preset=5; previous_control_settings_identical=true\nsimplify-args:\n  local_opt_level          = 0\n  rerouteQ                 = true\n  disconnectQ              = true\n  compressQ                = true\n  compress_initialQ        = true\n  splitQ                   = true\n  canonicalizeQ            = true\n  compression_threshold    = 0\n  start_max_dist           = 9223372036854775807\n  final_max_dist           = 9223372036854775807\n  embedding_trials         = 0\n  rotation_trials          = 25\n  randomize_bends          = 2\n  permute_randomQ          = true\n  randomize_virtual_edgesQ = true\n  scaling                  = 1\n  z_grid_size              = 0\n  energy                   = TV\n"
+        }
+      },
+      "5-local2": {
+        "polynomial": "Polynomial:  - 2*A^(-32) + 5*A^(-28) - 9*A^(-24) + 13*A^(-20) - 14*A^(-16) + 15*A^(-12) - 13*A^(-8) + 9*A^(-4) - 5 + 2*A^(4)",
+        "match": true,
+        "run": {
+          "status": "ok",
+          "samples": [
+            {
+              "initial": 110,
+              "final": 15,
+              "seconds": 7.225e-05
+            }
+          ],
+          "command": [
+            "/Users/dimos/Documents/GitHub/Knoto-ID/build-pass-local/tests/knoodle_benchmark",
+            "/var/folders/q_/0d_q4w3x3g9bx7wm7z2pqv7r0000gn/T/native-knoodle-invariants-141dhj2o/input.pd.tsv",
+            "5-local2",
+            "1",
+            "/var/folders/q_/0d_q4w3x3g9bx7wm7z2pqv7r0000gn/T/native-knoodle-invariants-141dhj2o/knoodle.pd"
+          ],
+          "wall_limit": 60,
+          "stderr": "preset=5-local2; previous_control_settings_identical=false\nsimplify-args:\n  local_opt_level          = 2\n  rerouteQ                 = true\n  disconnectQ              = true\n  compressQ                = true\n  compress_initialQ        = true\n  splitQ                   = true\n  canonicalizeQ            = true\n  compression_threshold    = 0\n  start_max_dist           = 9223372036854775807\n  final_max_dist           = 9223372036854775807\n  embedding_trials         = 0\n  rotation_trials          = 25\n  randomize_bends          = 2\n  permute_randomQ          = true\n  randomize_virtual_edgesQ = true\n  scaling                  = 1\n  z_grid_size              = 0\n  energy                   = TV\n"
+        }
+      },
+      "6-budget": {
+        "polynomial": "Polynomial:  - 2*A^(-32) + 5*A^(-28) - 9*A^(-24) + 13*A^(-20) - 14*A^(-16) + 15*A^(-12) - 13*A^(-8) + 9*A^(-4) - 5 + 2*A^(4)",
+        "match": true,
+        "run": {
+          "status": "ok",
+          "samples": [
+            {
+              "initial": 110,
+              "final": 15,
+              "seconds": 0.001786625
+            }
+          ],
+          "command": [
+            "/Users/dimos/Documents/GitHub/Knoto-ID/build-pass-local/tests/knoodle_benchmark",
+            "/var/folders/q_/0d_q4w3x3g9bx7wm7z2pqv7r0000gn/T/native-knoodle-invariants-141dhj2o/input.pd.tsv",
+            "6-budget",
+            "1",
+            "/var/folders/q_/0d_q4w3x3g9bx7wm7z2pqv7r0000gn/T/native-knoodle-invariants-141dhj2o/knoodle.pd"
+          ],
+          "wall_limit": 60,
+          "stderr": "preset=6-budget; previous_control_settings_identical=false\nsimplify-args:\n  local_opt_level          = 0\n  rerouteQ                 = true\n  disconnectQ              = true\n  compressQ                = true\n  compress_initialQ        = true\n  splitQ                   = true\n  canonicalizeQ            = true\n  compression_threshold    = 0\n  start_max_dist           = 9223372036854775807\n  final_max_dist           = 9223372036854775807\n  embedding_trials         = 1\n  rotation_trials          = 5\n  randomize_bends          = 2\n  permute_randomQ          = true\n  randomize_virtual_edgesQ = true\n  scaling                  = 1\n  z_grid_size              = 0\n  energy                   = TV\n"
+        }
+      }
+    },
+    "match": true
+  },
+  {
+    "input": "pass_runtime_inputs/curve-32-2.xyz",
+    "native": "Polynomial:  + A^(-52) - 4*A^(-48) + 8*A^(-44) - 11*A^(-40) + 4*A^(-36) + 19*A^(-32) - 59*A^(-28) + 112*A^(-24) - 163*A^(-20) + 199*A^(-16) - 210*A^(-12) + 194*A^(-8) - 155*A^(-4) + 106 - 59*A^(4) + 25*A^(8) - 7*A^(12) + A^(16)",
+    "variants": {
+      "5": {
+        "polynomial": "Polynomial:  + A^(-52) - 4*A^(-48) + 8*A^(-44) - 11*A^(-40) + 4*A^(-36) + 19*A^(-32) - 59*A^(-28) + 112*A^(-24) - 163*A^(-20) + 199*A^(-16) - 210*A^(-12) + 194*A^(-8) - 155*A^(-4) + 106 - 59*A^(4) + 25*A^(8) - 7*A^(12) + A^(16)",
+        "match": true,
+        "run": {
+          "status": "ok",
+          "samples": [
+            {
+              "initial": 178,
+              "final": 28,
+              "seconds": 8.2375e-05
+            }
+          ],
+          "command": [
+            "/Users/dimos/Documents/GitHub/Knoto-ID/build-pass-local/tests/knoodle_benchmark",
+            "/var/folders/q_/0d_q4w3x3g9bx7wm7z2pqv7r0000gn/T/native-knoodle-invariants-141dhj2o/input.pd.tsv",
+            "5",
+            "1",
+            "/var/folders/q_/0d_q4w3x3g9bx7wm7z2pqv7r0000gn/T/native-knoodle-invariants-141dhj2o/knoodle.pd"
+          ],
+          "wall_limit": 60,
+          "stderr": "preset=5; previous_control_settings_identical=true\nsimplify-args:\n  local_opt_level          = 0\n  rerouteQ                 = true\n  disconnectQ              = true\n  compressQ                = true\n  compress_initialQ        = true\n  splitQ                   = true\n  canonicalizeQ            = true\n  compression_threshold    = 0\n  start_max_dist           = 9223372036854775807\n  final_max_dist           = 9223372036854775807\n  embedding_trials         = 0\n  rotation_trials          = 25\n  randomize_bends          = 2\n  permute_randomQ          = true\n  randomize_virtual_edgesQ = true\n  scaling                  = 1\n  z_grid_size              = 0\n  energy                   = TV\n"
+        }
+      },
+      "5-local2": {
+        "polynomial": "Polynomial:  + A^(-52) - 4*A^(-48) + 8*A^(-44) - 11*A^(-40) + 4*A^(-36) + 19*A^(-32) - 59*A^(-28) + 112*A^(-24) - 163*A^(-20) + 199*A^(-16) - 210*A^(-12) + 194*A^(-8) - 155*A^(-4) + 106 - 59*A^(4) + 25*A^(8) - 7*A^(12) + A^(16)",
+        "match": true,
+        "run": {
+          "status": "ok",
+          "samples": [
+            {
+              "initial": 178,
+              "final": 28,
+              "seconds": 0.000102125
+            }
+          ],
+          "command": [
+            "/Users/dimos/Documents/GitHub/Knoto-ID/build-pass-local/tests/knoodle_benchmark",
+            "/var/folders/q_/0d_q4w3x3g9bx7wm7z2pqv7r0000gn/T/native-knoodle-invariants-141dhj2o/input.pd.tsv",
+            "5-local2",
+            "1",
+            "/var/folders/q_/0d_q4w3x3g9bx7wm7z2pqv7r0000gn/T/native-knoodle-invariants-141dhj2o/knoodle.pd"
+          ],
+          "wall_limit": 60,
+          "stderr": "preset=5-local2; previous_control_settings_identical=false\nsimplify-args:\n  local_opt_level          = 2\n  rerouteQ                 = true\n  disconnectQ              = true\n  compressQ                = true\n  compress_initialQ        = true\n  splitQ                   = true\n  canonicalizeQ            = true\n  compression_threshold    = 0\n  start_max_dist           = 9223372036854775807\n  final_max_dist           = 9223372036854775807\n  embedding_trials         = 0\n  rotation_trials          = 25\n  randomize_bends          = 2\n  permute_randomQ          = true\n  randomize_virtual_edgesQ = true\n  scaling                  = 1\n  z_grid_size              = 0\n  energy                   = TV\n"
+        }
+      },
+      "6-budget": {
+        "polynomial": "Polynomial:  + A^(-52) - 4*A^(-48) + 8*A^(-44) - 11*A^(-40) + 4*A^(-36) + 19*A^(-32) - 59*A^(-28) + 112*A^(-24) - 163*A^(-20) + 199*A^(-16) - 210*A^(-12) + 194*A^(-8) - 155*A^(-4) + 106 - 59*A^(4) + 25*A^(8) - 7*A^(12) + A^(16)",
+        "match": true,
+        "run": {
+          "status": "ok",
+          "samples": [
+            {
+              "initial": 178,
+              "final": 23,
+              "seconds": 0.002258166
+            }
+          ],
+          "command": [
+            "/Users/dimos/Documents/GitHub/Knoto-ID/build-pass-local/tests/knoodle_benchmark",
+            "/var/folders/q_/0d_q4w3x3g9bx7wm7z2pqv7r0000gn/T/native-knoodle-invariants-141dhj2o/input.pd.tsv",
+            "6-budget",
+            "1",
+            "/var/folders/q_/0d_q4w3x3g9bx7wm7z2pqv7r0000gn/T/native-knoodle-invariants-141dhj2o/knoodle.pd"
+          ],
+          "wall_limit": 60,
+          "stderr": "preset=6-budget; previous_control_settings_identical=false\nsimplify-args:\n  local_opt_level          = 0\n  rerouteQ                 = true\n  disconnectQ              = true\n  compressQ                = true\n  compress_initialQ        = true\n  splitQ                   = true\n  canonicalizeQ            = true\n  compression_threshold    = 0\n  start_max_dist           = 9223372036854775807\n  final_max_dist           = 9223372036854775807\n  embedding_trials         = 1\n  rotation_trials          = 5\n  randomize_bends          = 2\n  permute_randomQ          = true\n  randomize_virtual_edgesQ = true\n  scaling                  = 1\n  z_grid_size              = 0\n  energy                   = TV\n"
+        }
+      }
+    },
+    "match": true
+  },
+  {
+    "input": "pass_runtime_inputs/curve-60-0.xyz",
+    "native": "Polynomial:  - 2*A^(-88) + 18*A^(-84) - 61*A^(-80) + 14*A^(-76) + 689*A^(-72) - 3057*A^(-68) + 6770*A^(-64) - 5520*A^(-60) - 18466*A^(-56) + 94270*A^(-52) - 250060*A^(-48) + 490510*A^(-44) - 777028*A^(-40) + 1027625*A^(-36) - 1143151*A^(-32) + 1049368*A^(-28) - 733516*A^(-24) + 256781*A^(-20) + 263630*A^(-16) - 695664*A^(-12) + 940281*A^(-8) - 965740*A^(-4) + 812691 - 568158*A^(4) + 323389*A^(8) - 138746*A^(12) + 31715*A^(16) + 12412*A^(20) - 20279*A^(24) + 14424*A^(28) - 7261*A^(32) + 2789*A^(36) - 820*A^(40) + 178*A^(44) - 26*A^(48) + 2*A^(52)",
+    "variants": {
+      "5": {
+        "polynomial": "Polynomial:  - 2*A^(-88) + 18*A^(-84) - 61*A^(-80) + 14*A^(-76) + 689*A^(-72) - 3057*A^(-68) + 6770*A^(-64) - 5520*A^(-60) - 18466*A^(-56) + 94270*A^(-52) - 250060*A^(-48) + 490510*A^(-44) - 777028*A^(-40) + 1027625*A^(-36) - 1143151*A^(-32) + 1049368*A^(-28) - 733516*A^(-24) + 256781*A^(-20) + 263630*A^(-16) - 695664*A^(-12) + 940281*A^(-8) - 965740*A^(-4) + 812691 - 568158*A^(4) + 323389*A^(8) - 138746*A^(12) + 31715*A^(16) + 12412*A^(20) - 20279*A^(24) + 14424*A^(28) - 7261*A^(32) + 2789*A^(36) - 820*A^(40) + 178*A^(44) - 26*A^(48) + 2*A^(52)",
+        "match": true,
+        "run": {
+          "status": "ok",
+          "samples": [
+            {
+              "initial": 394,
+              "final": 70,
+              "seconds": 0.000140583
+            }
+          ],
+          "command": [
+            "/Users/dimos/Documents/GitHub/Knoto-ID/build-pass-local/tests/knoodle_benchmark",
+            "/var/folders/q_/0d_q4w3x3g9bx7wm7z2pqv7r0000gn/T/native-knoodle-invariants-141dhj2o/input.pd.tsv",
+            "5",
+            "1",
+            "/var/folders/q_/0d_q4w3x3g9bx7wm7z2pqv7r0000gn/T/native-knoodle-invariants-141dhj2o/knoodle.pd"
+          ],
+          "wall_limit": 60,
+          "stderr": "preset=5; previous_control_settings_identical=true\nsimplify-args:\n  local_opt_level          = 0\n  rerouteQ                 = true\n  disconnectQ              = true\n  compressQ                = true\n  compress_initialQ        = true\n  splitQ                   = true\n  canonicalizeQ            = true\n  compression_threshold    = 0\n  start_max_dist           = 9223372036854775807\n  final_max_dist           = 9223372036854775807\n  embedding_trials         = 0\n  rotation_trials          = 25\n  randomize_bends          = 2\n  permute_randomQ          = true\n  randomize_virtual_edgesQ = true\n  scaling                  = 1\n  z_grid_size              = 0\n  energy                   = TV\n"
+        }
+      },
+      "5-local2": {
+        "polynomial": "Polynomial:  - 2*A^(-88) + 18*A^(-84) - 61*A^(-80) + 14*A^(-76) + 689*A^(-72) - 3057*A^(-68) + 6770*A^(-64) - 5520*A^(-60) - 18466*A^(-56) + 94270*A^(-52) - 250060*A^(-48) + 490510*A^(-44) - 777028*A^(-40) + 1027625*A^(-36) - 1143151*A^(-32) + 1049368*A^(-28) - 733516*A^(-24) + 256781*A^(-20) + 263630*A^(-16) - 695664*A^(-12) + 940281*A^(-8) - 965740*A^(-4) + 812691 - 568158*A^(4) + 323389*A^(8) - 138746*A^(12) + 31715*A^(16) + 12412*A^(20) - 20279*A^(24) + 14424*A^(28) - 7261*A^(32) + 2789*A^(36) - 820*A^(40) + 178*A^(44) - 26*A^(48) + 2*A^(52)",
+        "match": true,
+        "run": {
+          "status": "ok",
+          "samples": [
+            {
+              "initial": 394,
+              "final": 72,
+              "seconds": 0.000181291
+            }
+          ],
+          "command": [
+            "/Users/dimos/Documents/GitHub/Knoto-ID/build-pass-local/tests/knoodle_benchmark",
+            "/var/folders/q_/0d_q4w3x3g9bx7wm7z2pqv7r0000gn/T/native-knoodle-invariants-141dhj2o/input.pd.tsv",
+            "5-local2",
+            "1",
+            "/var/folders/q_/0d_q4w3x3g9bx7wm7z2pqv7r0000gn/T/native-knoodle-invariants-141dhj2o/knoodle.pd"
+          ],
+          "wall_limit": 60,
+          "stderr": "preset=5-local2; previous_control_settings_identical=false\nsimplify-args:\n  local_opt_level          = 2\n  rerouteQ                 = true\n  disconnectQ              = true\n  compressQ                = true\n  compress_initialQ        = true\n  splitQ                   = true\n  canonicalizeQ            = true\n  compression_threshold    = 0\n  start_max_dist           = 9223372036854775807\n  final_max_dist           = 9223372036854775807\n  embedding_trials         = 0\n  rotation_trials          = 25\n  randomize_bends          = 2\n  permute_randomQ          = true\n  randomize_virtual_edgesQ = true\n  scaling                  = 1\n  z_grid_size              = 0\n  energy                   = TV\n"
+        }
+      },
+      "6-budget": {
+        "polynomial": "Polynomial:  - 2*A^(-88) + 18*A^(-84) - 61*A^(-80) + 14*A^(-76) + 689*A^(-72) - 3057*A^(-68) + 6770*A^(-64) - 5520*A^(-60) - 18466*A^(-56) + 94270*A^(-52) - 250060*A^(-48) + 490510*A^(-44) - 777028*A^(-40) + 1027625*A^(-36) - 1143151*A^(-32) + 1049368*A^(-28) - 733516*A^(-24) + 256781*A^(-20) + 263630*A^(-16) - 695664*A^(-12) + 940281*A^(-8) - 965740*A^(-4) + 812691 - 568158*A^(4) + 323389*A^(8) - 138746*A^(12) + 31715*A^(16) + 12412*A^(20) - 20279*A^(24) + 14424*A^(28) - 7261*A^(32) + 2789*A^(36) - 820*A^(40) + 178*A^(44) - 26*A^(48) + 2*A^(52)",
+        "match": true,
+        "run": {
+          "status": "ok",
+          "samples": [
+            {
+              "initial": 394,
+              "final": 69,
+              "seconds": 0.004196916
+            }
+          ],
+          "command": [
+            "/Users/dimos/Documents/GitHub/Knoto-ID/build-pass-local/tests/knoodle_benchmark",
+            "/var/folders/q_/0d_q4w3x3g9bx7wm7z2pqv7r0000gn/T/native-knoodle-invariants-141dhj2o/input.pd.tsv",
+            "6-budget",
+            "1",
+            "/var/folders/q_/0d_q4w3x3g9bx7wm7z2pqv7r0000gn/T/native-knoodle-invariants-141dhj2o/knoodle.pd"
+          ],
+          "wall_limit": 60,
+          "stderr": "preset=6-budget; previous_control_settings_identical=false\nsimplify-args:\n  local_opt_level          = 0\n  rerouteQ                 = true\n  disconnectQ              = true\n  compressQ                = true\n  compress_initialQ        = true\n  splitQ                   = true\n  canonicalizeQ            = true\n  compression_threshold    = 0\n  start_max_dist           = 9223372036854775807\n  final_max_dist           = 9223372036854775807\n  embedding_trials         = 1\n  rotation_trials          = 5\n  randomize_bends          = 2\n  permute_randomQ          = true\n  randomize_virtual_edgesQ = true\n  scaling                  = 1\n  z_grid_size              = 0\n  energy                   = TV\n"
+        }
+      }
+    },
+    "match": true
+  }
+]

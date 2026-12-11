@@ -20,6 +20,7 @@ def main():
     parser.add_argument('before', type=Path, help='baseline build directory')
     parser.add_argument('after', type=Path, help='optimized build directory')
     parser.add_argument('output', type=Path)
+    parser.add_argument('--knoodle-variants', action='store_true', help='Also time level 5 + local level 2 and level 6 with one embedding/five rotations')
     parser.add_argument('--legacy', type=Path, help='optional older in-place build for the two regression controls')
     parser.add_argument('--section', choices=['simplification', 'polynomial', 'all'], default='all')
     parser.add_argument('--baseline-commit', help='source revision/provenance of the frozen baseline')
@@ -39,6 +40,8 @@ def main():
                 baseline_commit=args.baseline_commit or ((args.before / 'commit.txt').read_text().strip()
                     if (args.before / 'commit.txt').exists() else 'unspecified; use --baseline-commit'),
                 require_identical=args.require_identical,
+                knoodle_variants=args.knoodle_variants,
+                knoodle_budget6=dict(embedding_trials=1, rotation_trials=5, wall_limit_seconds=60),
                 build_settings={version: (build / 'CMakeCache.txt').read_text()
                                 for version, build in [('before', args.before), ('after', args.after)]},
                 policy='Sequential jobs; same projection (.23,.47,1). Raw simplification excludes projection, '
@@ -82,7 +85,28 @@ def main():
                     if args.require_identical:
                         assert all(row[v]['status']=='ok' for v in ('before', 'after')) and row.get('identical_diagram'), row
                     if family == 'knot':
-                        row['knoodle_level5'] = run([binaries['knoodle_level5'], str(original)+'.tsv', 5, 4, '-'], 25)
+                        presets = [('knoodle_level5', '5')]
+                        if args.knoodle_variants:
+                            presets += [('knoodle_5-local2', '5-local2'), ('knoodle_6-budget', '6-budget')]
+                        def polynomial(pd):
+                            process = subprocess.run([str(args.after.resolve() / 'src/polynomial_invariant'),
+                                '--input-format=pd', '--closure-method=direct', '--polynomial-method=frontier',
+                                '--no-diagram-simplification', '--timeout=10', str(pd)],
+                                capture_output=True, text=True, timeout=15, check=True)
+                            lines = [line for line in process.stdout.splitlines() if line.startswith('Polynomial:')]
+                            assert len(lines)==1 and 'TIMEOUT' not in lines[0], process.stdout + process.stderr
+                            return lines[0]
+                        reference = polynomial(directory / 'after.pd') if args.knoodle_variants else None
+                        for label, preset in presets:
+                            output = directory / (preset + '.pd')
+                            row[label] = run([binaries['knoodle_level5'], str(original)+'.tsv', preset, 4,
+                                              output if args.knoodle_variants else '-'], 60)
+                            if row[label]['status']=='ok' and args.knoodle_variants:
+                                values = [polynomial(Path(str(output)+(f'.{i}' if i else ''))) for i in range(4)]
+                                assert all(value==reference for value in values), (row, values, reference)
+                                row[label]['polynomials'] = values
+                                row[label]['native_polynomial'] = reference
+                                row[label]['all_invariants_match'] = True
                         assert row['knoodle_level5']['status'] == 'ok', row
                         assert 'previous_control_settings_identical=true' in row['knoodle_level5']['stderr']
                     else:

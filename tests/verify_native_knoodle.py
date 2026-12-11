@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare native and actual Knoodle level-5 output Jones polynomials for closed controls."""
+"""Compare native and actual Knoodle preset output Jones polynomials for closed controls."""
 import argparse
 import json
 import subprocess
@@ -10,6 +10,7 @@ from benchmark_knoodle_control import run
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('build', type=Path)
 parser.add_argument('output', type=Path)
+parser.add_argument('--variants', action='store_true', help='Check level 5, 5-local2 and budgeted 6')
 args = parser.parse_args()
 build = args.build.resolve()
 root = Path(__file__).resolve().parent
@@ -23,18 +24,23 @@ with tempfile.TemporaryDirectory(prefix='native-knoodle-invariants-') as directo
         for method, output in [('none', initial), ('native', native)]:
             result = run([build / 'tests/simplifier_benchmark', path, 'knot', method, 1, output], 30)
             assert result['status'] == 'ok', result
-        result = run([build / 'tests/knoodle_benchmark', str(initial)+'.tsv', 5, 1, upstream], 30)
-        assert result['status'] == 'ok', result
         values = []
-        for output in (native, upstream):
+        def polynomial(output):
             process = subprocess.run([str(build / 'src/polynomial_invariant'), '--input-format=pd',
                                       '--closure-method=direct', '--polynomial-method=frontier',
                                       '--no-diagram-simplification', '--timeout=10', str(output)],
                                      text=True, capture_output=True, timeout=15, check=True)
             lines = [line for line in process.stdout.splitlines() if line.startswith('Polynomial:')]
             assert len(lines) == 1 and 'TIMEOUT' not in lines[0], process.stdout + process.stderr
-            values.append(lines[0])
-        assert values[0] == values[1], (path, values)
-        rows.append(dict(input=str(path.relative_to(root)), native=values[0], knoodle_level5=values[1], match=True))
-        print(path.stem, values[0], flush=True)
+            return lines[0]
+        reference = polynomial(native)
+        variants = {}
+        for preset in (('5', '5-local2', '6-budget') if args.variants else ('5',)):
+            result = run([build / 'tests/knoodle_benchmark', str(initial)+'.tsv', preset, 1, upstream], 60)
+            assert result['status'] == 'ok', result
+            value = polynomial(upstream)
+            assert reference == value, (path, preset, reference, value)
+            variants[preset] = dict(polynomial=value, match=True, run=result)
+        rows.append(dict(input=str(path.relative_to(root)), native=reference, variants=variants, match=True))
+        print(path.stem, reference, flush=True)
         args.output.write_text(json.dumps(rows, indent=2)+'\n')
