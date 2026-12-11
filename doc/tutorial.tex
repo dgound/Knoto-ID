@@ -284,8 +284,8 @@ $ scripts/plot_projection_map.R --output=projection_map.png diagrams.txt
 The resulting projection map is shown in Figure~\ref{fig:projectionmap}, together with a more detailed projection map obtained with 10000 projections.
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.9\textwidth,trim={0 390px 0 350px},clip]{projection_map_10.png}
-\includegraphics[width=0.9\textwidth,trim={0 390px 0 350px},clip]{projection_map_10000.png}
+\includegraphics[width=0.9\textwidth,trim={0 390bp 0 350bp},clip]{projection_map_10.png}
+\includegraphics[width=0.9\textwidth,trim={0 390bp 0 350bp},clip]{projection_map_10000.png}
 \caption{Projection maps generated with the script \lstinline{plot_projection_map.R} using 10 (top) and 10000 projections (bottom). For a projection direction $(x,y,z)$, longitude ($\lambda$) and latitude ($\delta$) are defined as $x=\cos(\delta)\cos(\lambda)$, $y=\cos(\delta)\sin(\lambda)$, $z=\sin(\delta)$. Color corresponds to polynomial. Since the voronoi tesselation is performed on the sphere, voronoi facets are separated by arcs of great circles, which do not correspond to straight line after equirectangular projection.}\label{fig:projectionmap}
 \end{figure}
 The script \lstinline{plot_projection_map.R} can also be used to create a 3D globe (in webGL format\cite{webgl}) with option \lstinline{--output-3D}:
@@ -597,7 +597,7 @@ $ scripts/plot_knotted_core.R --output=fingerprint_matrix.png \
 \end{lstlisting}
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.9\textwidth,trim={300px 0 300px 0},clip]{3_1m_supercoiled_fingerprint_matrix_with_search.png}
+\includegraphics[width=0.9\textwidth,trim={300bp 0 300bp 0},clip]{3_1m_supercoiled_fingerprint_matrix_with_search.png}
 \caption{ The knotoid fingerprint matrix of the curve \lstinline{examples/3_1m_supercoiled.xyz}. Each entry in this matrix with coordinates $x$ and $y$ corresponds to a subchain having start index $x$ and end index $y$. Color corresponds to the dominant knotoid type of the subchain and transparency corresponds to its frequency. The knotted core is shown with yellow circle. All subchains evaluated while searching for the knotted core are shown with a black border. In addition, the blue line shows consecutive subchains with same polynomial as the input curve that were found during the search.}\label{fig:3_1m_supercoiled:fingerprint:search}
 \end{figure}
 It is also possible to plot only the search path by replacing the file \lstinline{all.txt} by \lstinline{search.txt}:
@@ -621,8 +621,8 @@ Figure~\ref{fig:3_1m_supercoiled:fingerprint:nprojections} presents fingerprint 
 \begin{figure}[t]
 \centering
 \includegraphics[width=0.39\textwidth]{3_1m_supercoiled_fingerprint_matrix_1.png}
-\includegraphics[width=0.29\textwidth,trim={300px 0 300px 0},clip]{3_1m_supercoiled_fingerprint_matrix_10.png}
-\includegraphics[width=0.29\textwidth,trim={300px 0 300px 0},clip]{3_1m_supercoiled_fingerprint_matrix_100.png}
+\includegraphics[width=0.29\textwidth,trim={300bp 0 300bp 0},clip]{3_1m_supercoiled_fingerprint_matrix_10.png}
+\includegraphics[width=0.29\textwidth,trim={300bp 0 300bp 0},clip]{3_1m_supercoiled_fingerprint_matrix_100.png}
 \caption{ The knotoid fingerprint matrix of the curve \lstinline{examples/3_1m_supercoiled.xyz} obtained with 1 projection (left), 10 projections (middle) and 100 projections (right).}\label{fig:3_1m_supercoiled:fingerprint:nprojections}
 \end{figure}
 
@@ -674,7 +674,7 @@ $ scripts/plot_knotted_core.R --cyclic --output=disk_matrix.png \
 \end{lstlisting}
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.9\textwidth,trim={300px 0 300px 0},clip]{3_1m_supercoiled_disk_matrix.png}
+\includegraphics[width=0.9\textwidth,trim={300bp 0 300bp 0},clip]{3_1m_supercoiled_disk_matrix.png}
 \caption{ The disk matrix of the closed curve \lstinline{examples/3_1m_supercoiled.xyz}. Radial coordinate corresponds to the length of the subchain and angular coordinate to the midpoint of the subchain. Color corresponds to dominant knotoid type of the subchain and transparency to its frequency. The knotted core is shown with a yellow circle.}\label{fig:3_1m_supercoiled:disk}
 \end{figure}
 
@@ -879,14 +879,14 @@ $ scripts/plot_knotted_core.R --output=3KZN_fingerprint_matrix.png \
 The resulting fingerprint matrix is shown in Figure~\ref{fig:3KZN:fingerprint}.
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.9\textwidth,trim={200px 0 250px 0},clip]{3KZN_fingerprint_matrix.png}
+\includegraphics[width=0.9\textwidth,trim={200bp 0 250bp 0},clip]{3KZN_fingerprint_matrix.png}
 \caption{The knotoid fingerprint matrix for the protein 3KZN. This proteins forms a deep trefoil knotoid (bottom left corner corresponds to the full chain). Color corresponds to dominant knotoid type of the subchain and transparency corresponds to its frequency. Yellow circles are centered on knotted core(s).}\label{fig:3KZN:fingerprint}
 \end{figure}
 The fingerprint matrix is dominated by 0\_1, 2\_1m and 3\_1m knotoids. However, because of the random sampling of a small number of projection directions used to estimate the dominant knotoid type (\lstinline{--nb-projections=20} by default), the figure has a high level of noise and several other knotoid types appear in the regions where the frequency of the dominant knotoid type is low. To decrease the level of noise, one possibility is to increase the number of projections. Figure~\ref{fig:3KZN:fingerprint1000} presents the same fingerprint matrix as in Figure~\ref{fig:3KZN:fingerprint} but obtained with \lstinline{--nb-projections=1000}. As expected, increasing the number of projections strongly decreases the level of noise, and only three dominant knotoid types remain (0\_1, 2\_1m and 3\_1m). In addition, a unique and shorter knotted core could be found (starting index 170, ending index 253, appearing in 31\% of the projections).
 Obviously, increasing the number of projection not only increases the accuracy of the resulting fingerprint matrix, but it also increases the computational cost, which can quickly become prohibitively high. Therefore, it may be worth keeping the number of projection low to obtain a first approximation of the fingerprint matrix, which may be sufficient for most applications (compare Figure~\ref{fig:3KZN:fingerprint} and Figure~\ref{fig:3KZN:fingerprint1000}). 
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.9\textwidth,trim={200px 0 250px 0},clip]{3KZN_fingerprint_matrix_1000.png}
+\includegraphics[width=0.9\textwidth,trim={200bp 0 250bp 0},clip]{3KZN_fingerprint_matrix_1000.png}
 \caption{The knotoid fingerprint matrix for the protein 3KZN obtained with \lstinline{--nb-projections=1000}. A yellow circle is centered on the knotted core.}\label{fig:3KZN:fingerprint1000}
 \end{figure}
 
@@ -905,7 +905,7 @@ $ scripts/plot_knotted_core.R --cyclic --output=3KZN_circular_matrix.png \
 The resulting disk matrix is shown in Figure~\ref{fig:3KZN:disk}
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.9\textwidth,trim={280px 0 300px 0},clip]{3KZN_circular_matrix.png}
+\includegraphics[width=0.9\textwidth,trim={280bp 0 300bp 0},clip]{3KZN_circular_matrix.png}
 \caption{The disk matrix for the protein 3KZN with uniform closure (i.e. \lstinline{--closure-method=rays} in multiple directions). This proteins forms a right handed trefoil knot (all points on the enclosing circle corresponds to the full chain). Color corresponds to dominant knot type of the subchain and transparency corresponds to its frequency. Yellow circles are centered around knotted core(s).}\label{fig:3KZN:disk}
 \end{figure}
 

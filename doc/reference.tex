@@ -366,6 +366,8 @@ While this simplification method can strongly reduce the complexity of the knot(
 \paragraph{Pass moves.}
 With option \lstinline{--pass-moves}, the simplification with type I and II Reidemeister moves is combined with pass moves. A pass is a part of the curve that goes through consecutive crossings always as the overpass, or always as the underpass. Such a strand can be lifted above (or pushed below) the rest of the diagram and laid down along another route between the same two points. If a route crossing fewer arcs exists, the strand is replaced and the number of crossings decreases.
 
+The pass-rerouting algorithm and its implementation optimizations are informed by Knoodle~\cite{knoodle2026} and the pass-rerouting component of ReAPR (Re-embedding And Pass Rerouting)~\cite{cantarella2026reapr}. The native implementation retains the knotoid protections below and does not perform ReAPR's geometric re-embedding.
+
 For knotoids, a pass move is only applied if it does not touch a region containing an endpoint and if the regions swept by the move form a disk. With \lstinline{--planar}, the exterior region is protected in the same way. These conditions ensure that the type of the knotoid is preserved, on the sphere and on the plane. They are conservative, so some valid moves are not applied.
 
 Pass moves change the sequence of random type III Reidemeister moves, and a diagram with fewer crossings is not always faster to evaluate. Therefore the complete simplification is performed twice from the same state of the random number generator, once with and once without pass moves. The diagram obtained with pass moves is kept only if both the largest number of cut arcs and the estimated work of the frontier evaluation (see section ``\ref{sec:algorithms:jonespolynomial} \nameref{sec:algorithms:jonespolynomial}'') are strictly smaller. With \lstinline{--double-branched-cover}, the comparison is made on the lifted diagrams. Both simplifications add to the computational time.
@@ -394,14 +396,14 @@ When the input curve is open, the knotted core can be easily visualized on the f
 While the full fingerprint and disk matrices were shown to illustrate the algorithm, \lstinline{knotted_core} does not compute them to find the knotted core. It only evaluates the minimal number of subchains needed to find and follow the boundary of the path connected region that include the full curve. The actual search path is shown in the right panels of Figures~\ref{fig:algorithm:knottedcore:open} and \ref{fig:algorithm:knottedcore:closed}.
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.49\textwidth,trim={300px 0 300px 0},clip]{knotted_core_search_open_1.png}
-\includegraphics[width=0.49\textwidth,trim={300px 0 300px 0},clip]{knotted_core_search_open_2.png}
+\includegraphics[width=0.49\textwidth,trim={300bp 0 300bp 0},clip]{knotted_core_search_open_1.png}
+\includegraphics[width=0.49\textwidth,trim={300bp 0 300bp 0},clip]{knotted_core_search_open_2.png}
 \caption{Left: Fingerprint matrix for the curve \lstinline{examples/3_1m_supercoiled.xyz}. The knotted core is shown with a yellow circle. Right: Search path to find the knotted core.}\label{fig:algorithm:knottedcore:open}
 \end{figure}
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.49\textwidth,trim={300px 0 300px 0},clip]{knotted_core_search_closed_1.png}
-\includegraphics[width=0.49\textwidth,trim={300px 0 300px 0},clip]{knotted_core_search_closed_2.png}
+\includegraphics[width=0.49\textwidth,trim={300bp 0 300bp 0},clip]{knotted_core_search_closed_1.png}
+\includegraphics[width=0.49\textwidth,trim={300bp 0 300bp 0},clip]{knotted_core_search_closed_2.png}
 \caption{Left: Disk matrix for the curve \lstinline{examples/3_1m_supercoiled.xyz}. The knotted core is shown with a yellow circle. Right: Search path to find the knotted core.}\label{fig:algorithm:knottedcore:closed}
 \end{figure}
 

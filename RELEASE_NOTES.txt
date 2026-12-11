@@ -1,4 +1,20 @@
 ====================================================================
+Knoto-ID v2.1.0
+====================================================================
+
+* Faster protected pass-move simplification through persistent diagram
+  storage, local scheduling and cached searches. Endpoint and planar
+  exterior protections and the frontier selection policy are retained.
+
+* Faster decorated frontier evaluation for spherical arrow, planar loop
+  bracket and loop arrow, and double branched cover invariants, with
+  reusable transition buffers and unchanged exact arithmetic and limits.
+  These improvements are shared by the CLI and Python bindings.
+
+* Added references to the ReAPR paper and Knoodle repository in the README
+  and user guide for the pass-rerouting algorithm and optimizations.
+
+====================================================================
 Knoto-ID v2.0.0
 ====================================================================
 
