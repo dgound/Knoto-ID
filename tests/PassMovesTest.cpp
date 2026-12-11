@@ -1,10 +1,11 @@
 #include "Polygon.hh"
 #include "PolynomialInvariant.hh"
 #include "DoubleBranchedCover.hh"
+#include "InPlacePassMoves.hh"
 #include <random>
 
 namespace {
-int checked=0,changed[3]={0,0,0},comparisons=0;
+int checked=0,changed[3]={0,0,0},comparisons=0,loop_cases[3]={0,0,0};
 std::string context;
 void require(bool ok,const std::string& message)
 { if(!ok) throw std::runtime_error(context+": "+message); }
@@ -26,6 +27,12 @@ void check(PlanarDiagram before,int family)
   require(after.simplify_with_pass_moves()==0,"not at fixed point");
   ++checked;
   if(!moves) return;
+  if(before.get_nb_crossings(true)>1) {
+    before.create_regions();
+    pass_moves_detail::InPlacePassEngine traced(before.get_crossings(),family==0,family==2,true);
+    traced.simplify();
+    if(traced.stats.loop_collapses) ++loop_cases[family];
+  }
   ++changed[family];
   const bool planar=family==2;
   for(int arrow=0;arrow<(family==0?1:2);++arrow)
@@ -83,6 +90,23 @@ int main(int argc,char** argv)
           }
         require(blocked,"planar exterior failed to constrain spherical rerouting");
       }
+      {
+        // A non-minimal 19-crossing knotoid whose protected over-loop is
+        // actually collapsed. Exercise all open invariants, including DBC,
+        // rather than relying only on minimal catalogue entries.
+        const char* codes[]={"1 2 3 4 5 6 7 8 9 10 -2 11 -12 -5 -13 -7 -14 -15 -10 -3 -11 -1 -16 17 -18 12 -4 -9 -19 14 -17 16 15 19 -8 13 -6 18 +--++--+-+--++-++-+","1 2 3 4 5 6 7 8 9 10 -2 11 -12 -5 -13 -7 -14 -15 -10 -3 -11 -1 -16 17 -18 12 -4 -9 -19 14 -17 16 15 19 -8 13 -6 18 +--++--+-+--++-++-+ 0 12 21 22 24 25 31 38"};
+        for(int family=1;family<=2;++family) {
+          context="protected loop-collapse regression family "+std::to_string(family);
+          PlanarDiagram original(family==2);
+          original.load_from_string_extended_gauss_code(codes[family-1],false);
+          check(original,family);
+          if(family==2) {
+            PlanarDiagram reduced=original; reduced.simplify_with_pass_moves();
+            equal(double_branched_cover_polynomial(original,20,"frontier"),
+                  double_branched_cover_polynomial(reduced,20,"frontier"));
+          }
+        }
+      }
       const char* families[]={"closed","open_sphere","open_plane"};
       for(int f=0;f<3;++f) for(int fixture=0;fixture<3;++fixture)
         {
@@ -127,9 +151,11 @@ int main(int argc,char** argv)
         }
       for(int f=0;f<3;++f)
         require(changed[f]>0,std::string("no pass moves exercised for ")+families[f]);
+      for(int f=0;f<3;++f) require(loop_cases[f]>0,"loop-collapse invariants not exercised");
       std::cout<<checked<<" diagrams; changed knot/sphere/plane: "
                <<changed[0]<<"/"<<changed[1]<<"/"<<changed[2]
-               <<"; "<<comparisons<<" invariant comparisons\n";
+               <<"; "<<comparisons<<" invariant comparisons; loop cases "
+               <<loop_cases[0]<<"/"<<loop_cases[1]<<"/"<<loop_cases[2]<<"\n";
     }
   catch(const std::exception& error)
     { std::cerr<<context<<"\n"<<error.what()<<"\n"; return 1; }

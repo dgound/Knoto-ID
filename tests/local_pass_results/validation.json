@@ -1,0 +1,31 @@
+{
+  "checks": [
+    "All 903 native CTest cases pass: 902 passed initially; the frontier-selection test passed after updating its obsolete fixed-choice fixtures. Acceptance, rejection, exact baseline retention, RNG continuity and invariant checks remain covered.",
+    "All 22 Python tests pass against the freshly rebuilt native extension.",
+    "AddressSanitizer and UndefinedBehaviorSanitizer checks passed for pass invariance, frontier selection and the full topology audit. The selection check was rerun after its fixed-choice fixtures were updated; the topology audit completed in 182.91 seconds.",
+    "3529 pass-move test diagrams and 458 invariant comparisons passed. Successful loop collapses are exercised in all three families, including a 19-crossing protected fixture checked for spherical Jones/arrow, planar Jones/loop-arrow and direct DBC equality.",
+    "3729 randomized topology cases passed, including 45396 accepted passes/shortcuts, 23382 local reductions, and 985/233/186 loop collapses for knots/spherical/planar knotoids. Independent full traversals validate the maintained faces and endpoints after each mutation; shortest distances and disk certificates are checked against reference algorithms.",
+    "The local scheduler leaves no move for an exhaustive restart scheduler, both on the same graph and after export/reimport. Forced zero-subscription-budget cases verify the bounded-memory fallback. The audit includes the protected-face-growth run-splitting regression.",
+    "All 5016 stored classification rows matched for both raw and frontier-selected output: 1137 planar loop-arrow, 1137 DBC, 156 spherical arrow, and 2586 closure rows. The primary 2430 rows use stored values directly; closure rows retain the documented A -> A^-1 convention conversion. Minimal catalogue rows do not exercise large reductions.",
+    "The 2982-diagram frontier/certificate audit passed, including 596400 disk predicate comparisons.",
+    "All seven closed control inputs matched actual Knoodle simplify-level-5 output Jones polynomials, including three nontrivial random curves."
+  ],
+  "binaries": {
+    "python": {
+      "path": "/private/tmp/knotoid-local-python/lib/knotoID_cpp.cpython-311-darwin.so",
+      "sha256": "5a22910c0e28f2694196f98a59b05ad914cbc61e1bbf34cec021c05f968d7609"
+    },
+    "sanitizer_topology": {
+      "path": "build-speed-sanitize/tests/in_place_pass_moves_test",
+      "sha256": "0eff19a78feecee9dda1d2e0d77729e0ecb257498d4958ee9fd05c209aeeab1b"
+    },
+    "native_topology": {
+      "path": "build-pass-local/tests/in_place_pass_moves_test",
+      "sha256": "47c69802d376e44db23385cf056cd436bf1f14831a968e762d6c3c8de2ba0540"
+    },
+    "classification": {
+      "path": "build-pass-local/tests/classification_pass_audit",
+      "sha256": "304ef1417f8f0ee14f7b71814c9685824214bd79549a57ea0ae480796011f030"
+    }
+  }
+}

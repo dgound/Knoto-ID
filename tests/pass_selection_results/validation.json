@@ -1,0 +1,37 @@
+{
+  "checks": [
+    "All 903 native CTest cases passed.",
+    "All 23 Python tests passed against a freshly rebuilt extension, including the two frontier regression fixtures.",
+    "All three focused AddressSanitizer/UndefinedBehaviorSanitizer tests passed: pass invariance, frontier selection (including the new bounded refinement), and the full topology audit.",
+    "Both regression fixtures now require selected frontier width at most 16 and equal polynomial invariants. Existing acceptance/rejection, exact baseline retention, and subsequent RNG-state tests pass.",
+    "The bounded-refinement tests verify that large residual diagrams and no-RIII calls make only the original two cost evaluations. An exception during late scoring restores the baseline RNG and leaves the ordinary diagram intact.",
+    "All 5016 stored classification rows matched in raw and frontier-selected output: 1137 planar loop-arrow, 1137 DBC, 156 spherical arrow, and 2586 closure rows. The first 2430 use stored values directly; closure rows retain the previously documented A -> A^-1 convention conversion.",
+    "3529 pass-move test diagrams and 458 invariant comparisons passed, including successful protected loop collapses and direct DBC checks.",
+    "3729 randomized topology cases passed, with 45396 accepted passes/shortcuts and 23382 local reductions. Independent face traversals, reference shortest distances, disk certificates, exhaustive scheduler fixed points and forced bounded-memory fallback were checked.",
+    "The 2982-diagram certificate audit passed, including 596400 disk-certificate comparisons.",
+    "All seven actual Knoodle simplify-5 closed controls matched the native output Jones polynomials.",
+    "The raw simplifier executable is byte-identical to the frozen local-engine baseline; the single-search pass engine and protections have no changes in this fix."
+  ],
+  "binaries": {
+    "python": {
+      "path": "/private/tmp/knotoid-selection-python/lib/knotoID_cpp.cpython-311-darwin.so",
+      "sha256": "7f5459d439f43e7e30a6a507bf7b82777d45a553f0410f019df07f46a405ddf5"
+    },
+    "native_selection": {
+      "path": "build-pass-local/tests/frontier_selection_test",
+      "sha256": "eb224eba94694dd808bb942cf64c80c7a04c0f5e7a1cdaf9c8648589ae815097"
+    },
+    "sanitizer_selection": {
+      "path": "build-speed-sanitize/tests/frontier_selection_test",
+      "sha256": "ad806d84a71cc7f82c8c54e3d1aba41f6a3928c18d65ca25716a7a369b196915"
+    },
+    "native_topology": {
+      "path": "build-pass-local/tests/in_place_pass_moves_test",
+      "sha256": "47c69802d376e44db23385cf056cd436bf1f14831a968e762d6c3c8de2ba0540"
+    },
+    "classification": {
+      "path": "build-pass-local/tests/classification_pass_audit",
+      "sha256": "64c0647026c5c5d5aedacde204ae5e4130eac736fa81439f38533637107601a2"
+    }
+  }
+}

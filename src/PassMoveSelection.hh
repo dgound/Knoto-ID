@@ -35,6 +35,13 @@ inline void simplify_diagram_pipeline(PlanarDiagram& diagram,bool passes,
 // trajectory. Both start with the same RNG state. Leave the global RNG at the
 // ordinary pipeline's final state so selection cannot perturb later projections.
 // Equal estimated costs keep the baseline; the low-level pass API stays raw.
+// On small RIII-reduced baselines, also try passes AFTER ordinary reduction.
+// This preserves the ordinary RIII trajectory as an alternative to the early
+// pass pipeline. Bound this extra work independently of the input size: large
+// residual diagrams must not pay for a second complete pass sweep.
+namespace pass_selection_detail {
+constexpr int late_pass_crossing_limit=256;
+}
 inline PassMoveSelection simplify_with_frontier_selection(
     PlanarDiagram& diagram,long moves_III,long unsuccessful_moves_III,
     FrontierComplexity (*cost)(PlanarDiagram&)=diagram_frontier_complexity)
@@ -71,6 +78,21 @@ inline PassMoveSelection simplify_with_frontier_selection(
     {
       simplify_diagram_pipeline(candidate,true,moves_III,unsuccessful_moves_III);
       selection.candidate=cost(candidate);
+      if(moves_III>0 && candidate.get_nb_crossings(true)>0 &&
+         diagram.get_nb_crossings(true)<=pass_selection_detail::late_pass_crossing_limit)
+        {
+          // Reuse the baseline already computed above; no second RIII run,
+          // alternate shortest-path search or change to the protected engine.
+          PlanarDiagram late=diagram;
+          late.simplify_with_pass_moves_fast();
+          const FrontierComplexity late_cost=cost(late);
+          const FrontierComplexity& incumbent=
+            selection.candidate.improves_on(selection.baseline) ? selection.candidate : selection.baseline;
+          // Keep an already-accepted early candidate unless BOTH estimates
+          // improve. Conflicting scores and ties preserve the incumbent.
+          if(late_cost.improves_on(incumbent))
+            { candidate=late; selection.candidate=late_cost; }
+        }
     }
   catch(...)
     { random_generator=baseline_rng; throw; }

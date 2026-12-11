@@ -1,0 +1,18 @@
+{
+  "before": {
+    "src/PlanarDiagram.hh": "e1a90bef2ceec1be6da06d96c330ad707a631baae34f9ddc5d0d48b99e940830",
+    "src/InPlacePassMoves.hh": "6e5ceb3a5cb1e00fb011c9a39bb1d536bda568c92401094b6c86048cf1faed4f",
+    "src/PassSearch.hh": "17f4f59bf9933b2502d71167e3e68d2dd23ee330fd7610c3344baf20ed1921b8",
+    "src/FrontierComplexity.hh": "4b8319e83052ec118b46f795cadddd974c052890977ef80dd94824b6e3a1b58c",
+    "src/PlanarDiagram.cpp": "8c01c836a249d87050ddfe02076ad3f84ed7ca25c7f728ec0a7e8c53f183e7e5",
+    "src/PassMoves.hh": "b7c263cc526282d6860d49ee4598099e4a2952be165477c06d4d957c03bc6bfc"
+  },
+  "after": {
+    "src/PlanarDiagram.hh": "e1a90bef2ceec1be6da06d96c330ad707a631baae34f9ddc5d0d48b99e940830",
+    "src/InPlacePassMoves.hh": "602230a3673f50311220057616b34a8354439ef2dc90baa4f481effe10d74ed3",
+    "src/PassSearch.hh": "17f4f59bf9933b2502d71167e3e68d2dd23ee330fd7610c3344baf20ed1921b8",
+    "src/FrontierComplexity.hh": "4b8319e83052ec118b46f795cadddd974c052890977ef80dd94824b6e3a1b58c",
+    "src/PlanarDiagram.cpp": "a4141f5e4b3821b4d934ca16588bfef8dc4772f3f1f9ca662452b038f1854e61",
+    "src/PassMoves.hh": "b7c263cc526282d6860d49ee4598099e4a2952be165477c06d4d957c03bc6bfc"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "cpp_tests": {
+    "log": "cpp_tests.log",
+    "sha256": "0d961d6e726c304906302cd76ddbff32d43a4be9b24cf2c30982776ed04bfd6f"
+  },
+  "sanitizers": {
+    "log": "sanitizers.log",
+    "sha256": "9c6582c2a760af1fcae0b0167daa16da35a84a56f13d34f1b0fa340769c3ed1b"
+  },
+  "python_tests": {
+    "log": "python_tests.log",
+    "sha256": "044a9b70aa3eab84324f1eaa9b77ba6f5f2358932812fc44b93ab3d3c13d7a61"
+  },
+  "classification": {
+    "log": "classification.log",
+    "sha256": "84e85c9418c58a3d10207d19f721fc103290602f1c11ea0292c1ba7ae83c4a75"
+  },
+  "differential": {
+    "diagram_orientation_cases": 2982,
+    "disk_certificate_comparisons": 596400,
+    "old_new_diagram_dumps_identical": true,
+    "dump_sha256": "ddc39134969056b2d7030bcce8e13974b6774e9048bca12744baa9d0679e5432"
+  }
+}

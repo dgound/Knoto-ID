@@ -1,0 +1,674 @@
+--- a/src/FrontierComplexity.hh
++++ b/src/FrontierComplexity.hh
+@@ -4,6 +4,7 @@
+ #include "PlanarDiagram.hh"
+ #include <cmath>
+ #include <limits>
++#include <tuple>
+ 
+ // Shared with both exact frontier evaluators: stable ties use stored crossing
+ // order. Self-loops do not cross the cut.
+@@ -47,35 +48,64 @@
+ inline FrontierComplexity frontier_complexity(const std::vector<Crossing>& crossings,bool cyclic)
+ {
+   FrontierComplexity result;
+-  std::vector<int> remaining;
+-  std::set<int> active;
+-  if(!cyclic) { active.insert(-1); active.insert(-2); }
++  // The common active-boundary size does not affect which crossing wins.
++  // Maintain (degree - 2*attached, -attached, original_index) locally instead
++  // of rescanning every remaining crossing at every step. Original-index ties
++  // exactly match frontier_next_crossing and the polynomial engines.
++  int maxarc=-1;
++  for(const Crossing& c:crossings)
++    for(int p=0;p<4;++p) maxarc=std::max(maxarc,c.get_arc(p));
++  std::vector<bool> active(maxarc+1,false),remaining(crossings.size(),false);
++  std::vector<std::vector<int>> incident(maxarc+1);
++  std::vector<int> degree(crossings.size(),0),attached(crossings.size(),0);
++  std::size_t width=cyclic ? 0 : 2;
+   for(std::size_t c=0;c<crossings.size();++c)
+-    if(crossings[c].arc0>=0)
++    if(crossings[c].arc0>=0 && crossings[c].arc1<0 && !active[crossings[c].arc0])
++      { active[crossings[c].arc0]=true; ++width; }
++  using Key=std::tuple<int,int,int>;
++  std::set<Key> order;
++  auto key=[&](int c) { return Key(degree[c]-2*attached[c],-attached[c],c); };
++  for(int c=0;c<static_cast<int>(crossings.size());++c)
++    if(crossings[c].arc1>=0)
+       {
+-        if(crossings[c].arc1<0) active.insert(crossings[c].arc0);
+-        else remaining.push_back(c);
++        remaining[c]=true;
++        for(int p=0;p<4;++p)
++          {
++            const int a=crossings[c].get_arc(p);
++            bool loop=false;
++            for(int q=0;q<4;++q) if(q!=p && crossings[c].get_arc(q)==a) loop=true;
++            if(loop) continue;
++            ++degree[c]; attached[c]+=active[a]; incident[a].push_back(c);
++          }
++        order.insert(key(c));
+       }
+   std::size_t step=0;
+-  while(!remaining.empty())
++  while(!order.empty())
+     {
+-      result.max_boundary=std::max(result.max_boundary,active.size());
+-      const double pairs=active.size()/2;
++      result.max_boundary=std::max(result.max_boundary,width);
++      const double pairs=width/2;
+       const double term=std::log(static_cast<double>(++step))+
+         std::lgamma(2*pairs+1)-std::lgamma(pairs+1)-std::lgamma(pairs+2);
+       const double high=std::max(result.log_work,term),low=std::min(result.log_work,term);
+       result.log_work=high+std::log1p(std::exp(low-high));
+-      const std::size_t chosen=frontier_next_crossing(crossings,remaining,active);
+-      const Crossing& crossing=crossings[remaining[chosen]];
+-      remaining.erase(remaining.begin()+chosen);
++      const int chosen=std::get<2>(*order.begin());
++      order.erase(order.begin()); remaining[chosen]=false;
++      const Crossing& crossing=crossings[chosen];
+       for(int k=0;k<4;++k)
+         {
+           const int arc=crossing.get_arc(k);
+           bool local=false;
+           for(int j=0;j<4;++j) if(j!=k&&crossing.get_arc(j)==arc) local=true;
+-          if(!local) { if(active.count(arc)) active.erase(arc); else active.insert(arc); }
++          if(!local)
++            {
++              const int change=active[arc] ? -1 : 1;
++              active[arc]=!active[arc];
++              if(change>0) ++width; else --width;
++              for(int c:incident[arc]) if(remaining[c])
++                { order.erase(key(c)); attached[c]+=change; order.insert(key(c)); }
++            }
+         }
+-      result.max_boundary=std::max(result.max_boundary,active.size());
++      result.max_boundary=std::max(result.max_boundary,width);
+     }
+   return result;
+ }
+--- a/src/PassMoves.hh
++++ b/src/PassMoves.hh
+@@ -23,6 +23,41 @@
+   }
+ };
+ struct Visit { int crossing, slot; };
++
++// On a connected one-component diagram a regular crossing whose four arcs
++// return to itself is the only remaining crossing. Avoid a full diagram count
++// after every local RI/II deletion merely to handle this exceptional case.
++inline int isolated_crossing(std::vector<Crossing>& cr,std::initializer_list<int> nearby)
++{
++  for(int c:nearby)
++    if(c>=0 && cr[c].arc0>=0 && cr[c].arc1>=0 &&
++       cr[c].connected_crossing0==c && cr[c].connected_crossing1==c &&
++       cr[c].connected_crossing2==c && cr[c].connected_crossing3==c) return c;
++  return -1;
++}
++
++// Rerouting produces dense arc labels. Link their two ends directly, without
++// allocating a tree node and a separate vector for every arc.
++inline void initialize_compact(std::vector<Crossing>& cr)
++{
++  std::vector<Visit> first(2*cr.size()+1,Visit{-1,-1});
++  std::vector<unsigned char> counts(first.size(),0);
++  for(int c=0;c<static_cast<int>(cr.size());++c)
++    for(int p=0;p<(cr[c].arc1<0 ? 1 : 4);++p)
++      {
++        const int a=cr[c].get_arc(p);
++        if(a<0 || a>=static_cast<int>(first.size()) || ++counts[a]>2)
++          throw std::logic_error("Pass moves: invalid arc incidence");
++        if(counts[a]==1) first[a]=Visit{c,p};
++        else
++          {
++            cr[c].set_connected_crossing(p,first[a].crossing);
++            cr[first[a].crossing].set_connected_crossing(first[a].slot,c);
++          }
++      }
++  for(unsigned char count:counts)
++    if(count==1) throw std::logic_error("Pass moves: unpaired arc");
++}
+ 
+ // A union of closed faces is a disk precisely when it is a connected surface
+ // with one boundary component and Euler characteristic one. Reject pinches at
+@@ -73,11 +108,92 @@
+   return true;
+ }
+ 
++// Same disk certificate as above, using reusable direct-index workspaces.
++// Work and resets are proportional to the closed face union, not the diagram.
++// The reference implementation remains available to differential tests.
++class DiskSupport
++{
++  std::vector<int> face_index,vertex_index,edge_seen,edges,vertices,faces;
++  int epoch=0;
++public:
++  DiskSupport(int regions,int arcs,int crossings)
++    :face_index(regions,-1),vertex_index(crossings,-1),edge_seen(arcs,0) {}
++  template<class FaceIncidence>
++  bool check(std::vector<Crossing>& cr,const std::vector<int>& left,
++             const std::vector<int>& right,const std::set<int>& support,bool planar,
++             const FaceIncidence& face_arcs,
++             const std::vector<std::array<int,2>>& ends)
++  {
++    if(support.empty() || (planar && support.count(1))) return false;
++    for(int f:faces) face_index[f]=-1;
++    for(int v:vertices) vertex_index[v]=-1;
++    faces.assign(support.begin(),support.end()); vertices.clear(); edges.clear();
++    ++epoch;
++    for(int i=0;i<static_cast<int>(faces.size());++i) face_index[faces[i]]=i;
++    for(int f:faces)
++      for(int a:face_arcs[f])
++        if(edge_seen[a]!=epoch)
++          {
++            edge_seen[a]=epoch; edges.push_back(a);
++            for(int v:ends[a])
++              if(vertex_index[v]<0)
++                { vertex_index[v]=vertices.size(); vertices.push_back(v); }
++          }
++    if(static_cast<int>(vertices.size())-static_cast<int>(edges.size())+
++       static_cast<int>(faces.size())!=1) return false;
++    UnionFind boundary(vertices.size()),connected(faces.size());
++    std::vector<int> degree(vertices.size(),0);
++    int first_boundary=-1;
++    for(int v:vertices) if(cr[v].arc1<0) return false;
++    for(int a:edges)
++      {
++        const int l=face_index[left[a]],r=face_index[right[a]];
++        if(l>=0 && r>=0) connected.join(l,r);
++        if((l>=0)!=(r>=0))
++          {
++            const int x=vertex_index[ends[a][0]],y=vertex_index[ends[a][1]];
++            ++degree[x]; ++degree[y]; boundary.join(x,y); first_boundary=x;
++          }
++      }
++    if(first_boundary<0) return false;
++    const int boundary_root=boundary.root(first_boundary),face_root=connected.root(0);
++    for(int i=0;i<static_cast<int>(vertices.size());++i)
++      if(degree[i] && (degree[i]!=2 || boundary.root(i)!=boundary_root)) return false;
++    for(int i=0;i<static_cast<int>(faces.size());++i)
++      if(connected.root(i)!=face_root) return false;
++    return true;
++  }
++};
++
++// Compact face incidence avoids one heap allocation per face on every pass.
++struct FaceArcs
++{
++  std::vector<int> offsets,arcs;
++  struct Range
++  {
++    std::vector<int>::const_iterator first,last;
++    std::vector<int>::const_iterator begin() const { return first; }
++    std::vector<int>::const_iterator end() const { return last; }
++  };
++  FaceArcs(const std::vector<int>& left,const std::vector<int>& right,int regions)
++    :offsets(regions+1,0)
++  {
++    for(std::size_t a=0;a<left.size();++a)
++      { ++offsets[left[a]+1]; if(right[a]!=left[a]) ++offsets[right[a]+1]; }
++    for(int f=1;f<=regions;++f) offsets[f]+=offsets[f-1];
++    arcs.resize(offsets.back());
++    auto cursor=offsets;
++    for(int a=0;a<static_cast<int>(left.size());++a)
++      { arcs[cursor[left[a]]++]=a; if(right[a]!=left[a]) arcs[cursor[right[a]]++]=a; }
++  }
++  Range operator[](int f) const { return Range{arcs.begin()+offsets[f],arcs.begin()+offsets[f+1]}; }
++};
++
+ // Input has compact, traversal-ordered arc labels and up-to-date regions.
+ // Output is assembled simultaneously, so smoothing an old crossing cannot
+ // invalidate an arc that a replacement crossing still needs to reference.
+ inline bool shorten(std::vector<Crossing>& cr, bool cyclic, bool planar,
+-                    std::vector<Crossing>& result)
++                    std::vector<Crossing>& result,std::vector<int>* dirty=nullptr)
+ {
+   const int n=static_cast<int>(cr.size())-(cyclic?0:2), visits_count=2*n;
+   if(n<2) return false;
+@@ -124,15 +240,10 @@
+       for(int p=0;p<4;++p)
+         if(protected_faces.count(cr[c].get_region(p,(p+1)%4))) allowed[c]=false;
+ 
+-  std::vector<std::vector<int>> face_arcs(max_region+1);
++  FaceArcs face_arcs(left,right,max_region+1);
+   std::vector<std::array<int,2>> ends(arcs,std::array<int,2>{{-1,-1}});
+   if(!cyclic || planar)
+     {
+-      for(int a=0;a<arcs;++a)
+-        {
+-          face_arcs[left[a]].push_back(a);
+-          if(right[a]!=left[a]) face_arcs[right[a]].push_back(a);
+-        }
+       for(int c=0;c<static_cast<int>(cr.size());++c)
+         for(int p=0;p<(cr[c].arc1<0 ? 1 : 4);++p)
+           {
+@@ -141,6 +252,8 @@
+           }
+     }
+   PassSearch search(left,right,max_region+1,protected_faces,cyclic && !planar);
++  DiskSupport certificate(max_region+1,arcs,cr.size());
++  std::vector<int> removed_epoch(cr.size(),0);
+   for(int start=0;start<visits_count;++start)
+     {
+       const Visit initial=visits[start];
+@@ -150,12 +263,12 @@
+       if((cyclic || start>0) && allowed[visits[previous].crossing] &&
+          visits[previous].slot%2==parity) continue; // maximal run only
+       int length=0;
+-      std::set<int> removed, support;
++      std::set<int> support;
+       while(length<visits_count && (cyclic || start+length<visits_count))
+         {
+           const Visit v=visits[(start+length)%visits_count];
+-          if(v.slot%2!=parity || !allowed[v.crossing] || removed.count(v.crossing)) break;
+-          removed.insert(v.crossing);
++          if(v.slot%2!=parity || !allowed[v.crossing] || removed_epoch[v.crossing]==start+1) break;
++          removed_epoch[v.crossing]=start+1;
+           for(int p=0;p<4;++p) support.insert(cr[v.crossing].get_region(p,(p+1)%4));
+           ++length;
+         }
+@@ -165,11 +278,11 @@
+       std::vector<Step> path;
+       if(!search.shortest(start,length,path)) continue;
+       for(const Step& step:path) { support.insert(step.from); support.insert(step.to); }
+-      if((!cyclic || planar) && !disk_support(cr,left,right,support,planar,face_arcs,ends)) continue;
++      if((!cyclic || planar) && !certificate.check(cr,left,right,support,planar,face_arcs,ends)) continue;
+ 
+       std::vector<Crossing> nodes=cr;
+       std::vector<Visit> moving;
+-      std::map<int,Visit> inserted;
++      std::vector<Visit> inserted(arcs,Visit{-1,-1});
+       for(const Step& step:path)
+         {
+           const int c=static_cast<int>(nodes.size());
+@@ -180,15 +293,15 @@
+           const int moving_slot=parity ? (left_to_right?3:1) : 0;
+           const int stationary_slot=parity ? 0 : (left_to_right?1:3);
+           moving.push_back(Visit{c,moving_slot});
+-          inserted.emplace(step.arc,Visit{c,stationary_slot});
++          inserted[step.arc]=Visit{c,stationary_slot};
+         }
+       std::vector<Visit> events;
++      events.reserve(visits_count);
+       for(int a=0;a<visits_count;++a)
+         {
+           if(a==start) events.insert(events.end(),moving.begin(),moving.end());
+-          const auto it=inserted.find(a);
+-          if(it!=inserted.end()) events.push_back(it->second);
+-          if(!removed.count(visits[a].crossing)) events.push_back(visits[a]);
++          if(inserted[a].crossing>=0) events.push_back(inserted[a]);
++          if(removed_epoch[visits[a].crossing]!=start+1) events.push_back(visits[a]);
+         }
+       // Endpoint arcs are never crossed: their two sides are the same face.
+       // Knoto-ID's one-crossing knot convention requires the under-visit first.
+@@ -202,6 +315,20 @@
+           nodes[v.crossing].set_arc((v.slot+2)%4,(i+1)%new_arcs);
+         }
+       result.clear();
++      // Before this pass the diagram was RI/II-irreducible. Only removed or
++      // newly inserted crossing neighborhoods can enable another reduction.
++      std::vector<bool> affected(nodes.size(),false);
++      for(int c=0;c<static_cast<int>(cr.size());++c)
++        if(removed_epoch[c]==start+1)
++          for(int p=0;p<4;++p) affected[cr[c].get_connected_crossing(p)]=true;
++      for(const Step& step:path)
++        {
++          const int a=step.arc;
++          affected[visits[a].crossing]=true;
++          affected[visits[(a+visits_count-1)%visits_count].crossing]=true;
++        }
++      for(std::size_t c=cr.size();c<nodes.size();++c) affected[c]=true;
++      if(dirty) dirty->clear();
+       // Keep traversal order and put endpoints first/last: both the existing
+       // RII simplifier and exhaustive smoothing depend on that convention.
+       int tail=-1,head=-1;
+@@ -211,13 +338,18 @@
+             if(cr[c].arc0==0) { tail=c; nodes[c].arc0=0; }
+             else { head=c; nodes[c].arc0=new_arcs-1; }
+           }
+-      if(tail>=0) result.push_back(nodes[tail]);
+-      std::set<int> emitted;
++      if(tail>=0) { if(dirty && affected[tail]) dirty->push_back(result.size()); result.push_back(nodes[tail]); }
++      std::vector<bool> emitted(nodes.size(),false);
+       for(const Visit& v:events)
+         {
+-          if(emitted.insert(v.crossing).second) result.push_back(nodes[v.crossing]);
+-        }
+-      if(head>=0) result.push_back(nodes[head]);
++          if(!emitted[v.crossing])
++            {
++              emitted[v.crossing]=true;
++              if(dirty && affected[v.crossing]) dirty->push_back(result.size());
++              result.push_back(nodes[v.crossing]);
++            }
++        }
++      if(head>=0) { if(dirty && affected[head]) dirty->push_back(result.size()); result.push_back(nodes[head]); }
+       return true;
+     }
+   return false;
+--- a/src/PassSearch.hh
++++ b/src/PassSearch.hh
+@@ -17,7 +17,8 @@
+ {
+   const std::vector<int>& left;
+   const std::vector<int>& right;
+-  std::vector<std::vector<Step>> adjacency;
++  std::vector<Step> adjacency;
++  std::vector<int> offsets;
+   std::vector<int> stamp,parent,size,tail,next,hidden;
+   std::array<std::vector<int>,2> seen,distance,previous;
+   std::array<std::vector<Step>,2> via;
+@@ -45,14 +46,22 @@
+ public:
+   PassSearch(const std::vector<int>& l,const std::vector<int>& r,int regions,
+              const std::set<int>& forbidden,bool two_sided=true)
+-    :left(l),right(r),adjacency(regions),stamp(regions,0),parent(regions),
++    :left(l),right(r),offsets(regions+1,0),stamp(regions,0),parent(regions),
+      size(regions),tail(regions),next(regions),hidden(l.size(),0),bidirectional(two_sided)
+   {
+     for(int a=0;a<static_cast<int>(l.size());++a)
+       if(l[a]!=r[a] && !forbidden.count(l[a]) && !forbidden.count(r[a]))
+         {
+-          adjacency[l[a]].push_back(Step{a,l[a],r[a]});
+-          adjacency[r[a]].push_back(Step{a,r[a],l[a]});
++          ++offsets[l[a]+1]; ++offsets[r[a]+1];
++        }
++    for(int f=1;f<=regions;++f) offsets[f]+=offsets[f-1];
++    adjacency.resize(offsets.back());
++    std::vector<int> cursor=offsets;
++    for(int a=0;a<static_cast<int>(l.size());++a)
++      if(l[a]!=r[a] && !forbidden.count(l[a]) && !forbidden.count(r[a]))
++        {
++          adjacency[cursor[l[a]]++]=Step{a,l[a],r[a]};
++          adjacency[cursor[r[a]]++]=Step{a,r[a],l[a]};
+         }
+     for(int side=0;side<2;++side)
+       {
+@@ -89,10 +98,14 @@
+             if(distance[0][f]+1>=length) continue;
+             ordered_edges.clear();
+             for(int member=f;member>=0;member=next[member])
+-              for(const Step& step:adjacency[member])
+-                if(hidden[step.arc]!=epoch && root(step.to)!=f) ordered_edges.push_back(step);
+-            std::sort(ordered_edges.begin(),ordered_edges.end(),
+-                      [](const Step& a,const Step& b){ return a.arc<b.arc; });
++              for(int e=offsets[member];e<offsets[member+1];++e)
++                {
++                  const Step& step=adjacency[e];
++                  if(hidden[step.arc]!=epoch && root(step.to)!=f) ordered_edges.push_back(step);
++                }
++            if(next[f]>=0) // Each uncontracted face is already in arc order.
++              std::sort(ordered_edges.begin(),ordered_edges.end(),
++                        [](const Step& a,const Step& b){ return a.arc<b.arc; });
+             for(const Step& step:ordered_edges)
+               {
+                 const int to=root(step.to);
+@@ -116,8 +129,9 @@
+         next_front.clear();
+         for(int f:front[side])
+           for(int member=f;member>=0;member=next[member])
+-            for(const Step& step:adjacency[member])
++            for(int e=offsets[member];e<offsets[member+1];++e)
+               {
++                const Step& step=adjacency[e];
+                 if(hidden[step.arc]==epoch) continue;
+                 const int to=root(step.to);
+                 if(to==f || seen[side][to]==epoch) continue;
+--- a/src/PlanarDiagram.cpp
++++ b/src/PlanarDiagram.cpp
+@@ -18,6 +18,7 @@
+ 
+ #include "PlanarDiagram.hh"
+ #include "PassMoves.hh"
++#include <queue>
+ #ifdef KNOTOID_WITH_KNOODLE
+ #include "KnoodleBackend.hh"
+ #endif
+@@ -1937,58 +1938,57 @@
+ 
+ //--------------------------------------------------------------------------
+ void PlanarDiagram::simplify()  
++{ simplify_local(nullptr,true); }
++
++void PlanarDiagram::simplify_local(const vector<int>* seeds,bool validate)
+ {
+-  int nbchanges=1;
++  // Stable indices until the final clean(). The lowest dirty index preserves
++  // the original restart-from-zero move order. Revisit changed vertices and
++  // their callers: RII may also remove an RI curl at a neighbor.
++  std::priority_queue<int,vector<int>,std::greater<int>> dirty;
++  vector<bool> queued(crossings.size(),false);
++  int cursor=seeds ? crossings.size() : 0;
++  if(seeds) for(int n:*seeds) if(!queued[n]) { dirty.push(n); queued[n]=true; }
++  vector<int> affected; affected.reserve(85);
+   bool flag_has_changed=false;
+-  while(nbchanges>0)
+-    {
+-      if(crossings.size()==0)
+-	return;
+-      nbchanges=0;
+-      for(int n=0;n<crossings.size();n++)	
+-	{
+-	  //only test connected crossings
+-	  if(reidemeister_move_II(n,crossings[n].connected_crossing0))
+-	    {
+-	      nbchanges++;
+-	      flag_has_changed=true;
+-	      if(flag_debug)
+-		cerr<<" nbcrossings="<<get_nb_crossings()<<endl;
+-	      break;
+-	    }
+-	  if(reidemeister_move_II(n,crossings[n].connected_crossing1))
+-	    {
+-	      nbchanges++;
+-	      flag_has_changed=true;
+-	      if(flag_debug)
+-		cerr<<" nbcrossings="<<get_nb_crossings()<<endl;
+-	      break;
+-	    }
+-	  if(reidemeister_move_II(n,crossings[n].connected_crossing2))
+-	    {
+-	      nbchanges++;
+-	      flag_has_changed=true;
+-	      if(flag_debug)
+-		cerr<<" nbcrossings="<<get_nb_crossings()<<endl;
+-	      break;
+-	    }
+-	  if(reidemeister_move_II(n,crossings[n].connected_crossing3))
+-	    {
+-	      nbchanges++;
+-	      flag_has_changed=true;
+-	      if(flag_debug)
+-		cerr<<" nbcrossings="<<get_nb_crossings()<<endl;
+-	      break;
+-	    }
+-	  if(reidemeister_move_I(n))//only usefull when we have a unique non-endpoint crossing
+-	    {
+-	      nbchanges++;
+-	      flag_has_changed=true;
+-	      if(flag_debug)
+-		cerr<<" nbcrossings="<<get_nb_crossings()<<endl;
+-	      break;
+-	    }
+-	}
++  while(cursor<static_cast<int>(crossings.size()) || !dirty.empty())
++    {
++      int n;
++      if(!dirty.empty() && dirty.top()<cursor)
++        { n=dirty.top(); dirty.pop(); queued[n]=false; }
++      else n=cursor++;
++      if(crossings[n].arc0<0) continue;
++      affected.clear(); affected.push_back(n);
++      for(int p=0;p<4;++p)
++        {
++          const int m=crossings[n].get_connected_crossing(p);
++          if(m>=0) affected.push_back(m);
++        }
++      bool changed=false;
++      for(int p=0;p<4 && !changed;++p)
++        changed=reidemeister_move_II(n,crossings[n].get_connected_crossing(p));
++      if(!changed) changed=reidemeister_move_I(n);
++      if(!changed) continue;
++      flag_has_changed=true;
++      const int first_ring=affected.size();
++      for(int i=0;i<first_ring;++i)
++        for(int p=0;p<4;++p)
++          {
++            const int m=crossings[affected[i]].get_connected_crossing(p);
++            if(m>=0) affected.push_back(m);
++          }
++      const int changed_neighborhood=affected.size();
++      for(int i=0;i<changed_neighborhood;++i)
++        for(int p=0;p<4;++p)
++          {
++            const int m=crossings[affected[i]].get_connected_crossing(p);
++            if(m>=0) affected.push_back(m);
++          }
++      // Planar region propagation can only add exterior markings, hence cannot
++      // enable a previously rejected move outside this neighborhood.
++      for(int m:affected)
++        if(m<cursor && !queued[m] && crossings[m].arc0>=0)
++          { dirty.push(m); queued[m]=true; }
+     }
+   /////////renumber arcs and remove empty crossings (all arcs=-1)///////////
+   if(flag_has_changed)
+@@ -1998,7 +1998,7 @@
+       clean();
+     }
+ 
+-  if(!check())
++  if((validate || flag_debug) && !check())
+     {
+       cerr<<"*********************************************************"<<endl;
+       cerr<<"ERROR knot(oid) diagram not valid!"<<endl;
+@@ -2050,26 +2050,32 @@
+ int PlanarDiagram::simplify_with_pass_moves()
+ {
+   clean();
+-  simplify();
++  simplify_local(nullptr,false);
+   int moves=0;
+   while(get_nb_crossings(true)>1)
+     {
+       create_regions();
+       vector<Crossing> replacement;
+-      if(!pass_moves_detail::shorten(crossings,is_cyclic(),flag_planar,replacement)) break;
++      vector<int> dirty;
++      if(!pass_moves_detail::shorten(crossings,is_cyclic(),flag_planar,replacement,&dirty)) break;
+       PlanarDiagram candidate(flag_planar,flag_debug);
+       candidate.crossings.swap(replacement);
+-      candidate.initialize();
++      pass_moves_detail::initialize_compact(candidate.crossings);
++      const int dirty_count=dirty.size();
++      for(int i=0;i<dirty_count;++i)
++        for(int p=0;p<(candidate.crossings[dirty[i]].arc1<0 ? 1 : 4);++p)
++          dirty.push_back(candidate.crossings[dirty[i]].get_connected_crossing(p));
+       candidate.create_regions();
+-      if(!candidate.check() || candidate.get_nb_crossings(true)>=get_nb_crossings(true))
++      if((flag_debug && !candidate.check()) || candidate.crossings.size()>=crossings.size())
+         {
+           if(flag_debug) { save_to_file_list(cerr); candidate.save_to_file_list(cerr); }
+           throw logic_error("Pass moves: invalid rerouting");
+         }
+       crossings.swap(candidate.crossings);
+       ++moves;
+-      simplify();
+-    }
++      simplify_local(&dirty,false);
++    }
++  if(!check()) throw logic_error("Pass moves: invalid final diagram");
+   return moves;
+ }
+ 
+@@ -2272,25 +2278,15 @@
+       //renumber arcs & connected_crossing
+       if(flag_debug)
+ 	cerr<<" renumbering arcs"<<endl;
+-      set<int> arcindexes;
+-      for(int n=0;n<crossings.size();n++)
+-	{
+-	  arcindexes.insert(crossings[n].arc0);
+-	  arcindexes.insert(crossings[n].arc1);
+-	  arcindexes.insert(crossings[n].arc2);
+-	  arcindexes.insert(crossings[n].arc3);
+-	}
++      int maxarc=-1;
++      for(const Crossing& c:crossings)
++        for(int p=0;p<4;++p) maxarc=std::max(maxarc,c.get_arc(p));
++      vector<int> newarcindexes(maxarc+1,-1);
++      for(const Crossing& c:crossings)
++        for(int p=0;p<4;++p)
++          if(c.get_arc(p)>=0) newarcindexes[c.get_arc(p)]=0;
+       int count=0;
+-      // An empty diagram has no maximum arc; dereferencing end() here is UB.
+-      vector<int> newarcindexes(arcindexes.empty() ? 0 : *arcindexes.rbegin()+1,-1);
+-      for(set<int>::iterator it=arcindexes.begin();it!=arcindexes.end();it++)
+-	{
+-	  if(*it>=0)
+-	    {
+-	      newarcindexes[*it]=count;
+-	      count++;
+-	    }
+-	}
++      for(int& a:newarcindexes) if(a==0) a=count++;
+       for(int n=0;n<crossings.size();n++)
+ 	{
+ 	  if(crossings[n].arc0>=0)
+@@ -2449,7 +2445,7 @@
+       if(crossings[connected_crossing2].arc2==arc_to_merge2)crossings[connected_crossing2].connected_crossing2=connected_crossing1;
+       if(crossings[connected_crossing2].arc3==arc_to_merge2)crossings[connected_crossing2].connected_crossing3=connected_crossing1;
+       //renumber arcs
+-      for(int i=0;i<crossings.size();i++)
++      for(int i:std::set<int>{n,connected_crossing1,connected_crossing2})
+ 	{
+ 	  //replace arc_to_merge2 by arc_to_merge1
+ 	  if(crossings[i].arc0==arc_to_merge2)
+@@ -2471,11 +2467,12 @@
+       crossings[n].arc3=-1;
+       
+       //for the very special case: cyclic with one crossing, to avoid X[1,0,0,1] (cyclic)
+-      if(get_nb_crossings()==1)
++      const int remaining=pass_moves_detail::isolated_crossing(crossings,{n,connected_crossing1,connected_crossing2});
++      if(remaining>=0)
+ 	{
+ 	  if(flag_debug)cerr<<" checking for reordering arcs in crossing arc0="<<crossings[0].arc0<<" arc1="<<crossings[0].arc0<<endl;
+ 	  //////reorder arcs to satisfy arc0 < arc2 (BUT not arc0=maxindex=1 and arc2=0); 
+-	  for(int n=0;n<crossings.size();n++)
++	  for(int n=remaining;n==remaining;++n)
+ 	    {
+ 	      if(crossings[n].arc0<0&&crossings[n].arc1<0&&crossings[n].arc2<0&&crossings[n].arc3<0)//ignore empty crossing
+ 		continue;
+@@ -2967,7 +2964,7 @@
+ 
+       
+       //renumber arcs
+-      for(int i=0;i<crossings.size();i++)
++      for(int i:std::set<int>{n,m,connected_crossing_a1,connected_crossing_a2,connected_crossing_b1,connected_crossing_b2})
+ 	{
+ 	  //replace arc_to_merge_a2 by arc_to_merge_a1
+ 	  if(crossings[i].arc0==arc_to_merge_a2)
+@@ -3005,11 +3002,12 @@
+       crossings[m].arc3=-1;
+ 
+       //for the very special case: cyclic with one crossing, to avoid X[1,0,0,1] (cyclic)
+-      if(get_nb_crossings()==1)
++      const int remaining=pass_moves_detail::isolated_crossing(crossings,{n,m,connected_crossing_a1,connected_crossing_a2,connected_crossing_b1,connected_crossing_b2});
++      if(remaining>=0)
+ 	{
+ 	  if(flag_debug)cerr<<" checking for reordering arcs in crossing arc0="<<crossings[0].arc0<<" arc1="<<crossings[0].arc1<<endl;
+ 	  //////reorder arcs to satisfy arc0 < arc2 (BUT not arc0=maxindex=1 and arc2=0);
+-	  for(int n=0;n<crossings.size();n++)
++	  for(int n=remaining;n==remaining;++n)
+ 	    {
+ 	      if(crossings[n].arc0<0&&crossings[n].arc1<0&&crossings[n].arc2<0&&crossings[n].arc3<0)//ignore empty crossing
+ 		continue;
+--- a/src/PlanarDiagram.hh
++++ b/src/PlanarDiagram.hh
+@@ -291,6 +291,7 @@
+ 
+ 
+ private:
++  void simplify_local(const std::vector<int>* seeds,bool validate);
+ 
+   void initialize();//Evaluate connected_crossing0,1,2,3
+   void clean();//remove empty crossings and renumber arcs and renumber regions

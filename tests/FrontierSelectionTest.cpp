@@ -8,10 +8,11 @@ void require(bool ok,const std::string& message)
 { if(!ok) throw std::runtime_error(message); }
 std::string code(PlanarDiagram& diagram)
 { std::ostringstream out; diagram.save_to_file_extended_gauss_code(out,true); return out.str(); }
-void check(const std::string& path,bool planar,bool dbc,bool normal,bool expect_candidate)
+void check(const std::string& path,bool planar,bool dbc,bool normal,bool expect_candidate,
+           bool cyclic=false,std::size_t max_selected_width=0)
 {
   random_generator.seed(1);
-  Polygon polygon(path,false,false);
+  Polygon polygon(path,cyclic,false);
   if(normal) polygon.simplify_polygon(.23,.47,1);
   PlanarDiagram original=polygon.get_planar_diagram(.23,.47,1,planar);
   const auto initial_rng=random_generator;
@@ -27,6 +28,9 @@ void check(const std::string& path,bool planar,bool dbc,bool normal,bool expect_
   require(selected.check(),"invalid selected diagram");
   if(!choice.kept_candidate) require(code(selected)==code(baseline),"did not retain exact baseline");
   else require(choice.candidate.improves_on(choice.baseline),"accepted worse cost");
+  if(max_selected_width)
+    require(choice.kept_candidate && choice.candidate.max_boundary<=max_selected_width,
+            path+": polynomial frontier regression");
   // Both selected and baseline invariants must match, including the annular variable.
   if(dbc)
     require(double_branched_cover_polynomial(baseline,20,"frontier")==
@@ -40,6 +44,43 @@ void check(const std::string& path,bool planar,bool dbc,bool normal,bool expect_
       require(second.get_frontier_statistics().max_boundary==cost(selected).max_boundary,"selected frontier order drift");
     }
 }
+int cost_calls=0,throw_on_call=0;
+FrontierComplexity counted_cost(PlanarDiagram& diagram)
+{
+  if(++cost_calls==throw_on_call) throw std::runtime_error("test cost failure");
+  return diagram_frontier_complexity(diagram);
+}
+void check_refinement_budget(const std::string& root)
+{
+  Polygon polygon(root+"/knoodle_runtime_inputs/monotone-128.xyz",false,false);
+  auto original=polygon.get_planar_diagram(.23,.47,1,false);
+  auto baseline=original;
+  simplify_diagram_pipeline(baseline,false,1,1);
+  require(baseline.get_nb_crossings(true)>pass_selection_detail::late_pass_crossing_limit,
+          "large refinement-budget fixture became small");
+  cost_calls=0;
+  simplify_with_frontier_selection(original,1,1,counted_cost);
+  require(cost_calls==2,"large baseline incurred extra refinement");
+
+  Polygon small(root+"/pass_runtime_inputs/curve-60-0.xyz",true,false);
+  small.simplify_polygon(.23,.47,1);
+  original=small.get_planar_diagram(.23,.47,1,false);
+  auto no_rIII=original; cost_calls=0;
+  simplify_with_frontier_selection(no_rIII,0,0,counted_cost);
+  require(cost_calls==2,"no-RIII pipeline duplicated its pass candidate");
+
+  random_generator.seed(1); baseline=original;
+  simplify_diagram_pipeline(baseline,false,100000,2000);
+  const auto baseline_rng=random_generator;
+  random_generator.seed(1); cost_calls=0; throw_on_call=3;
+  bool caught=false;
+  try { simplify_with_frontier_selection(original,100000,2000,counted_cost); }
+  catch(const std::runtime_error& e) { caught=std::string(e.what())=="test cost failure"; }
+  throw_on_call=0;
+  require(caught && cost_calls==3,"late refinement was not exercised");
+  require(random_generator==baseline_rng,"late refinement exception changed RNG state");
+  require(code(original)==code(baseline),"late refinement exception changed baseline");
+}
 }
 int main(int argc,char** argv)
 {
@@ -49,11 +90,14 @@ int main(int argc,char** argv)
       const std::string inputs=std::string(argv[1])+"/pass_runtime_inputs/";
       for(bool planar:{false,true})
         {
-          check(inputs+"curve-60-0.xyz",planar,false,true,false);
+          check(inputs+"curve-32-2.xyz",planar,false,true,false);
+          check(inputs+"curve-60-0.xyz",planar,false,true,true);
           check(inputs+"curve-32-1.xyz",planar,false,true,true);
         }
-      check(inputs+"curve-32-1.xyz",true,true,false,false);
-      check(inputs+"curve-32-2.xyz",true,true,true,true);
+      check(inputs+"curve-32-1.xyz",true,true,false,true);
+      check(inputs+"curve-32-2.xyz",true,true,true,true,false,16);
+      check(inputs+"curve-60-0.xyz",false,false,true,true,true,16);
+      check_refinement_budget(argv[1]);
       // A crossing-free lift is the essential annular core; cost is zero.
       PlanarDiagram trivial(true);
       trivial.load_from_string_extended_gauss_code(

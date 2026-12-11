@@ -18,6 +18,8 @@
 
 #include "PlanarDiagram.hh"
 #include "PassMoves.hh"
+#include "InPlacePassMoves.hh"
+#include <queue>
 #ifdef KNOTOID_WITH_KNOODLE
 #include "KnoodleBackend.hh"
 #endif
@@ -1937,58 +1939,57 @@ void PlanarDiagram::close(bool flag_overpass)
 
 //--------------------------------------------------------------------------
 void PlanarDiagram::simplify()  
+{ simplify_local(nullptr,true); }
+
+void PlanarDiagram::simplify_local(const vector<int>* seeds,bool validate)
 {
-  int nbchanges=1;
+  // Stable indices until the final clean(). The lowest dirty index preserves
+  // the original restart-from-zero move order. Revisit changed vertices and
+  // their callers: RII may also remove an RI curl at a neighbor.
+  std::priority_queue<int,vector<int>,std::greater<int>> dirty;
+  vector<bool> queued(crossings.size(),false);
+  int cursor=seeds ? crossings.size() : 0;
+  if(seeds) for(int n:*seeds) if(!queued[n]) { dirty.push(n); queued[n]=true; }
+  vector<int> affected; affected.reserve(85);
   bool flag_has_changed=false;
-  while(nbchanges>0)
+  while(cursor<static_cast<int>(crossings.size()) || !dirty.empty())
     {
-      if(crossings.size()==0)
-	return;
-      nbchanges=0;
-      for(int n=0;n<crossings.size();n++)	
-	{
-	  //only test connected crossings
-	  if(reidemeister_move_II(n,crossings[n].connected_crossing0))
-	    {
-	      nbchanges++;
-	      flag_has_changed=true;
-	      if(flag_debug)
-		cerr<<" nbcrossings="<<get_nb_crossings()<<endl;
-	      break;
-	    }
-	  if(reidemeister_move_II(n,crossings[n].connected_crossing1))
-	    {
-	      nbchanges++;
-	      flag_has_changed=true;
-	      if(flag_debug)
-		cerr<<" nbcrossings="<<get_nb_crossings()<<endl;
-	      break;
-	    }
-	  if(reidemeister_move_II(n,crossings[n].connected_crossing2))
-	    {
-	      nbchanges++;
-	      flag_has_changed=true;
-	      if(flag_debug)
-		cerr<<" nbcrossings="<<get_nb_crossings()<<endl;
-	      break;
-	    }
-	  if(reidemeister_move_II(n,crossings[n].connected_crossing3))
-	    {
-	      nbchanges++;
-	      flag_has_changed=true;
-	      if(flag_debug)
-		cerr<<" nbcrossings="<<get_nb_crossings()<<endl;
-	      break;
-	    }
-	  if(reidemeister_move_I(n))//only usefull when we have a unique non-endpoint crossing
-	    {
-	      nbchanges++;
-	      flag_has_changed=true;
-	      if(flag_debug)
-		cerr<<" nbcrossings="<<get_nb_crossings()<<endl;
-	      break;
-	    }
-	}
+      int n;
+      if(!dirty.empty() && dirty.top()<cursor)
+        { n=dirty.top(); dirty.pop(); queued[n]=false; }
+      else n=cursor++;
+      if(crossings[n].arc0<0) continue;
+      affected.clear(); affected.push_back(n);
+      for(int p=0;p<4;++p)
+        {
+          const int m=crossings[n].get_connected_crossing(p);
+          if(m>=0) affected.push_back(m);
+        }
+      bool changed=false;
+      for(int p=0;p<4 && !changed;++p)
+        changed=reidemeister_move_II(n,crossings[n].get_connected_crossing(p));
+      if(!changed) changed=reidemeister_move_I(n);
+      if(!changed) continue;
+      flag_has_changed=true;
+      const int first_ring=affected.size();
+      for(int i=0;i<first_ring;++i)
+        for(int p=0;p<4;++p)
+          {
+            const int m=crossings[affected[i]].get_connected_crossing(p);
+            if(m>=0) affected.push_back(m);
+          }
+      const int changed_neighborhood=affected.size();
+      for(int i=0;i<changed_neighborhood;++i)
+        for(int p=0;p<4;++p)
+          {
+            const int m=crossings[affected[i]].get_connected_crossing(p);
+            if(m>=0) affected.push_back(m);
+          }
+      // Planar region propagation can only add exterior markings, hence cannot
+      // enable a previously rejected move outside this neighborhood.
+      for(int m:affected)
+        if(m<cursor && !queued[m] && crossings[m].arc0>=0)
+          { dirty.push(m); queued[m]=true; }
     }
   /////////renumber arcs and remove empty crossings (all arcs=-1)///////////
   if(flag_has_changed)
@@ -1998,7 +1999,7 @@ void PlanarDiagram::simplify()
       clean();
     }
 
-  if(!check())
+  if((validate || flag_debug) && !check())
     {
       cerr<<"*********************************************************"<<endl;
       cerr<<"ERROR knot(oid) diagram not valid!"<<endl;
@@ -2050,26 +2051,20 @@ void PlanarDiagram::simplify_with_pass_moves_fast()
 int PlanarDiagram::simplify_with_pass_moves()
 {
   clean();
-  simplify();
+  simplify_local(nullptr,false);
   int moves=0;
-  while(get_nb_crossings(true)>1)
+  if(get_nb_crossings(true)>1)
     {
       create_regions();
-      vector<Crossing> replacement;
-      if(!pass_moves_detail::shorten(crossings,is_cyclic(),flag_planar,replacement)) break;
-      PlanarDiagram candidate(flag_planar,flag_debug);
-      candidate.crossings.swap(replacement);
-      candidate.initialize();
-      candidate.create_regions();
-      if(!candidate.check() || candidate.get_nb_crossings(true)>=get_nb_crossings(true))
-        {
-          if(flag_debug) { save_to_file_list(cerr); candidate.save_to_file_list(cerr); }
-          throw logic_error("Pass moves: invalid rerouting");
-        }
-      crossings.swap(candidate.crossings);
-      ++moves;
-      simplify();
+      pass_moves_detail::InPlacePassEngine engine(crossings,is_cyclic(),flag_planar,flag_debug);
+      moves=engine.simplify();
+      if(moves) {
+        crossings=engine.export_diagram();
+        pass_moves_detail::initialize_compact(crossings);
+        create_regions();
+      }
     }
+  if(!check()) throw logic_error("Pass moves: invalid final diagram");
   return moves;
 }
 
@@ -2272,25 +2267,15 @@ void PlanarDiagram::clean()
       //renumber arcs & connected_crossing
       if(flag_debug)
 	cerr<<" renumbering arcs"<<endl;
-      set<int> arcindexes;
-      for(int n=0;n<crossings.size();n++)
-	{
-	  arcindexes.insert(crossings[n].arc0);
-	  arcindexes.insert(crossings[n].arc1);
-	  arcindexes.insert(crossings[n].arc2);
-	  arcindexes.insert(crossings[n].arc3);
-	}
+      int maxarc=-1;
+      for(const Crossing& c:crossings)
+        for(int p=0;p<4;++p) maxarc=std::max(maxarc,c.get_arc(p));
+      vector<int> newarcindexes(maxarc+1,-1);
+      for(const Crossing& c:crossings)
+        for(int p=0;p<4;++p)
+          if(c.get_arc(p)>=0) newarcindexes[c.get_arc(p)]=0;
       int count=0;
-      // An empty diagram has no maximum arc; dereferencing end() here is UB.
-      vector<int> newarcindexes(arcindexes.empty() ? 0 : *arcindexes.rbegin()+1,-1);
-      for(set<int>::iterator it=arcindexes.begin();it!=arcindexes.end();it++)
-	{
-	  if(*it>=0)
-	    {
-	      newarcindexes[*it]=count;
-	      count++;
-	    }
-	}
+      for(int& a:newarcindexes) if(a==0) a=count++;
       for(int n=0;n<crossings.size();n++)
 	{
 	  if(crossings[n].arc0>=0)
@@ -2449,7 +2434,7 @@ bool PlanarDiagram::reidemeister_move_I(int n)
       if(crossings[connected_crossing2].arc2==arc_to_merge2)crossings[connected_crossing2].connected_crossing2=connected_crossing1;
       if(crossings[connected_crossing2].arc3==arc_to_merge2)crossings[connected_crossing2].connected_crossing3=connected_crossing1;
       //renumber arcs
-      for(int i=0;i<crossings.size();i++)
+      for(int i:std::set<int>{n,connected_crossing1,connected_crossing2})
 	{
 	  //replace arc_to_merge2 by arc_to_merge1
 	  if(crossings[i].arc0==arc_to_merge2)
@@ -2471,11 +2456,12 @@ bool PlanarDiagram::reidemeister_move_I(int n)
       crossings[n].arc3=-1;
       
       //for the very special case: cyclic with one crossing, to avoid X[1,0,0,1] (cyclic)
-      if(get_nb_crossings()==1)
+      const int remaining=pass_moves_detail::isolated_crossing(crossings,{n,connected_crossing1,connected_crossing2});
+      if(remaining>=0)
 	{
 	  if(flag_debug)cerr<<" checking for reordering arcs in crossing arc0="<<crossings[0].arc0<<" arc1="<<crossings[0].arc0<<endl;
 	  //////reorder arcs to satisfy arc0 < arc2 (BUT not arc0=maxindex=1 and arc2=0); 
-	  for(int n=0;n<crossings.size();n++)
+	  for(int n=remaining;n==remaining;++n)
 	    {
 	      if(crossings[n].arc0<0&&crossings[n].arc1<0&&crossings[n].arc2<0&&crossings[n].arc3<0)//ignore empty crossing
 		continue;
@@ -2967,7 +2953,7 @@ bool PlanarDiagram::reidemeister_move_II(int n,int m)
 
       
       //renumber arcs
-      for(int i=0;i<crossings.size();i++)
+      for(int i:std::set<int>{n,m,connected_crossing_a1,connected_crossing_a2,connected_crossing_b1,connected_crossing_b2})
 	{
 	  //replace arc_to_merge_a2 by arc_to_merge_a1
 	  if(crossings[i].arc0==arc_to_merge_a2)
@@ -3005,11 +2991,12 @@ bool PlanarDiagram::reidemeister_move_II(int n,int m)
       crossings[m].arc3=-1;
 
       //for the very special case: cyclic with one crossing, to avoid X[1,0,0,1] (cyclic)
-      if(get_nb_crossings()==1)
+      const int remaining=pass_moves_detail::isolated_crossing(crossings,{n,m,connected_crossing_a1,connected_crossing_a2,connected_crossing_b1,connected_crossing_b2});
+      if(remaining>=0)
 	{
 	  if(flag_debug)cerr<<" checking for reordering arcs in crossing arc0="<<crossings[0].arc0<<" arc1="<<crossings[0].arc1<<endl;
 	  //////reorder arcs to satisfy arc0 < arc2 (BUT not arc0=maxindex=1 and arc2=0);
-	  for(int n=0;n<crossings.size();n++)
+	  for(int n=remaining;n==remaining;++n)
 	    {
 	      if(crossings[n].arc0<0&&crossings[n].arc1<0&&crossings[n].arc2<0&&crossings[n].arc3<0)//ignore empty crossing
 		continue;

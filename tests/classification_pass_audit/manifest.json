@@ -1,0 +1,143 @@
+{
+  "reference": "Stored catalogue polynomials; non-pass polynomials are not recomputed.",
+  "seed": 1,
+  "random_RIII": 100000,
+  "unsuccessful_RIII": 2000,
+  "polynomial_method": "frontier",
+  "polynomial_timeout_seconds": 10,
+  "sources": [
+    {
+      "path": "/Users/dimos/Documents/GitHub/knotoid_tabulation/site/data/planar-through-5.json",
+      "sha256": "2ad0ee553caae73cb9993c040255c542f2d3f328c5b2579f0a112c0c73cbed7e",
+      "records": 1137,
+      "unchanged": true
+    },
+    {
+      "path": "/Users/dimos/Documents/GitHub/knotoid_tabulation/site/data/spherical-through-6.json",
+      "sha256": "bf78b445292e3c8f517327cab6bf29a1a1724893abd7ef4a217a29553ad6020d",
+      "records": 156,
+      "unchanged": true
+    }
+  ],
+  "binary": "/Users/dimos/Documents/GitHub/Knoto-ID/build-speed-knoodle/tests/classification_pass_audit",
+  "binary_sha256": "190d7b163c7f7a7be88f582a1dff0b5592f41587ae99516ff4e16ef32322a850",
+  "reference_conventions": {
+    "primary": "identity",
+    "supplemental_closures": "A -> A^(-1)",
+    "diagnostic": "Stored spherical 3_1 arrow is A^4+A^12-A^16; stored closures use its A-inverse. A one-off no-pass closed 3_1 evaluation confirmed Knoto-ID agrees with the arrow convention. Stored closure source: knotoid_classification_code/tools/unresolved_obstructions/signed_height.py, normalized_bracket."
+  },
+  "invariant_rows": 5016,
+  "input_sha256": "bf8feeb4c69811261c5cac0b01765d74919f2f54df9465f4e51aefb0853d12b0",
+  "elapsed_seconds": 4.178356042131782,
+  "returncode": 0,
+  "completed_rows": 5016,
+  "summary": [
+    {
+      "space": "planar",
+      "invariant": "loop_arrow",
+      "rows": 1137,
+      "selected_match": 1137,
+      "selected_diagram_changed": 35,
+      "selected_crossings_reduced": 0,
+      "selected_literal_match": 1137,
+      "raw_match": 1137,
+      "raw_diagram_changed": 35,
+      "raw_crossings_reduced": 0,
+      "raw_literal_match": 1137,
+      "kept_candidate": 0
+    },
+    {
+      "space": "planar",
+      "invariant": "dbc",
+      "rows": 1137,
+      "selected_match": 1137,
+      "selected_diagram_changed": 35,
+      "selected_crossings_reduced": 0,
+      "selected_literal_match": 1137,
+      "raw_match": 1137,
+      "raw_diagram_changed": 35,
+      "raw_crossings_reduced": 0,
+      "raw_literal_match": 1137,
+      "kept_candidate": 0
+    },
+    {
+      "space": "planar",
+      "invariant": "over_closure",
+      "rows": 1137,
+      "selected_match": 1137,
+      "selected_diagram_changed": 1015,
+      "selected_crossings_reduced": 972,
+      "selected_literal_match": 572,
+      "raw_match": 1137,
+      "raw_diagram_changed": 1034,
+      "raw_crossings_reduced": 1034,
+      "raw_literal_match": 572,
+      "kept_candidate": 447,
+      "selected_literal_mismatch": 565,
+      "raw_literal_mismatch": 565
+    },
+    {
+      "space": "planar",
+      "invariant": "under_closure",
+      "rows": 1137,
+      "selected_match": 1137,
+      "selected_diagram_changed": 1115,
+      "selected_crossings_reduced": 1107,
+      "selected_literal_match": 795,
+      "raw_match": 1137,
+      "raw_diagram_changed": 1117,
+      "raw_crossings_reduced": 1117,
+      "raw_literal_match": 795,
+      "kept_candidate": 713,
+      "selected_literal_mismatch": 342,
+      "raw_literal_mismatch": 342
+    },
+    {
+      "space": "spherical",
+      "invariant": "arrow",
+      "rows": 156,
+      "selected_match": 156,
+      "selected_diagram_changed": 13,
+      "selected_crossings_reduced": 0,
+      "selected_literal_match": 156,
+      "raw_match": 156,
+      "raw_diagram_changed": 13,
+      "raw_crossings_reduced": 0,
+      "raw_literal_match": 156,
+      "kept_candidate": 0
+    },
+    {
+      "space": "spherical",
+      "invariant": "over_closure",
+      "rows": 156,
+      "selected_match": 156,
+      "selected_diagram_changed": 99,
+      "selected_crossings_reduced": 73,
+      "selected_literal_mismatch": 129,
+      "raw_match": 156,
+      "raw_diagram_changed": 116,
+      "raw_crossings_reduced": 111,
+      "raw_literal_mismatch": 129,
+      "kept_candidate": 26,
+      "selected_literal_match": 27,
+      "raw_literal_match": 27
+    },
+    {
+      "space": "spherical",
+      "invariant": "under_closure",
+      "rows": 156,
+      "selected_match": 156,
+      "selected_diagram_changed": 148,
+      "selected_crossings_reduced": 147,
+      "selected_literal_match": 73,
+      "raw_match": 156,
+      "raw_diagram_changed": 149,
+      "raw_crossings_reduced": 149,
+      "raw_literal_match": 73,
+      "kept_candidate": 51,
+      "selected_literal_mismatch": 83,
+      "raw_literal_mismatch": 83
+    }
+  ],
+  "failures": []
+}

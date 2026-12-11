@@ -1,0 +1,16 @@
+{
+  "reference": "Previously prepared stored catalogue invariants; closure rows explicitly use the existing A -> A^-1 convention adjustment.",
+  "input_sha256": "bf8feeb4c69811261c5cac0b01765d74919f2f54df9465f4e51aefb0853d12b0",
+  "binary_sha256": "625e9bbb6c91dfff58f3b960c7d644c91fe893326b25ebadee299ad2725f3daa",
+  "rows": 5016,
+  "failures": 0,
+  "groups": {
+    "planar/loop_arrow": 1137,
+    "planar/dbc": 1137,
+    "planar/over_closure": 1137,
+    "planar/under_closure": 1137,
+    "spherical/arrow": 156,
+    "spherical/over_closure": 156,
+    "spherical/under_closure": 156
+  }
+}

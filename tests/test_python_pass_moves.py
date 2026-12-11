@@ -39,7 +39,7 @@ class PassMovesTests(unittest.TestCase):
             self.diagram().simplify_with_frontier_selection(-1)
 
     def test_selection_and_rng_match_baseline_when_candidate_rejected(self):
-        points = np.loadtxt(Path(__file__).parent / 'pass_runtime_inputs/curve-60-0.xyz')
+        points = np.loadtxt(Path(__file__).parent / 'pass_runtime_inputs/curve-32-2.xyz')
         for planar in (False, True):
             polygon = kn.Polygon(points, False)
             polygon.simplify_polygon(.23, .47, 1.)
@@ -75,6 +75,29 @@ class PassMovesTests(unittest.TestCase):
                               side_effect=AssertionError('simplification must be disabled')):
                 analyzer.analyze_curve(points, pass_moves=True, simplify_diagram=False,
                                        jones_method='frontier', timeout=20)
+
+    def test_late_pass_frontier_regressions(self):
+        for name, dbc in [('32-2', True), ('60-0', False)]:
+            kn.set_seed(1)
+            points = np.loadtxt(Path(__file__).parent / f'pass_runtime_inputs/curve-{name}.xyz')
+            polygon = kn.Polygon(points, not dbc)
+            polygon.simplify_polygon(.23, .47, 1.)
+            baseline = polygon.get_planar_diagram(.23, .47, 1., dbc)
+            selected = polygon.get_planar_diagram(.23, .47, 1., dbc)
+            kn.set_seed(1)
+            baseline.simplify()
+            baseline.simplify_with_random_reidemeister_moves_III(100000, 2000)
+            baseline.simplify()
+            kn.set_seed(1)
+            choice = selected.simplify_with_frontier_selection(double_branched_cover=dbc)
+            self.assertTrue(choice.kept_candidate)
+            self.assertLessEqual(choice.candidate.max_boundary, 16)
+            self.assertLess(choice.candidate.log_work, choice.baseline.log_work)
+            def polynomial(diagram):
+                if dbc:
+                    return kn.double_branched_cover_polynomial(diagram, method='frontier')
+                return kn.PolynomialInvariant(diagram, False).get_polynomial_recursive('frontier')
+            self.assertEqual(str(polynomial(selected)), str(polynomial(baseline)))
 
     def test_knotted_core_options(self):
         points = np.loadtxt(Path(__file__).parent / 'pass_runtime_inputs/curve-24-0.xyz')

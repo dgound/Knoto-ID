@@ -43,6 +43,16 @@ if(NOT "${CMAKE_VERSION}" VERSION_LESS "2.8.8")
   add_executable(frontier_selection_test FrontierSelectionTest.cpp ${dbc_test_objects} $<TARGET_OBJECTS:polygon_objects>)
   target_link_libraries(frontier_selection_test ${Boost_LIBRARIES})
   add_test(NAME pass_moves_frontier_selection COMMAND frontier_selection_test ${CMAKE_CURRENT_SOURCE_DIR})
+  add_executable(native_pass_optimization_test NativePassOptimizationTest.cpp
+    ${dbc_test_objects} $<TARGET_OBJECTS:polygon_objects>)
+  set_property(TARGET native_pass_optimization_test PROPERTY COMPILE_DEFINITIONS NATIVE_OPTIMIZATION_CHECKS)
+  target_link_libraries(native_pass_optimization_test ${Boost_LIBRARIES})
+  add_test(NAME native_pass_optimization_certificates COMMAND native_pass_optimization_test
+    ${CMAKE_CURRENT_BINARY_DIR}/native_pass_diagrams.txt)
+  add_executable(in_place_pass_moves_test InPlacePassMovesTest.cpp
+    ${dbc_test_objects} $<TARGET_OBJECTS:polygon_objects>)
+  target_link_libraries(in_place_pass_moves_test ${Boost_LIBRARIES})
+  add_test(NAME in_place_pass_moves_topology COMMAND in_place_pass_moves_test ${CMAKE_CURRENT_SOURCE_DIR})
   add_executable(recursive_annular_test RecursiveAnnularTest.cpp ${invariant_test_objects} $<TARGET_OBJECTS:polygon_objects>)
   target_link_libraries(recursive_annular_test ${Boost_LIBRARIES})
   add_test(NAME recursive_annular_simplification COMMAND recursive_annular_test)
@@ -64,6 +74,12 @@ if(NOT "${CMAKE_VERSION}" VERSION_LESS "2.8.8")
     add_executable(simplifier_benchmark EXCLUDE_FROM_ALL BenchmarkSimplifier.cpp
       ${dbc_test_objects} $<TARGET_OBJECTS:polygon_objects>)
     target_link_libraries(simplifier_benchmark ${Boost_LIBRARIES})
+    add_executable(pass_work_benchmark EXCLUDE_FROM_ALL BenchmarkPassWork.cpp
+      ${dbc_test_objects} $<TARGET_OBJECTS:polygon_objects>)
+    target_link_libraries(pass_work_benchmark ${Boost_LIBRARIES})
+    add_executable(frontier_cost_benchmark EXCLUDE_FROM_ALL BenchmarkFrontierCost.cpp
+      ${dbc_test_objects} $<TARGET_OBJECTS:polygon_objects>)
+    target_link_libraries(frontier_cost_benchmark ${Boost_LIBRARIES})
     set(KNOODLE_SOURCE_DIR "" CACHE PATH "Optional recursive Knoodle checkout for upstream benchmarks")
     if(KNOODLE_SOURCE_DIR)
       add_executable(knoodle_benchmark EXCLUDE_FROM_ALL BenchmarkKnoodle.cpp)

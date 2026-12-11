@@ -1,0 +1,86 @@
+[
+  {
+    "input": "tests/knoodle_runtime_inputs/monotone-128.xyz",
+    "family": "sphere",
+    "samples_per_version": 1,
+    "before": {
+      "initial": 1849,
+      "width": 118,
+      "log_work": 84.542747681728,
+      "seconds": 0.074428625,
+      "status": "ok",
+      "binary_sha256": "44e660d7cced4b90650523cb250b1300371e9d55f6dc13799b1b63025537cc86"
+    },
+    "after": {
+      "initial": 1849,
+      "width": 118,
+      "log_work": 84.542747681728,
+      "seconds": 0.001220542,
+      "status": "ok",
+      "binary_sha256": "ce55209043947f8c2e79c860367939385f9db98c4ee9765e6b23514ca33eaa38"
+    }
+  },
+  {
+    "input": "tests/knoodle_runtime_inputs/monotone-128.xyz",
+    "family": "dbc",
+    "samples_per_version": 1,
+    "before": {
+      "initial": 1849,
+      "width": 160,
+      "log_work": 116.31578139564,
+      "seconds": 0.334743292,
+      "status": "ok",
+      "binary_sha256": "44e660d7cced4b90650523cb250b1300371e9d55f6dc13799b1b63025537cc86"
+    },
+    "after": {
+      "initial": 1849,
+      "width": 160,
+      "log_work": 116.31578139564,
+      "seconds": 0.063163709,
+      "status": "ok",
+      "binary_sha256": "ce55209043947f8c2e79c860367939385f9db98c4ee9765e6b23514ca33eaa38"
+    }
+  },
+  {
+    "input": "tests/knoodle_runtime_inputs/monotone-256.xyz",
+    "family": "sphere",
+    "samples_per_version": 1,
+    "before": {
+      "initial": 6365,
+      "width": 330,
+      "log_work": 230.32595730914,
+      "seconds": 1.234735167,
+      "status": "ok",
+      "binary_sha256": "44e660d7cced4b90650523cb250b1300371e9d55f6dc13799b1b63025537cc86"
+    },
+    "after": {
+      "initial": 6365,
+      "width": 330,
+      "log_work": 230.32595730914,
+      "seconds": 0.00651525,
+      "status": "ok",
+      "binary_sha256": "ce55209043947f8c2e79c860367939385f9db98c4ee9765e6b23514ca33eaa38"
+    }
+  },
+  {
+    "input": "tests/knoodle_runtime_inputs/monotone-256.xyz",
+    "family": "dbc",
+    "samples_per_version": 1,
+    "before": {
+      "initial": 6365,
+      "width": 330,
+      "log_work": 230.13905098714,
+      "seconds": 4.467351375,
+      "status": "ok",
+      "binary_sha256": "44e660d7cced4b90650523cb250b1300371e9d55f6dc13799b1b63025537cc86"
+    },
+    "after": {
+      "initial": 6365,
+      "width": 330,
+      "log_work": 230.13905098714,
+      "seconds": 0.486291708,
+      "status": "ok",
+      "binary_sha256": "ce55209043947f8c2e79c860367939385f9db98c4ee9765e6b23514ca33eaa38"
+    }
+  }
+]

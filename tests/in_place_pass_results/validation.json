@@ -1,0 +1,30 @@
+{
+  "checks": [
+    "All 903 native CTest tests passed, including pass-move Jones/arrow/loop-arrow/DBC invariance and frontier selection.",
+    "All 22 tests passed against a freshly rebuilt Python extension using the new native engine.",
+    "AddressSanitizer and UndefinedBehaviorSanitizer passed all three focused tests: pass invariance, frontier selection and the new in-place topology audit.",
+    "3729 audited diagrams; 49018 passes; 24247 local reductions; 3126782 locally retraced darts. After every mutation, an independent full face traversal checks the maintained partition, incidence and endpoints. Search distances are checked against the original forward BFS, including exact protected-route tie-breaking; disk certificates are checked against the original predicate.",
+    "Cached and uncached engines produced identical reduced diagrams on every randomized topology-audit case. Cases include knots, spherical/planar knotoids and both orientations, and every output was at a pass/RI/II fixed point.",
+    "All 5,016 stored classification rows matched for both raw and frontier-selected output: 1,137 planar loop-arrow, 1,137 DBC, 156 spherical arrow, and 2,586 closure rows. The primary 2,430 rows use stored values directly; closure rows retain the existing documented A -> A^-1 convention conversion. Minimal catalogue rows do not exercise the large crossing reductions; randomized tests do.",
+    "The existing 2,982-diagram frontier/certificate audit passed, including 596,400 disk predicate comparisons. Reduced-diagram identity with the older engine is not assumed.",
+    "All seven closed control inputs matched actual Knoodle simplify-level-5 output Jones polynomials, including three nontrivial random curves."
+  ],
+  "binaries": {
+    "python": {
+      "path": "/private/tmp/knotoid-inplace-python/lib/knotoID_cpp.cpython-311-darwin.so",
+      "sha256": "d40298ffd4855e67ba5af49ea0e0ffc3a2b04d08d0229240b9455dd06ed89683"
+    },
+    "sanitizer_topology": {
+      "path": "build-speed-sanitize/tests/in_place_pass_moves_test",
+      "sha256": "29a156eb2befcf9d19ee94caa8ebaf611e2fc92cdeb016b721c645a47651bcb5"
+    },
+    "native_topology": {
+      "path": "build-pass-inplace/tests/in_place_pass_moves_test",
+      "sha256": "a58bb870110e89fd3118efe5532db83f2e3d38d580cfbf028513ed3bb4701718"
+    },
+    "classification": {
+      "path": "build-pass-inplace/tests/classification_pass_audit",
+      "sha256": "24033426367d2c561a3f5e2de859605ff18eeafbca407c656e3f8ed18d71fa18"
+    }
+  }
+}
