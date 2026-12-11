@@ -84,7 +84,7 @@ public:
     exit(1);
   }
   
-  inline int get_region(int n,int m)
+  inline int get_region(int n,int m) const
   {
     if((n==0&&m==1)||(n==1&&m==0))return region01;
     else if((n==1&&m==2)||(n==2&&m==1)) return region12;
