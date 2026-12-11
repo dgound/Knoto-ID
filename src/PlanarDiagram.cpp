@@ -2055,7 +2055,9 @@ int PlanarDiagram::simplify_with_pass_moves()
   int moves=0;
   if(get_nb_crossings(true)>1)
     {
-      create_regions();
+      // The engine constructs its own faces. Only planar input needs the
+      // region labels here, to retain the marked exterior face.
+      if(flag_planar) create_regions();
       pass_moves_detail::InPlacePassEngine engine(crossings,is_cyclic(),flag_planar,flag_debug);
       moves=engine.simplify();
       if(moves) {
