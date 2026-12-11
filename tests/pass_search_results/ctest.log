@@ -1,0 +1,1830 @@
+Internal ctest changing into directory: /Users/dimos/Documents/GitHub/Knoto-ID/build-pass-local
+Test project /Users/dimos/Documents/GitHub/Knoto-ID/build-pass-local
+        Start 902: in_place_pass_moves_topology
+        Start 901: native_pass_optimization_certificates
+        Start 900: pass_moves_frontier_selection
+        Start 387: knotted_core_215.sh
+        Start 386: knotted_core_214.sh
+        Start 385: knotted_core_213.sh
+  1/903 Test #385: knotted_core_213.sh .....................   Passed    1.91 sec
+        Start 360: knotted_core_191.sh
+  2/903 Test #386: knotted_core_214.sh .....................   Passed    1.92 sec
+        Start 359: knotted_core_190.sh
+  3/903 Test #387: knotted_core_215.sh .....................   Passed    2.25 sec
+        Start 357: knotted_core_189.sh
+  4/903 Test #900: pass_moves_frontier_selection ...........   Passed    2.80 sec
+        Start 374: knotted_core_203.sh
+  5/903 Test #359: knotted_core_190.sh .....................   Passed    1.18 sec
+        Start 333: knotted_core_167.sh
+  6/903 Test #357: knotted_core_189.sh .....................   Passed    1.17 sec
+        Start 570: polynomial_invariant_185.sh
+  7/903 Test #360: knotted_core_191.sh .....................   Passed    1.53 sec
+        Start 353: knotted_core_185.sh
+  8/903 Test #901: native_pass_optimization_certificates ...   Passed    3.65 sec
+        Start 151: convert_diagram_233.sh
+  9/903 Test #374: knotted_core_203.sh .....................   Passed    1.09 sec
+        Start 352: knotted_core_184.sh
+ 10/903 Test #333: knotted_core_167.sh .....................   Passed    1.06 sec
+        Start 379: knotted_core_208.sh
+ 11/903 Test #570: polynomial_invariant_185.sh .............   Passed    0.78 sec
+        Start 380: knotted_core_209.sh
+ 12/903 Test #353: knotted_core_185.sh .....................   Passed    1.03 sec
+        Start 378: knotted_core_207.sh
+ 13/903 Test #151: convert_diagram_233.sh ..................   Passed    1.18 sec
+        Start 351: knotted_core_183.sh
+ 14/903 Test #352: knotted_core_184.sh .....................   Passed    1.01 sec
+        Start 307: knotted_core_143.sh
+ 15/903 Test #379: knotted_core_208.sh .....................   Passed    1.01 sec
+        Start 152: convert_diagram_234.sh
+ 16/903 Test #380: knotted_core_209.sh .....................   Passed    1.01 sec
+        Start 434: knotted_core_64.sh
+ 17/903 Test #378: knotted_core_207.sh .....................   Passed    1.00 sec
+        Start 435: knotted_core_65.sh
+ 18/903 Test #351: knotted_core_183.sh .....................   Passed    1.00 sec
+        Start 373: knotted_core_202.sh
+ 19/903 Test #307: knotted_core_143.sh .....................   Passed    0.99 sec
+        Start 372: knotted_core_201.sh
+ 20/903 Test #434: knotted_core_64.sh ......................   Passed    0.97 sec
+        Start 339: knotted_core_172.sh
+ 21/903 Test #152: convert_diagram_234.sh ..................   Passed    1.09 sec
+        Start 340: knotted_core_173.sh
+ 22/903 Test #435: knotted_core_65.sh ......................   Passed    0.94 sec
+        Start 346: knotted_core_179.sh
+ 23/903 Test #373: knotted_core_202.sh .....................   Passed    0.93 sec
+        Start 442: knotted_core_71.sh
+ 24/903 Test #372: knotted_core_201.sh .....................   Passed    0.92 sec
+        Start 338: knotted_core_171.sh
+ 25/903 Test #339: knotted_core_172.sh .....................   Passed    0.90 sec
+        Start 441: knotted_core_70.sh
+ 26/903 Test #340: knotted_core_173.sh .....................   Passed    0.90 sec
+        Start 384: knotted_core_212.sh
+ 27/903 Test #346: knotted_core_179.sh .....................   Passed    0.87 sec
+        Start 150: convert_diagram_232.sh
+ 28/903 Test #442: knotted_core_71.sh ......................   Passed    0.87 sec
+        Start 897: enhanced_invariant_engines
+ 29/903 Test #338: knotted_core_171.sh .....................   Passed    0.88 sec
+        Start 365: knotted_core_196.sh
+ 30/903 Test #441: knotted_core_70.sh ......................   Passed    0.89 sec
+        Start 366: knotted_core_197.sh
+ 31/903 Test #384: knotted_core_212.sh .....................   Passed    0.89 sec
+        Start 364: knotted_core_195.sh
+ 32/903 Test #150: convert_diagram_232.sh ..................   Passed    1.13 sec
+        Start 898: dbc_frontier_engines
+ 33/903 Test #897: enhanced_invariant_engines ..............   Passed    0.83 sec
+        Start 320: knotted_core_155.sh
+ 34/903 Test #365: knotted_core_196.sh .....................   Passed    0.82 sec
+        Start 345: knotted_core_178.sh
+ 35/903 Test #366: knotted_core_197.sh .....................   Passed    0.82 sec
+        Start 327: knotted_core_161.sh
+ 36/903 Test #364: knotted_core_195.sh .....................   Passed    0.82 sec
+        Start 421: knotted_core_52.sh
+ 37/903 Test #898: dbc_frontier_engines ....................   Passed    0.83 sec
+        Start 344: knotted_core_177.sh
+ 38/903 Test #320: knotted_core_155.sh .....................   Passed    0.82 sec
+        Start 326: knotted_core_160.sh
+ 39/903 Test #345: knotted_core_178.sh .....................   Passed    0.78 sec
+        Start 324: knotted_core_159.sh
+ 40/903 Test #327: knotted_core_161.sh .....................   Passed    0.75 sec
+        Start 332: knotted_core_166.sh
+ 41/903 Test #421: knotted_core_52.sh ......................   Passed    0.76 sec
+        Start 433: knotted_core_63.sh
+ 42/903 Test #344: knotted_core_177.sh .....................   Passed    0.75 sec
+        Start 422: knotted_core_53.sh
+ 43/903 Test #326: knotted_core_160.sh .....................   Passed    0.74 sec
+        Start 331: knotted_core_165.sh
+ 44/903 Test #324: knotted_core_159.sh .....................   Passed    0.72 sec
+        Start 427: knotted_core_58.sh
+ 45/903 Test #332: knotted_core_166.sh .....................   Passed    0.72 sec
+        Start 294: knotted_core_131.sh
+ 46/903 Test #433: knotted_core_63.sh ......................   Passed    0.71 sec
+        Start 313: knotted_core_149.sh
+ 47/903 Test #422: knotted_core_53.sh ......................   Passed    0.72 sec
+        Start 312: knotted_core_148.sh
+ 48/903 Test #331: knotted_core_165.sh .....................   Passed    0.70 sec
+        Start 311: knotted_core_147.sh
+ 49/903 Test #427: knotted_core_58.sh ......................   Passed    0.71 sec
+        Start 428: knotted_core_59.sh
+ 50/903 Test #294: knotted_core_131.sh .....................   Passed    0.71 sec
+        Start 300: knotted_core_137.sh
+ 51/903 Test #313: knotted_core_149.sh .....................   Passed    0.70 sec
+        Start 318: knotted_core_153.sh
+ 52/903 Test #312: knotted_core_148.sh .....................   Passed    0.70 sec
+        Start 319: knotted_core_154.sh
+ 53/903 Test #311: knotted_core_147.sh .....................   Passed    0.69 sec
+        Start 298: knotted_core_135.sh
+ 54/903 Test #428: knotted_core_59.sh ......................   Passed    0.68 sec
+        Start 306: knotted_core_142.sh
+ 55/903 Test #300: knotted_core_137.sh .....................   Passed    0.67 sec
+        Start 439: knotted_core_69.sh
+ 56/903 Test #318: knotted_core_153.sh .....................   Passed    0.66 sec
+        Start 299: knotted_core_136.sh
+ 57/903 Test #298: knotted_core_135.sh .....................   Passed    0.66 sec
+        Start 305: knotted_core_141.sh
+ 58/903 Test #319: knotted_core_154.sh .....................   Passed    0.67 sec
+        Start 286: knotted_core_124.sh
+ 59/903 Test #306: knotted_core_142.sh .....................   Passed    0.66 sec
+        Start 287: knotted_core_125.sh
+ 60/903 Test #439: knotted_core_69.sh ......................   Passed    0.65 sec
+        Start 285: knotted_core_123.sh
+ 61/903 Test #299: knotted_core_136.sh .....................   Passed    0.67 sec
+        Start 293: knotted_core_130.sh
+ 62/903 Test #305: knotted_core_141.sh .....................   Passed    0.65 sec
+        Start 330: knotted_core_164.sh
+ 63/903 Test #286: knotted_core_124.sh .....................   Passed    0.64 sec
+        Start 291: knotted_core_129.sh
+ 64/903 Test #287: knotted_core_125.sh .....................   Passed    0.64 sec
+        Start 383: knotted_core_211.sh
+ 65/903 Test #285: knotted_core_123.sh .....................   Passed    0.63 sec
+        Start 382: knotted_core_210.sh
+ 66/903 Test #293: knotted_core_130.sh .....................   Passed    0.58 sec
+        Start 568: polynomial_invariant_183.sh
+ 67/903 Test #568: polynomial_invariant_183.sh .............   Passed    0.23 sec
+        Start 420: knotted_core_51.sh
+ 68/903 Test #330: knotted_core_164.sh .....................   Passed    0.57 sec
+        Start 356: knotted_core_188.sh
+ 69/903 Test #383: knotted_core_211.sh .....................   Passed    0.56 sec
+        Start 569: polynomial_invariant_184.sh
+ 70/903 Test #291: knotted_core_129.sh .....................   Passed    0.57 sec
+        Start 426: knotted_core_57.sh
+ 71/903 Test #382: knotted_core_210.sh .....................   Passed    0.55 sec
+        Start 371: knotted_core_200.sh
+ 72/903 Test #569: polynomial_invariant_184.sh .............   Passed    0.25 sec
+        Start 437: knotted_core_67.sh
+ 73/903 Test #420: knotted_core_51.sh ......................   Passed    0.50 sec
+        Start 465: knotted_core_92.sh
+ 74/903 Test #426: knotted_core_57.sh ......................   Passed    0.46 sec
+        Start 468: knotted_core_95.sh
+ 75/903 Test #356: knotted_core_188.sh .....................   Passed    0.49 sec
+        Start 730: polynomial_invariant_329.sh
+ 76/903 Test #371: knotted_core_200.sh .....................   Passed    0.45 sec
+        Start 438: knotted_core_68.sh
+ 77/903 Test #437: knotted_core_67.sh ......................   Passed    0.44 sec
+        Start 304: knotted_core_140.sh
+ 78/903 Test #465: knotted_core_92.sh ......................   Passed    0.44 sec
+        Start 173: convert_diagram_253.sh
+ 79/903 Test #730: polynomial_invariant_329.sh .............   Passed    0.40 sec
+        Start 424: knotted_core_55.sh
+ 80/903 Test #468: knotted_core_95.sh ......................   Passed    0.44 sec
+        Start 544: polynomial_invariant_161.sh
+ 81/903 Test #438: knotted_core_68.sh ......................   Passed    0.43 sec
+        Start 677: polynomial_invariant_281.sh
+ 82/903 Test #173: convert_diagram_253.sh ..................   Passed    0.24 sec
+        Start 704: polynomial_invariant_305.sh
+ 83/903 Test #304: knotted_core_140.sh .....................   Passed    0.41 sec
+        Start 280: knotted_core_119.sh
+ 84/903 Test #424: knotted_core_55.sh ......................   Passed    0.38 sec
+        Start 431: knotted_core_61.sh
+ 85/903 Test #544: polynomial_invariant_161.sh .............   Passed    0.37 sec
+        Start 376: knotted_core_205.sh
+ 86/903 Test #677: polynomial_invariant_281.sh .............   Passed    0.37 sec
+        Start 597: polynomial_invariant_209.sh
+ 87/903 Test #704: polynomial_invariant_305.sh .............   Passed    0.36 sec
+        Start 491: polynomial_invariant_113.sh
+ 88/903 Test #280: knotted_core_119.sh .....................   Passed    0.36 sec
+        Start 770: polynomial_invariant_365.sh
+ 89/903 Test #376: knotted_core_205.sh .....................   Passed    0.35 sec
+        Start 425: knotted_core_56.sh
+ 90/903 Test #431: knotted_core_61.sh ......................   Passed    0.35 sec
+        Start 650: polynomial_invariant_257.sh
+ 91/903 Test #597: polynomial_invariant_209.sh .............   Passed    0.36 sec
+        Start 624: polynomial_invariant_233.sh
+ 92/903 Test #491: polynomial_invariant_113.sh .............   Passed    0.36 sec
+        Start 540: polynomial_invariant_158.sh
+ 93/903 Test #770: polynomial_invariant_365.sh .............   Passed    0.35 sec
+        Start 763: polynomial_invariant_359.sh
+ 94/903 Test #425: knotted_core_56.sh ......................   Passed    0.36 sec
+        Start 277: knotted_core_116.sh
+ 95/903 Test #650: polynomial_invariant_257.sh .............   Passed    0.36 sec
+        Start 594: polynomial_invariant_206.sh
+ 96/903 Test #624: polynomial_invariant_233.sh .............   Passed    0.36 sec
+        Start 517: polynomial_invariant_137.sh
+ 97/903 Test #540: polynomial_invariant_158.sh .............   Passed    0.36 sec
+        Start 567: polynomial_invariant_182.sh
+ 98/903 Test #763: polynomial_invariant_359.sh .............   Passed    0.36 sec
+        Start 514: polynomial_invariant_134.sh
+ 99/903 Test #594: polynomial_invariant_206.sh .............   Passed    0.35 sec
+        Start 647: polynomial_invariant_254.sh
+100/903 Test #277: knotted_core_116.sh .....................   Passed    0.36 sec
+        Start 806: polynomial_invariant_398.sh
+101/903 Test #517: polynomial_invariant_137.sh .............   Passed    0.35 sec
+        Start 814: polynomial_invariant_404.sh
+102/903 Test #567: polynomial_invariant_182.sh .............   Passed    0.36 sec
+103/903 Test #514: polynomial_invariant_134.sh .............   Passed    0.35 sec
+        Start 377: knotted_core_206.sh
+        Start 488: polynomial_invariant_110.sh
+104/903 Test #647: polynomial_invariant_254.sh .............   Passed    0.37 sec
+        Start 317: knotted_core_152.sh
+105/903 Test #806: polynomial_invariant_398.sh .............   Passed    0.37 sec
+        Start 757: polynomial_invariant_353.sh
+106/903 Test #814: polynomial_invariant_404.sh .............   Passed    0.37 sec
+        Start 701: polynomial_invariant_302.sh
+107/903 Test #488: polynomial_invariant_110.sh .............   Passed    0.38 sec
+        Start 673: polynomial_invariant_278.sh
+108/903 Test #377: knotted_core_206.sh .....................   Passed    0.38 sec
+        Start 727: polynomial_invariant_326.sh
+109/903 Test #317: knotted_core_152.sh .....................   Passed    0.36 sec
+        Start 621: polynomial_invariant_230.sh
+110/903 Test #757: polynomial_invariant_353.sh .............   Passed    0.37 sec
+        Start 821: polynomial_invariant_410.sh
+111/903 Test #701: polynomial_invariant_302.sh .............   Passed    0.36 sec
+        Start 417: knotted_core_49.sh
+112/903 Test #673: polynomial_invariant_278.sh .............   Passed    0.36 sec
+        Start 368: knotted_core_199.sh
+113/903 Test #727: polynomial_invariant_326.sh .............   Passed    0.36 sec
+        Start 375: knotted_core_204.sh
+114/903 Test #621: polynomial_invariant_230.sh .............   Passed    0.35 sec
+        Start 432: knotted_core_62.sh
+115/903 Test #821: polynomial_invariant_410.sh .............   Passed    0.35 sec
+        Start 401: knotted_core_34.sh
+116/903 Test #417: knotted_core_49.sh ......................   Passed    0.34 sec
+        Start 175: convert_diagram_255.sh
+117/903 Test #368: knotted_core_199.sh .....................   Passed    0.33 sec
+        Start 388: knotted_core_22.sh
+118/903 Test #375: knotted_core_204.sh .....................   Passed    0.33 sec
+        Start 367: knotted_core_198.sh
+119/903 Test #401: knotted_core_34.sh ......................   Passed    0.32 sec
+        Start 394: knotted_core_28.sh
+120/903 Test #432: knotted_core_62.sh ......................   Passed    0.33 sec
+        Start 419: knotted_core_50.sh
+121/903 Test #388: knotted_core_22.sh ......................   Passed    0.32 sec
+        Start 408: knotted_core_40.sh
+122/903 Test #367: knotted_core_198.sh .....................   Passed    0.31 sec
+        Start 404: knotted_core_37.sh
+123/903 Test #175: convert_diagram_255.sh ..................   Passed    0.39 sec
+        Start 174: convert_diagram_254.sh
+124/903 Test #419: knotted_core_50.sh ......................   Passed    0.32 sec
+        Start 325: knotted_core_16.sh
+125/903 Test #394: knotted_core_28.sh ......................   Passed    0.32 sec
+        Start 395: knotted_core_29.sh
+126/903 Test #174: convert_diagram_254.sh ..................   Passed    0.24 sec
+        Start 362: knotted_core_193.sh
+127/903 Test #408: knotted_core_40.sh ......................   Passed    0.31 sec
+        Start 402: knotted_core_35.sh
+128/903 Test #404: knotted_core_37.sh ......................   Passed    0.31 sec
+        Start 389: knotted_core_23.sh
+129/903 Test #902: in_place_pass_moves_topology ............   Passed   17.58 sec
+        Start 409: knotted_core_41.sh
+130/903 Test #395: knotted_core_29.sh ......................   Passed    0.29 sec
+        Start 405: knotted_core_38.sh
+131/903 Test #325: knotted_core_16.sh ......................   Passed    0.30 sec
+        Start 363: knotted_core_194.sh
+132/903 Test #362: knotted_core_193.sh .....................   Passed    0.29 sec
+        Start 258: knotted_core_1.sh
+133/903 Test #402: knotted_core_35.sh ......................   Passed    0.29 sec
+134/903 Test #389: knotted_core_23.sh ......................   Passed    0.29 sec
+        Start 842: polynomial_invariant_52.sh
+        Start 259: knotted_core_10.sh
+135/903 Test #409: knotted_core_41.sh ......................   Passed    0.29 sec
+        Start 398: knotted_core_31.sh
+136/903 Test #405: knotted_core_38.sh ......................   Passed    0.29 sec
+137/903 Test #363: knotted_core_194.sh .....................   Passed    0.29 sec
+        Start 358: knotted_core_19.sh
+        Start 881: polynomial_invariant_88.sh
+138/903 Test #258: knotted_core_1.sh .......................   Passed    0.27 sec
+        Start 361: knotted_core_192.sh
+139/903 Test #259: knotted_core_10.sh ......................   Passed    0.26 sec
+        Start 809: polynomial_invariant_40.sh
+140/903 Test #842: polynomial_invariant_52.sh ..............   Passed    0.27 sec
+        Start 855: polynomial_invariant_64.sh
+141/903 Test #398: knotted_core_31.sh ......................   Passed    0.27 sec
+        Start 336: knotted_core_17.sh
+142/903 Test #881: polynomial_invariant_88.sh ..............   Passed    0.27 sec
+        Start 292: knotted_core_13.sh
+143/903 Test #358: knotted_core_19.sh ......................   Passed    0.27 sec
+        Start 868: polynomial_invariant_76.sh
+144/903 Test #809: polynomial_invariant_40.sh ..............   Passed    0.25 sec
+        Start 862: polynomial_invariant_70.sh
+145/903 Test #361: knotted_core_192.sh .....................   Passed    0.27 sec
+        Start 852: polynomial_invariant_61.sh
+146/903 Test #855: polynomial_invariant_64.sh ..............   Passed    0.26 sec
+        Start 407: knotted_core_4.sh
+147/903 Test #336: knotted_core_17.sh ......................   Passed    0.27 sec
+        Start 858: polynomial_invariant_67.sh
+148/903 Test #868: polynomial_invariant_76.sh ..............   Passed    0.26 sec
+        Start 865: polynomial_invariant_73.sh
+149/903 Test #292: knotted_core_13.sh ......................   Passed    0.27 sec
+        Start 391: knotted_core_25.sh
+150/903 Test #862: polynomial_invariant_70.sh ..............   Passed    0.26 sec
+        Start 875: polynomial_invariant_82.sh
+151/903 Test #852: polynomial_invariant_61.sh ..............   Passed    0.25 sec
+        Start 414: knotted_core_46.sh
+152/903 Test #407: knotted_core_4.sh .......................   Passed    0.26 sec
+        Start 863: polynomial_invariant_71.sh
+153/903 Test #858: polynomial_invariant_67.sh ..............   Passed    0.25 sec
+        Start 775: polynomial_invariant_37.sh
+154/903 Test #865: polynomial_invariant_73.sh ..............   Passed    0.25 sec
+        Start 452: knotted_core_80.sh
+155/903 Test #391: knotted_core_25.sh ......................   Passed    0.27 sec
+        Start 675: polynomial_invariant_28.sh
+156/903 Test #863: polynomial_invariant_71.sh ..............   Passed    0.23 sec
+        Start 418: knotted_core_5.sh
+157/903 Test #414: knotted_core_46.sh ......................   Passed    0.26 sec
+        Start 776: polynomial_invariant_370.sh
+158/903 Test #875: polynomial_invariant_82.sh ..............   Passed    0.26 sec
+        Start 835: polynomial_invariant_46.sh
+159/903 Test #775: polynomial_invariant_37.sh ..............   Passed    0.25 sec
+        Start 871: polynomial_invariant_79.sh
+160/903 Test #452: knotted_core_80.sh ......................   Passed    0.24 sec
+        Start 826: polynomial_invariant_415.sh
+161/903 Test #675: polynomial_invariant_28.sh ..............   Passed    0.26 sec
+        Start 848: polynomial_invariant_58.sh
+162/903 Test #418: knotted_core_5.sh .......................   Passed    0.24 sec
+        Start 772: polynomial_invariant_367.sh
+163/903 Test #776: polynomial_invariant_370.sh .............   Passed    0.25 sec
+        Start 836: polynomial_invariant_47.sh
+164/903 Test #835: polynomial_invariant_46.sh ..............   Passed    0.26 sec
+        Start 838: polynomial_invariant_49.sh
+165/903 Test #871: polynomial_invariant_79.sh ..............   Passed    0.26 sec
+        Start 878: polynomial_invariant_85.sh
+166/903 Test #826: polynomial_invariant_415.sh .............   Passed    0.25 sec
+        Start 440: knotted_core_7.sh
+167/903 Test #848: polynomial_invariant_58.sh ..............   Passed    0.26 sec
+        Start 845: polynomial_invariant_55.sh
+168/903 Test #836: polynomial_invariant_47.sh ..............   Passed    0.23 sec
+        Start 843: polynomial_invariant_53.sh
+169/903 Test #772: polynomial_invariant_367.sh .............   Passed    0.25 sec
+        Start 829: polynomial_invariant_418.sh
+170/903 Test #838: polynomial_invariant_49.sh ..............   Passed    0.25 sec
+        Start 823: polynomial_invariant_412.sh
+171/903 Test #878: polynomial_invariant_85.sh ..............   Passed    0.25 sec
+        Start 861: polynomial_invariant_7.sh
+172/903 Test #440: knotted_core_7.sh .......................   Passed    0.26 sec
+        Start 575: polynomial_invariant_19.sh
+173/903 Test #845: polynomial_invariant_55.sh ..............   Passed    0.25 sec
+        Start 609: polynomial_invariant_22.sh
+174/903 Test #843: polynomial_invariant_53.sh ..............   Passed    0.24 sec
+        Start 742: polynomial_invariant_34.sh
+175/903 Test #829: polynomial_invariant_418.sh .............   Passed    0.25 sec
+        Start 779: polynomial_invariant_373.sh
+176/903 Test #823: polynomial_invariant_412.sh .............   Passed    0.25 sec
+        Start 411: knotted_core_43.sh
+177/903 Test #861: polynomial_invariant_7.sh ...............   Passed    0.25 sec
+        Start 832: polynomial_invariant_43.sh
+178/903 Test #575: polynomial_invariant_19.sh ..............   Passed    0.25 sec
+        Start 509: polynomial_invariant_13.sh
+179/903 Test #609: polynomial_invariant_22.sh ..............   Passed    0.25 sec
+        Start 709: polynomial_invariant_31.sh
+180/903 Test #742: polynomial_invariant_34.sh ..............   Passed    0.25 sec
+        Start 343: knotted_core_176.sh
+181/903 Test #779: polynomial_invariant_373.sh .............   Passed    0.25 sec
+        Start 642: polynomial_invariant_25.sh
+182/903 Test #411: knotted_core_43.sh ......................   Passed    0.26 sec
+        Start 686: polynomial_invariant_29.sh
+183/903 Test #832: polynomial_invariant_43.sh ..............   Passed    0.26 sec
+        Start 399: knotted_core_32.sh
+184/903 Test #509: polynomial_invariant_13.sh ..............   Passed    0.25 sec
+        Start 370: knotted_core_20.sh
+185/903 Test #709: polynomial_invariant_31.sh ..............   Passed    0.26 sec
+        Start 303: knotted_core_14.sh
+186/903 Test #343: knotted_core_176.sh .....................   Passed    0.25 sec
+        Start 369: knotted_core_2.sh
+187/903 Test #642: polynomial_invariant_25.sh ..............   Passed    0.26 sec
+        Start 476: polynomial_invariant_10.sh
+188/903 Test #686: polynomial_invariant_29.sh ..............   Passed    0.23 sec
+        Start 808: polynomial_invariant_4.sh
+189/903 Test #399: knotted_core_32.sh ......................   Passed    0.25 sec
+        Start 329: knotted_core_163.sh
+190/903 Test #370: knotted_core_20.sh ......................   Passed    0.25 sec
+        Start 542: polynomial_invariant_16.sh
+191/903 Test #303: knotted_core_14.sh ......................   Passed    0.24 sec
+        Start 475: polynomial_invariant_1.sh
+192/903 Test #369: knotted_core_2.sh .......................   Passed    0.25 sec
+        Start 882: polynomial_invariant_89.sh
+193/903 Test #476: polynomial_invariant_10.sh ..............   Passed    0.26 sec
+        Start 473: pass_moves.sh
+194/903 Test #808: polynomial_invariant_4.sh ...............   Passed    0.26 sec
+        Start 869: polynomial_invariant_77.sh
+195/903 Test #329: knotted_core_163.sh .....................   Passed    0.24 sec
+        Start 720: polynomial_invariant_32.sh
+196/903 Test #542: polynomial_invariant_16.sh ..............   Passed    0.26 sec
+        Start 455: knotted_core_83.sh
+197/903 Test #475: polynomial_invariant_1.sh ...............   Passed    0.26 sec
+        Start 879: polynomial_invariant_86.sh
+198/903 Test #882: polynomial_invariant_89.sh ..............   Passed    0.24 sec
+        Start 392: knotted_core_26.sh
+199/903 Test #869: polynomial_invariant_77.sh ..............   Passed    0.23 sec
+        Start 270: knotted_core_11.sh
+200/903 Test #473: pass_moves.sh ...........................   Passed    0.25 sec
+        Start 876: polynomial_invariant_83.sh
+201/903 Test #720: polynomial_invariant_32.sh ..............   Passed    0.23 sec
+        Start 872: polynomial_invariant_8.sh
+202/903 Test #455: knotted_core_83.sh ......................   Passed    0.24 sec
+        Start 328: knotted_core_162.sh
+203/903 Test #879: polynomial_invariant_86.sh ..............   Passed    0.23 sec
+        Start 827: polynomial_invariant_416.sh
+204/903 Test #392: knotted_core_26.sh ......................   Passed    0.24 sec
+        Start 587: polynomial_invariant_20.sh
+205/903 Test #270: knotted_core_11.sh ......................   Passed    0.23 sec
+        Start 412: knotted_core_44.sh
+206/903 Test #876: polynomial_invariant_83.sh ..............   Passed    0.24 sec
+        Start 866: polynomial_invariant_74.sh
+207/903 Test #872: polynomial_invariant_8.sh ...............   Passed    0.23 sec
+        Start 856: polynomial_invariant_65.sh
+208/903 Test #328: knotted_core_162.sh .....................   Passed    0.22 sec
+        Start 415: knotted_core_47.sh
+209/903 Test #827: polynomial_invariant_416.sh .............   Passed    0.23 sec
+        Start 824: polynomial_invariant_413.sh
+210/903 Test #587: polynomial_invariant_20.sh ..............   Passed    0.23 sec
+        Start 849: polynomial_invariant_59.sh
+211/903 Test #412: knotted_core_44.sh ......................   Passed    0.23 sec
+        Start 840: polynomial_invariant_50.sh
+212/903 Test #866: polynomial_invariant_74.sh ..............   Passed    0.23 sec
+        Start 451: knotted_core_8.sh
+213/903 Test #856: polynomial_invariant_65.sh ..............   Passed    0.23 sec
+        Start 873: polynomial_invariant_80.sh
+214/903 Test #415: knotted_core_47.sh ......................   Passed    0.23 sec
+        Start 753: polynomial_invariant_35.sh
+215/903 Test #824: polynomial_invariant_413.sh .............   Passed    0.23 sec
+        Start 853: polynomial_invariant_62.sh
+216/903 Test #849: polynomial_invariant_59.sh ..............   Passed    0.23 sec
+        Start 846: polynomial_invariant_56.sh
+217/903 Test #840: polynomial_invariant_50.sh ..............   Passed    0.23 sec
+        Start 859: polynomial_invariant_68.sh
+218/903 Test #451: knotted_core_8.sh .......................   Passed    0.23 sec
+        Start 830: polynomial_invariant_419.sh
+219/903 Test #873: polynomial_invariant_80.sh ..............   Passed    0.23 sec
+        Start 833: polynomial_invariant_44.sh
+220/903 Test #753: polynomial_invariant_35.sh ..............   Passed    0.23 sec
+        Start 520: polynomial_invariant_14.sh
+221/903 Test #853: polynomial_invariant_62.sh ..............   Passed    0.23 sec
+        Start 487: polynomial_invariant_11.sh
+222/903 Test #846: polynomial_invariant_56.sh ..............   Passed    0.23 sec
+        Start 839: polynomial_invariant_5.sh
+223/903 Test #859: polynomial_invariant_68.sh ..............   Passed    0.23 sec
+        Start 653: polynomial_invariant_26.sh
+224/903 Test #830: polynomial_invariant_419.sh .............   Passed    0.23 sec
+        Start 586: polynomial_invariant_2.sh
+225/903 Test #833: polynomial_invariant_44.sh ..............   Passed    0.23 sec
+        Start 820: polynomial_invariant_41.sh
+226/903 Test #520: polynomial_invariant_14.sh ..............   Passed    0.23 sec
+        Start 620: polynomial_invariant_23.sh
+227/903 Test #487: polynomial_invariant_11.sh ..............   Passed    0.23 sec
+        Start 553: polynomial_invariant_17.sh
+228/903 Test #839: polynomial_invariant_5.sh ...............   Passed    0.23 sec
+        Start 786: polynomial_invariant_38.sh
+229/903 Test #653: polynomial_invariant_26.sh ..............   Passed    0.23 sec
+        Start 316: knotted_core_151.sh
+230/903 Test #586: polynomial_invariant_2.sh ...............   Passed    0.23 sec
+        Start 322: knotted_core_157.sh
+231/903 Test #820: polynomial_invariant_41.sh ..............   Passed    0.23 sec
+        Start 323: knotted_core_158.sh
+232/903 Test #620: polynomial_invariant_23.sh ..............   Passed    0.23 sec
+        Start 557: polynomial_invariant_173.sh
+233/903 Test #553: polynomial_invariant_17.sh ..............   Passed    0.23 sec
+        Start 315: knotted_core_150.sh
+234/903 Test #786: polynomial_invariant_38.sh ..............   Passed    0.23 sec
+        Start 309: knotted_core_145.sh
+235/903 Test #316: knotted_core_151.sh .....................   Passed    0.22 sec
+        Start 310: knotted_core_146.sh
+236/903 Test #322: knotted_core_157.sh .....................   Passed    0.21 sec
+        Start 290: knotted_core_128.sh
+237/903 Test #323: knotted_core_158.sh .....................   Passed    0.21 sec
+        Start 321: knotted_core_156.sh
+238/903 Test #557: polynomial_invariant_173.sh .............   Passed    0.22 sec
+        Start 436: knotted_core_66.sh
+239/903 Test #315: knotted_core_150.sh .....................   Passed    0.20 sec
+        Start 308: knotted_core_144.sh
+240/903 Test #309: knotted_core_145.sh .....................   Passed    0.20 sec
+241/903 Test #310: knotted_core_146.sh .....................   Passed    0.19 sec
+        Start 717: polynomial_invariant_317.sh
+        Start 894: polynomial_shift_arithmetic
+242/903 Test #290: knotted_core_128.sh .....................   Passed    0.19 sec
+        Start 172: convert_diagram_252.sh
+243/903 Test #321: knotted_core_156.sh .....................   Passed    0.19 sec
+        Start 355: knotted_core_187.sh
+244/903 Test #308: knotted_core_144.sh .....................   Passed    0.18 sec
+        Start 690: polynomial_invariant_293.sh
+245/903 Test #436: knotted_core_66.sh ......................   Passed    0.20 sec
+        Start 899: pass_moves_invariance
+246/903 Test #717: polynomial_invariant_317.sh .............   Passed    0.18 sec
+        Start 530: polynomial_invariant_149.sh
+247/903 Test #172: convert_diagram_252.sh ..................   Passed    0.17 sec
+        Start 663: polynomial_invariant_269.sh
+248/903 Test #894: polynomial_shift_arithmetic .............   Passed    0.21 sec
+        Start 611: polynomial_invariant_221.sh
+249/903 Test #355: knotted_core_187.sh .....................   Passed    0.16 sec
+        Start 637: polynomial_invariant_245.sh
+250/903 Test #690: polynomial_invariant_293.sh .............   Passed    0.17 sec
+        Start 264: knotted_core_104.sh
+251/903 Test #530: polynomial_invariant_149.sh .............   Passed    0.17 sec
+        Start 267: knotted_core_107.sh
+252/903 Test #663: polynomial_invariant_269.sh .............   Passed    0.16 sec
+        Start 354: knotted_core_186.sh
+253/903 Test #611: polynomial_invariant_221.sh .............   Passed    0.16 sec
+        Start 583: polynomial_invariant_197.sh
+254/903 Test #637: polynomial_invariant_245.sh .............   Passed    0.16 sec
+        Start 714: polynomial_invariant_314.sh
+255/903 Test #264: knotted_core_104.sh .....................   Passed    0.16 sec
+        Start 527: polynomial_invariant_146.sh
+256/903 Test #354: knotted_core_186.sh .....................   Passed    0.15 sec
+        Start 554: polynomial_invariant_170.sh
+257/903 Test #267: knotted_core_107.sh .....................   Passed    0.16 sec
+        Start 660: polynomial_invariant_266.sh
+258/903 Test #899: pass_moves_invariance ...................   Passed    0.37 sec
+        Start 760: polynomial_invariant_356.sh
+259/903 Test #583: polynomial_invariant_197.sh .............   Passed    0.16 sec
+        Start 892: polynomial_invariant_98.sh
+260/903 Test #714: polynomial_invariant_314.sh .............   Passed    0.16 sec
+        Start 634: polynomial_invariant_242.sh
+261/903 Test #527: polynomial_invariant_146.sh .............   Passed    0.16 sec
+        Start 817: polynomial_invariant_407.sh
+262/903 Test #554: polynomial_invariant_170.sh .............   Passed    0.16 sec
+        Start 607: polynomial_invariant_218.sh
+263/903 Test #660: polynomial_invariant_266.sh .............   Passed    0.16 sec
+        Start 580: polynomial_invariant_194.sh
+264/903 Test #760: polynomial_invariant_356.sh .............   Passed    0.16 sec
+        Start 767: polynomial_invariant_362.sh
+265/903 Test #892: polynomial_invariant_98.sh ..............   Passed    0.16 sec
+        Start 687: polynomial_invariant_290.sh
+266/903 Test #634: polynomial_invariant_242.sh .............   Passed    0.16 sec
+        Start 754: polynomial_invariant_350.sh
+267/903 Test #817: polynomial_invariant_407.sh .............   Passed    0.15 sec
+        Start 811: polynomial_invariant_401.sh
+268/903 Test #607: polynomial_invariant_218.sh .............   Passed    0.15 sec
+        Start 803: polynomial_invariant_395.sh
+269/903 Test #580: polynomial_invariant_194.sh .............   Passed    0.15 sec
+        Start 478: polynomial_invariant_101.sh
+270/903 Test #767: polynomial_invariant_362.sh .............   Passed    0.16 sec
+        Start 501: polynomial_invariant_122.sh
+271/903 Test #687: polynomial_invariant_290.sh .............   Passed    0.16 sec
+        Start 504: polynomial_invariant_125.sh
+272/903 Test #754: polynomial_invariant_350.sh .............   Passed    0.16 sec
+        Start 423: knotted_core_54.sh
+273/903 Test #811: polynomial_invariant_401.sh .............   Passed    0.15 sec
+        Start 349: knotted_core_181.sh
+274/903 Test #803: polynomial_invariant_395.sh .............   Passed    0.16 sec
+        Start 903: recursive_annular_simplification
+275/903 Test #478: polynomial_invariant_101.sh .............   Passed    0.15 sec
+        Start 350: knotted_core_182.sh
+276/903 Test #501: polynomial_invariant_122.sh .............   Passed    0.15 sec
+        Start 342: knotted_core_175.sh
+277/903 Test #504: polynomial_invariant_125.sh .............   Passed    0.15 sec
+        Start 335: knotted_core_169.sh
+278/903 Test #423: knotted_core_54.sh ......................   Passed    0.14 sec
+        Start 464: knotted_core_91.sh
+279/903 Test #349: knotted_core_181.sh .....................   Passed    0.13 sec
+        Start 348: knotted_core_180.sh
+280/903 Test #350: knotted_core_182.sh .....................   Passed    0.13 sec
+        Start 337: knotted_core_170.sh
+281/903 Test #903: recursive_annular_simplification ........   Passed    0.14 sec
+        Start 467: knotted_core_94.sh
+282/903 Test #342: knotted_core_175.sh .....................   Passed    0.12 sec
+        Start 454: knotted_core_82.sh
+283/903 Test #335: knotted_core_169.sh .....................   Passed    0.12 sec
+        Start 430: knotted_core_60.sh
+284/903 Test #464: knotted_core_91.sh ......................   Passed    0.11 sec
+        Start 450: knotted_core_79.sh
+285/903 Test #348: knotted_core_180.sh .....................   Passed    0.11 sec
+        Start 461: knotted_core_89.sh
+286/903 Test #337: knotted_core_170.sh .....................   Passed    0.12 sec
+        Start 458: knotted_core_86.sh
+287/903 Test #467: knotted_core_94.sh ......................   Passed    0.11 sec
+        Start 460: knotted_core_88.sh
+288/903 Test #454: knotted_core_82.sh ......................   Passed    0.11 sec
+289/903 Test #430: knotted_core_60.sh ......................***Failed    0.11 sec
+seed: 1797007571
+polynomial invariant: classical Jones polynomial.
+Loading projections
+Loading input curve
+3D curve has 167 vertices
+Searching knotted core
+ testing subchain 0-166       testing subchain 0-165       testing subchain 0-164       testing subchain 0-163       testing subchain 0-162       testing subchain 0-161       testing subchain 0-160       testing subchain 0-159       testing subchain 0-158       testing subchain 0-157       testing subchain 0-156       testing subchain 1-157       testing subchain 1-156       testing subchain 2-157       testing subchain 2-156       testing subchain 3-157       testing subchain 3-156       testing subchain 4-157       testing subchain 3-158       testing subchain 4-158       testing subchain 3-159       testing subchain 4-159       testing subchain 4-158       testing subchain 5-159       testing subchain 5-158       testing subchain 6-159       testing subchain 6-158       testing subchain 7-159       testing subchain 7-158       testing subchain 8-159       testing subchain 8-158       testing subchain 9-159       testing subchain 9-158       testing subchain 10-159       testing subchain 10-158       testing subchain 11-159       testing subchain 11-158       testing subchain 12-159       testing subchain 12-158       testing subchain 13-159       testing subchain 13-158       testing subchain 14-159       testing subchain 14-158       testing subchain 15-159       testing subchain 15-158       testing subchain 16-159       testing subchain 16-158       testing subchain 17-159       testing subchain 17-158       testing subchain 18-159       testing subchain 18-158       testing subchain 19-159       testing subchain 19-158       testing subchain 20-159       testing subchain 20-158       testing subchain 21-159       testing subchain 21-158       testing subchain 22-159       testing subchain 22-158       testing subchain 23-159       testing subchain 23-158       testing subchain 24-159       testing subchain 24-158       testing subchain 25-159       testing subchain 25-158       testing subchain 26-159       testing subchain 26-158       testing subchain 27-159       testing subchain 26-160       testing subchain 27-160       testing subchain 26-161       testing subchain 27-161       testing subchain 26-162       testing subchain 27-162       testing subchain 26-163       testing subchain 27-163       testing subchain 27-162       testing subchain 28-163       testing subchain 28-162       testing subchain 29-163       testing subchain 29-162       testing subchain 30-163       testing subchain 30-162       testing subchain 31-163       testing subchain 31-162       testing subchain 32-163       testing subchain 32-162       testing subchain 33-163       testing subchain 33-162       testing subchain 34-163       testing subchain 34-162       testing subchain 35-163       testing subchain 34-164       testing subchain 35-164      Projection failed (intersection on end of segment), try another projection.
+ testing subchain 35-163       testing subchain 36-164       testing subchain 36-163       testing subchain 37-164       testing subchain 37-163       testing subchain 38-164       testing subchain 38-163       testing subchain 39-164       testing subchain 38-165       testing subchain 39-165       testing subchain 38-166       testing subchain 39-166
+done
+95c95
+< 35	164	130	0.416667	 - A^(-24) + A^(-20) - A^(-16) + 2*A^(-12) - A^(-8) + A^(-4)
+---
+> 35	164	130	0.5	 - A^(-24) + A^(-20) - A^(-16) + 2*A^(-12) - A^(-8) + A^(-4)
+
+        Start 457: knotted_core_85.sh
+        Start 729: polynomial_invariant_328.sh
+290/903 Test #450: knotted_core_79.sh ......................   Passed    0.11 sec
+        Start 444: knotted_core_73.sh
+291/903 Test #461: knotted_core_89.sh ......................   Passed    0.11 sec
+        Start 341: knotted_core_174.sh
+292/903 Test #458: knotted_core_86.sh ......................   Passed    0.11 sec
+        Start 447: knotted_core_76.sh
+293/903 Test #460: knotted_core_88.sh ......................   Passed    0.11 sec
+        Start 334: knotted_core_168.sh
+294/903 Test #729: polynomial_invariant_328.sh .............   Passed    0.10 sec
+        Start 445: knotted_core_74.sh
+295/903 Test #457: knotted_core_85.sh ......................   Passed    0.11 sec
+        Start 448: knotted_core_77.sh
+296/903 Test #444: knotted_core_73.sh ......................   Passed    0.10 sec
+        Start 466: knotted_core_93.sh
+297/903 Test #341: knotted_core_174.sh .....................   Passed    0.11 sec
+        Start 562: polynomial_invariant_178.sh
+298/903 Test #334: knotted_core_168.sh .....................   Passed    0.10 sec
+        Start 456: knotted_core_84.sh
+299/903 Test #447: knotted_core_76.sh ......................   Passed    0.11 sec
+        Start 449: knotted_core_78.sh
+300/903 Test #445: knotted_core_74.sh ......................   Passed    0.10 sec
+        Start 416: knotted_core_48.sh
+301/903 Test #448: knotted_core_77.sh ......................   Passed    0.10 sec
+        Start 728: polynomial_invariant_327.sh
+302/903 Test #466: knotted_core_93.sh ......................   Passed    0.10 sec
+        Start 463: knotted_core_90.sh
+303/903 Test #562: polynomial_invariant_178.sh .............   Passed    0.07 sec
+        Start 453: knotted_core_81.sh
+304/903 Test #456: knotted_core_84.sh ......................   Passed    0.09 sec
+        Start 563: polynomial_invariant_179.sh
+305/903 Test #728: polynomial_invariant_327.sh .............   Passed    0.09 sec
+        Start 446: knotted_core_75.sh
+306/903 Test #449: knotted_core_78.sh ......................   Passed    0.10 sec
+        Start 443: knotted_core_72.sh
+307/903 Test #416: knotted_core_48.sh ......................   Passed    0.10 sec
+        Start 895: pass_search_shortest_paths
+308/903 Test #463: knotted_core_90.sh ......................   Passed    0.10 sec
+        Start 459: knotted_core_87.sh
+309/903 Test #453: knotted_core_81.sh ......................   Passed    0.10 sec
+        Start 556: polynomial_invariant_172.sh
+310/903 Test #563: polynomial_invariant_179.sh .............   Passed    0.07 sec
+        Start 153: convert_diagram_235.sh
+311/903 Test #446: knotted_core_75.sh ......................   Passed    0.09 sec
+        Start 302: knotted_core_139.sh
+312/903 Test #443: knotted_core_72.sh ......................   Passed    0.09 sec
+        Start 297: knotted_core_134.sh
+313/903 Test #459: knotted_core_87.sh ......................   Passed    0.09 sec
+        Start 561: polynomial_invariant_177.sh
+314/903 Test #556: polynomial_invariant_172.sh .............   Passed    0.09 sec
+        Start 393: knotted_core_27.sh
+315/903 Test #895: pass_search_shortest_paths ..............   Passed    0.12 sec
+        Start 296: knotted_core_133.sh
+316/903 Test #153: convert_diagram_235.sh ..................   Passed    0.08 sec
+        Start 400: knotted_core_33.sh
+317/903 Test #561: polynomial_invariant_177.sh .............   Passed    0.05 sec
+        Start 381: knotted_core_21.sh
+318/903 Test #297: knotted_core_134.sh .....................   Passed    0.07 sec
+        Start 289: knotted_core_127.sh
+319/903 Test #302: knotted_core_139.sh .....................   Passed    0.07 sec
+        Start 406: knotted_core_39.sh
+320/903 Test #393: knotted_core_27.sh ......................   Passed    0.07 sec
+        Start 555: polynomial_invariant_171.sh
+321/903 Test #296: knotted_core_133.sh .....................   Passed    0.07 sec
+        Start 283: knotted_core_121.sh
+322/903 Test #400: knotted_core_33.sh ......................   Passed    0.07 sec
+        Start 403: knotted_core_36.sh
+323/903 Test #381: knotted_core_21.sh ......................   Passed    0.07 sec
+        Start 284: knotted_core_122.sh
+324/903 Test #289: knotted_core_127.sh .....................   Passed    0.07 sec
+        Start 541: polynomial_invariant_159.sh
+325/903 Test #406: knotted_core_39.sh ......................   Passed    0.07 sec
+        Start 301: knotted_core_138.sh
+326/903 Test #541: polynomial_invariant_159.sh .............   Passed    0.03 sec
+        Start   1: convert_diagram_0.sh
+327/903 Test #283: knotted_core_121.sh .....................   Passed    0.07 sec
+        Start 896: invariant_recursive_vs_brute_force
+328/903 Test #555: polynomial_invariant_171.sh .............   Passed    0.07 sec
+        Start 724: polynomial_invariant_323.sh
+329/903 Test   #1: convert_diagram_0.sh ....................   Passed    0.01 sec
+        Start 288: knotted_core_126.sh
+330/903 Test #403: knotted_core_36.sh ......................   Passed    0.07 sec
+        Start   3: convert_diagram_10.sh
+331/903 Test #284: knotted_core_122.sh .....................   Passed    0.06 sec
+        Start   4: convert_diagram_100.sh
+332/903 Test #301: knotted_core_138.sh .....................   Passed    0.06 sec
+        Start 549: polynomial_invariant_166.sh
+333/903 Test   #3: convert_diagram_10.sh ...................   Passed    0.01 sec
+        Start   2: convert_diagram_1.sh
+334/903 Test   #4: convert_diagram_100.sh ..................   Passed    0.01 sec
+        Start 314: knotted_core_15.sh
+335/903 Test   #2: convert_diagram_1.sh ....................   Passed    0.01 sec
+        Start 723: polynomial_invariant_322.sh
+336/903 Test #724: polynomial_invariant_323.sh .............   Passed    0.05 sec
+        Start 295: knotted_core_132.sh
+337/903 Test #288: knotted_core_126.sh .....................   Passed    0.05 sec
+        Start 282: knotted_core_120.sh
+338/903 Test #549: polynomial_invariant_166.sh .............   Passed    0.05 sec
+        Start 260: knotted_core_100.sh
+339/903 Test #314: knotted_core_15.sh ......................   Passed    0.05 sec
+        Start 716: polynomial_invariant_316.sh
+340/903 Test #723: polynomial_invariant_322.sh .............   Passed    0.05 sec
+        Start 550: polynomial_invariant_167.sh
+341/903 Test #896: invariant_recursive_vs_brute_force ......   Passed    0.10 sec
+        Start 785: polynomial_invariant_379.sh
+342/903 Test #260: knotted_core_100.sh .....................   Passed    0.03 sec
+        Start 257: knotted_core_0.sh
+343/903 Test #295: knotted_core_132.sh .....................   Passed    0.05 sec
+        Start 710: polynomial_invariant_310.sh
+344/903 Test #282: knotted_core_120.sh .....................   Passed    0.05 sec
+        Start 787: polynomial_invariant_380.sh
+345/903 Test #257: knotted_core_0.sh .......................   Passed    0.02 sec
+        Start 163: convert_diagram_244.sh
+346/903 Test #716: polynomial_invariant_316.sh .............   Passed    0.05 sec
+        Start 543: polynomial_invariant_160.sh
+347/903 Test #550: polynomial_invariant_167.sh .............   Passed    0.05 sec
+        Start 711: polynomial_invariant_311.sh
+348/903 Test #785: polynomial_invariant_379.sh .............   Passed    0.04 sec
+        Start 548: polynomial_invariant_165.sh
+349/903 Test #787: polynomial_invariant_380.sh .............   Passed    0.04 sec
+        Start 529: polynomial_invariant_148.sh
+350/903 Test #710: polynomial_invariant_310.sh .............   Passed    0.05 sec
+        Start 676: polynomial_invariant_280.sh
+351/903 Test #163: convert_diagram_244.sh ..................   Passed    0.05 sec
+352/903 Test #548: polynomial_invariant_165.sh .............   Passed    0.04 sec
+        Start 722: polynomial_invariant_321.sh
+        Start 536: polynomial_invariant_154.sh
+353/903 Test #543: polynomial_invariant_160.sh .............   Passed    0.05 sec
+        Start 537: polynomial_invariant_155.sh
+354/903 Test #711: polynomial_invariant_311.sh .............   Passed    0.04 sec
+        Start 682: polynomial_invariant_286.sh
+355/903 Test #529: polynomial_invariant_148.sh .............   Passed    0.04 sec
+        Start 703: polynomial_invariant_304.sh
+356/903 Test #676: polynomial_invariant_280.sh .............   Passed    0.04 sec
+        Start 689: polynomial_invariant_292.sh
+357/903 Test #722: polynomial_invariant_321.sh .............   Passed    0.04 sec
+        Start 669: polynomial_invariant_274.sh
+358/903 Test #682: polynomial_invariant_286.sh .............   Passed    0.04 sec
+        Start 696: polynomial_invariant_299.sh
+359/903 Test #703: polynomial_invariant_304.sh .............   Passed    0.04 sec
+        Start 695: polynomial_invariant_298.sh
+360/903 Test #689: polynomial_invariant_292.sh .............   Passed    0.04 sec
+        Start 523: polynomial_invariant_142.sh
+361/903 Test #669: polynomial_invariant_274.sh .............   Passed    0.04 sec
+        Start 670: polynomial_invariant_275.sh
+362/903 Test #696: polynomial_invariant_299.sh .............   Passed    0.04 sec
+        Start 662: polynomial_invariant_268.sh
+363/903 Test #695: polynomial_invariant_298.sh .............   Passed    0.04 sec
+        Start 535: polynomial_invariant_153.sh
+364/903 Test #536: polynomial_invariant_154.sh .............   Passed    0.10 sec
+        Start 656: polynomial_invariant_262.sh
+365/903 Test #537: polynomial_invariant_155.sh .............   Passed    0.10 sec
+        Start 715: polynomial_invariant_315.sh
+366/903 Test #523: polynomial_invariant_142.sh .............   Passed    0.05 sec
+        Start 546: polynomial_invariant_163.sh
+367/903 Test #670: polynomial_invariant_275.sh .............   Passed    0.04 sec
+        Start 649: polynomial_invariant_256.sh
+368/903 Test #662: polynomial_invariant_268.sh .............   Passed    0.04 sec
+        Start 841: polynomial_invariant_51.sh
+369/903 Test #715: polynomial_invariant_315.sh .............   Passed    0.03 sec
+        Start 524: polynomial_invariant_143.sh
+370/903 Test #656: polynomial_invariant_262.sh .............   Passed    0.04 sec
+        Start 782: polynomial_invariant_376.sh
+371/903 Test #841: polynomial_invariant_51.sh ..............   Passed    0.03 sec
+        Start 683: polynomial_invariant_287.sh
+372/903 Test #649: polynomial_invariant_256.sh .............   Passed    0.03 sec
+        Start 279: knotted_core_118.sh
+373/903 Test #546: polynomial_invariant_163.sh .............   Passed    0.06 sec
+        Start 643: polynomial_invariant_250.sh
+374/903 Test #782: polynomial_invariant_376.sh .............   Passed    0.03 sec
+        Start 644: polynomial_invariant_251.sh
+375/903 Test #535: polynomial_invariant_153.sh .............   Passed    0.08 sec
+        Start 617: polynomial_invariant_227.sh
+376/903 Test #683: polynomial_invariant_287.sh .............   Passed    0.03 sec
+        Start 596: polynomial_invariant_208.sh
+377/903 Test #279: knotted_core_118.sh .....................   Passed    0.03 sec
+        Start 636: polynomial_invariant_244.sh
+378/903 Test #524: polynomial_invariant_143.sh .............   Passed    0.05 sec
+        Start 276: knotted_core_115.sh
+379/903 Test #643: polynomial_invariant_250.sh .............   Passed    0.03 sec
+        Start 269: knotted_core_109.sh
+380/903 Test #644: polynomial_invariant_251.sh .............   Passed    0.03 sec
+        Start 657: polynomial_invariant_263.sh
+381/903 Test #596: polynomial_invariant_208.sh .............   Passed    0.03 sec
+        Start 604: polynomial_invariant_215.sh
+382/903 Test #617: polynomial_invariant_227.sh .............   Passed    0.03 sec
+        Start 347: knotted_core_18.sh
+383/903 Test #636: polynomial_invariant_244.sh .............   Passed    0.03 sec
+        Start 266: knotted_core_106.sh
+384/903 Test #276: knotted_core_115.sh .....................   Passed    0.03 sec
+        Start 721: polynomial_invariant_320.sh
+385/903 Test #604: polynomial_invariant_215.sh .............   Passed    0.03 sec
+        Start 539: polynomial_invariant_157.sh
+386/903 Test #269: knotted_core_109.sh .....................   Passed    0.03 sec
+        Start 623: polynomial_invariant_232.sh
+387/903 Test #657: polynomial_invariant_263.sh .............   Passed    0.03 sec
+        Start 629: polynomial_invariant_238.sh
+388/903 Test #347: knotted_core_18.sh ......................   Passed    0.03 sec
+        Start 591: polynomial_invariant_203.sh
+389/903 Test #266: knotted_core_106.sh .....................   Passed    0.03 sec
+        Start 783: polynomial_invariant_377.sh
+390/903 Test #721: polynomial_invariant_320.sh .............   Passed    0.03 sec
+        Start 274: knotted_core_113.sh
+391/903 Test #539: polynomial_invariant_157.sh .............   Passed    0.03 sec
+        Start 719: polynomial_invariant_319.sh
+392/903 Test #623: polynomial_invariant_232.sh .............   Passed    0.03 sec
+        Start 616: polynomial_invariant_226.sh
+393/903 Test #591: polynomial_invariant_203.sh .............   Passed    0.03 sec
+        Start 271: knotted_core_110.sh
+394/903 Test #629: polynomial_invariant_238.sh .............   Passed    0.03 sec
+        Start 610: polynomial_invariant_220.sh
+395/903 Test #783: polynomial_invariant_377.sh .............   Passed    0.03 sec
+        Start 746: polynomial_invariant_343.sh
+396/903 Test #274: knotted_core_113.sh .....................   Passed    0.03 sec
+        Start 805: polynomial_invariant_397.sh
+397/903 Test #719: polynomial_invariant_319.sh .............   Passed    0.03 sec
+        Start 547: polynomial_invariant_164.sh
+398/903 Test #746: polynomial_invariant_343.sh .............   Passed    0.03 sec
+        Start 397: knotted_core_30.sh
+399/903 Test #616: polynomial_invariant_226.sh .............   Passed    0.03 sec
+400/903 Test #271: knotted_core_110.sh .....................   Passed    0.03 sec
+        Start 603: polynomial_invariant_214.sh
+        Start 263: knotted_core_103.sh
+401/903 Test #610: polynomial_invariant_220.sh .............   Passed    0.03 sec
+        Start 470: knotted_core_97.sh
+402/903 Test #805: polynomial_invariant_397.sh .............   Passed    0.03 sec
+        Start 708: polynomial_invariant_309.sh
+403/903 Test #263: knotted_core_103.sh .....................   Passed    0.03 sec
+        Start 590: polynomial_invariant_202.sh
+404/903 Test #397: knotted_core_30.sh ......................   Passed    0.03 sec
+        Start 273: knotted_core_112.sh
+405/903 Test #603: polynomial_invariant_214.sh .............   Passed    0.03 sec
+406/903 Test #470: knotted_core_97.sh ......................   Passed    0.03 sec
+        Start 484: polynomial_invariant_107.sh
+        Start 582: polynomial_invariant_196.sh
+407/903 Test #708: polynomial_invariant_309.sh .............   Passed    0.03 sec
+        Start 813: polynomial_invariant_403.sh
+408/903 Test #547: polynomial_invariant_164.sh .............   Passed    0.06 sec
+        Start 576: polynomial_invariant_190.sh
+409/903 Test #484: polynomial_invariant_107.sh .............   Passed    0.03 sec
+        Start 700: polynomial_invariant_301.sh
+410/903 Test #590: polynomial_invariant_202.sh .............   Passed    0.03 sec
+411/903 Test #273: knotted_core_112.sh .....................   Passed    0.03 sec
+        Start 802: polynomial_invariant_394.sh
+        Start 522: polynomial_invariant_141.sh
+412/903 Test #582: polynomial_invariant_196.sh .............   Passed    0.03 sec
+        Start 784: polynomial_invariant_378.sh
+413/903 Test #813: polynomial_invariant_403.sh .............   Passed    0.03 sec
+        Start 511: polynomial_invariant_131.sh
+414/903 Test #576: polynomial_invariant_190.sh .............   Passed    0.03 sec
+        Start 566: polynomial_invariant_181.sh
+415/903 Test #700: polynomial_invariant_301.sh .............   Passed    0.03 sec
+        Start 600: polynomial_invariant_211.sh
+416/903 Test #802: polynomial_invariant_394.sh .............   Passed    0.03 sec
+        Start 165: convert_diagram_246.sh
+417/903 Test #784: polynomial_invariant_378.sh .............   Passed    0.03 sec
+        Start 659: polynomial_invariant_265.sh
+418/903 Test #511: polynomial_invariant_131.sh .............   Passed    0.03 sec
+        Start 506: polynomial_invariant_127.sh
+419/903 Test #522: polynomial_invariant_141.sh .............   Passed    0.04 sec
+        Start 726: polynomial_invariant_325.sh
+420/903 Test #566: polynomial_invariant_181.sh .............   Passed    0.03 sec
+        Start 880: polynomial_invariant_87.sh
+421/903 Test #600: polynomial_invariant_211.sh .............   Passed    0.03 sec
+        Start 693: polynomial_invariant_296.sh
+422/903 Test #165: convert_diagram_246.sh ..................   Passed    0.03 sec
+        Start 526: polynomial_invariant_145.sh
+423/903 Test #659: polynomial_invariant_265.sh .............   Passed    0.03 sec
+424/903 Test #506: polynomial_invariant_127.sh .............   Passed    0.03 sec
+        Start 759: polynomial_invariant_355.sh
+        Start 552: polynomial_invariant_169.sh
+425/903 Test #726: polynomial_invariant_325.sh .............   Passed    0.03 sec
+        Start 633: polynomial_invariant_241.sh
+426/903 Test #880: polynomial_invariant_87.sh ..............   Passed    0.03 sec
+        Start 666: polynomial_invariant_271.sh
+427/903 Test #693: polynomial_invariant_296.sh .............   Passed    0.03 sec
+        Start 891: polynomial_invariant_97.sh
+428/903 Test #526: polynomial_invariant_145.sh .............   Passed    0.03 sec
+429/903 Test #759: polynomial_invariant_355.sh .............   Passed    0.03 sec
+        Start 739: polynomial_invariant_337.sh
+        Start 639: polynomial_invariant_247.sh
+430/903 Test #552: polynomial_invariant_169.sh .............   Passed    0.03 sec
+        Start 560: polynomial_invariant_176.sh
+431/903 Test #633: polynomial_invariant_241.sh .............   Passed    0.03 sec
+        Start 572: polynomial_invariant_187.sh
+432/903 Test #666: polynomial_invariant_271.sh .............   Passed    0.03 sec
+        Start 533: polynomial_invariant_151.sh
+433/903 Test #891: polynomial_invariant_97.sh ..............   Passed    0.03 sec
+        Start 630: polynomial_invariant_239.sh
+434/903 Test #639: polynomial_invariant_247.sh .............   Passed    0.03 sec
+        Start 679: polynomial_invariant_283.sh
+435/903 Test #739: polynomial_invariant_337.sh .............   Passed    0.03 sec
+        Start 672: polynomial_invariant_277.sh
+436/903 Test #560: polynomial_invariant_176.sh .............   Passed    0.03 sec
+        Start 793: polynomial_invariant_386.sh
+437/903 Test #572: polynomial_invariant_187.sh .............   Passed    0.03 sec
+        Start 606: polynomial_invariant_217.sh
+438/903 Test #533: polynomial_invariant_151.sh .............   Passed    0.03 sec
+        Start 588: polynomial_invariant_200.sh
+439/903 Test #630: polynomial_invariant_239.sh .............   Passed    0.03 sec
+        Start 685: polynomial_invariant_289.sh
+440/903 Test #679: polynomial_invariant_283.sh .............   Passed    0.03 sec
+        Start 888: polynomial_invariant_94.sh
+441/903 Test #672: polynomial_invariant_277.sh .............   Passed    0.03 sec
+        Start 819: polynomial_invariant_409.sh
+442/903 Test #793: polynomial_invariant_386.sh .............   Passed    0.03 sec
+        Start 766: polynomial_invariant_361.sh
+443/903 Test #606: polynomial_invariant_217.sh .............   Passed    0.03 sec
+        Start 885: polynomial_invariant_91.sh
+444/903 Test #588: polynomial_invariant_200.sh .............   Passed    0.03 sec
+        Start 667: polynomial_invariant_272.sh
+445/903 Test #685: polynomial_invariant_289.sh .............   Passed    0.03 sec
+        Start 706: polynomial_invariant_307.sh
+446/903 Test #888: polynomial_invariant_94.sh ..............   Passed    0.03 sec
+447/903 Test #819: polynomial_invariant_409.sh .............   Passed    0.03 sec
+448/903 Test #766: polynomial_invariant_361.sh .............   Passed    0.03 sec
+        Start 810: polynomial_invariant_400.sh
+        Start 559: polynomial_invariant_175.sh
+        Start 652: polynomial_invariant_259.sh
+449/903 Test #885: polynomial_invariant_91.sh ..............   Passed    0.03 sec
+        Start 737: polynomial_invariant_335.sh
+450/903 Test #667: polynomial_invariant_272.sh .............   Passed    0.03 sec
+        Start 789: polynomial_invariant_382.sh
+451/903 Test #706: polynomial_invariant_307.sh .............   Passed    0.03 sec
+        Start 762: polynomial_invariant_358.sh
+452/903 Test #810: polynomial_invariant_400.sh .............   Passed    0.03 sec
+453/903 Test #559: polynomial_invariant_175.sh .............   Passed    0.03 sec
+454/903 Test #652: polynomial_invariant_259.sh .............   Passed    0.03 sec
+        Start 619: polynomial_invariant_229.sh
+        Start 646: polynomial_invariant_253.sh
+        Start 692: polynomial_invariant_295.sh
+455/903 Test #737: polynomial_invariant_335.sh .............   Passed    0.03 sec
+        Start 613: polynomial_invariant_223.sh
+456/903 Test #789: polynomial_invariant_382.sh .............   Passed    0.03 sec
+        Start 752: polynomial_invariant_349.sh
+457/903 Test #762: polynomial_invariant_358.sh .............   Passed    0.03 sec
+        Start 593: polynomial_invariant_205.sh
+458/903 Test #619: polynomial_invariant_229.sh .............   Passed    0.03 sec
+        Start 577: polynomial_invariant_191.sh
+459/903 Test #646: polynomial_invariant_253.sh .............   Passed    0.03 sec
+        Start 534: polynomial_invariant_152.sh
+460/903 Test #692: polynomial_invariant_295.sh .............   Passed    0.03 sec
+        Start 795: polynomial_invariant_388.sh
+461/903 Test #613: polynomial_invariant_223.sh .............   Passed    0.03 sec
+        Start 579: polynomial_invariant_193.sh
+462/903 Test #752: polynomial_invariant_349.sh .............   Passed    0.03 sec
+        Start 713: polynomial_invariant_313.sh
+463/903 Test #593: polynomial_invariant_205.sh .............   Passed    0.03 sec
+        Start 733: polynomial_invariant_331.sh
+464/903 Test #577: polynomial_invariant_191.sh .............   Passed    0.03 sec
+        Start 749: polynomial_invariant_346.sh
+465/903 Test #795: polynomial_invariant_388.sh .............   Passed    0.03 sec
+        Start 614: polynomial_invariant_224.sh
+466/903 Test #534: polynomial_invariant_152.sh .............   Passed    0.03 sec
+        Start 585: polynomial_invariant_199.sh
+467/903 Test #579: polynomial_invariant_193.sh .............   Passed    0.03 sec
+        Start 640: polynomial_invariant_248.sh
+468/903 Test #713: polynomial_invariant_313.sh .............   Passed    0.03 sec
+        Start 816: polynomial_invariant_406.sh
+469/903 Test #733: polynomial_invariant_331.sh .............   Passed    0.03 sec
+        Start 744: polynomial_invariant_341.sh
+470/903 Test #749: polynomial_invariant_346.sh .............   Passed    0.03 sec
+        Start 743: polynomial_invariant_340.sh
+471/903 Test #614: polynomial_invariant_224.sh .............   Passed    0.03 sec
+472/903 Test #585: polynomial_invariant_199.sh .............   Passed    0.03 sec
+        Start 750: polynomial_invariant_347.sh
+        Start 769: polynomial_invariant_364.sh
+473/903 Test #640: polynomial_invariant_248.sh .............   Passed    0.03 sec
+        Start 800: polynomial_invariant_392.sh
+474/903 Test #816: polynomial_invariant_406.sh .............   Passed    0.03 sec
+        Start 480: polynomial_invariant_103.sh
+475/903 Test #743: polynomial_invariant_340.sh .............   Passed    0.03 sec
+        Start 756: polynomial_invariant_352.sh
+476/903 Test #744: polynomial_invariant_341.sh .............   Passed    0.03 sec
+        Start 736: polynomial_invariant_334.sh
+477/903 Test #750: polynomial_invariant_347.sh .............   Passed    0.03 sec
+        Start 792: polynomial_invariant_385.sh
+478/903 Test #769: polynomial_invariant_364.sh .............   Passed    0.03 sec
+        Start 471: knotted_core_98.sh
+479/903 Test #800: polynomial_invariant_392.sh .............   Passed    0.03 sec
+        Start 626: polynomial_invariant_235.sh
+480/903 Test #480: polynomial_invariant_103.sh .............   Passed    0.03 sec
+        Start 477: polynomial_invariant_100.sh
+481/903 Test #756: polynomial_invariant_352.sh .............   Passed    0.03 sec
+        Start 490: polynomial_invariant_112.sh
+482/903 Test #736: polynomial_invariant_334.sh .............   Passed    0.03 sec
+        Start 261: knotted_core_101.sh
+483/903 Test #471: knotted_core_98.sh ......................   Passed    0.03 sec
+        Start 799: polynomial_invariant_391.sh
+484/903 Test #792: polynomial_invariant_385.sh .............   Passed    0.03 sec
+        Start 674: polynomial_invariant_279.sh
+485/903 Test #626: polynomial_invariant_235.sh .............   Passed    0.03 sec
+        Start 483: polynomial_invariant_106.sh
+486/903 Test #477: polynomial_invariant_100.sh .............   Passed    0.03 sec
+        Start 281: knotted_core_12.sh
+487/903 Test #674: polynomial_invariant_279.sh .............   Passed    0.02 sec
+        Start 481: polynomial_invariant_104.sh
+488/903 Test #261: knotted_core_101.sh .....................   Passed    0.03 sec
+        Start 503: polynomial_invariant_124.sh
+489/903 Test #799: polynomial_invariant_391.sh .............   Passed    0.03 sec
+        Start 510: polynomial_invariant_130.sh
+490/903 Test #490: polynomial_invariant_112.sh .............   Passed    0.03 sec
+        Start 496: polynomial_invariant_118.sh
+491/903 Test #483: polynomial_invariant_106.sh .............   Passed    0.03 sec
+        Start 507: polynomial_invariant_128.sh
+492/903 Test #281: knotted_core_12.sh ......................   Passed    0.02 sec
+        Start 500: polynomial_invariant_121.sh
+493/903 Test #481: polynomial_invariant_104.sh .............   Passed    0.03 sec
+494/903 Test #503: polynomial_invariant_124.sh .............   Passed    0.03 sec
+        Start 486: polynomial_invariant_109.sh
+        Start 573: polynomial_invariant_188.sh
+495/903 Test #510: polynomial_invariant_130.sh .............   Passed    0.03 sec
+496/903 Test #496: polynomial_invariant_118.sh .............   Passed    0.03 sec
+        Start 519: polynomial_invariant_139.sh
+        Start 493: polynomial_invariant_115.sh
+497/903 Test #507: polynomial_invariant_128.sh .............   Passed    0.03 sec
+        Start 889: polynomial_invariant_95.sh
+498/903 Test #500: polynomial_invariant_121.sh .............   Passed    0.03 sec
+        Start 513: polynomial_invariant_133.sh
+499/903 Test #573: polynomial_invariant_188.sh .............   Passed    0.02 sec
+        Start 680: polynomial_invariant_284.sh
+500/903 Test #486: polynomial_invariant_109.sh .............   Passed    0.03 sec
+        Start 516: polynomial_invariant_136.sh
+501/903 Test #519: polynomial_invariant_139.sh .............   Passed    0.03 sec
+502/903 Test #493: polynomial_invariant_115.sh .............   Passed    0.03 sec
+        Start 790: polynomial_invariant_383.sh
+        Start 521: polynomial_invariant_140.sh
+503/903 Test #889: polynomial_invariant_95.sh ..............   Passed    0.02 sec
+        Start 707: polynomial_invariant_308.sh
+504/903 Test #513: polynomial_invariant_133.sh .............   Passed    0.03 sec
+        Start 747: polynomial_invariant_344.sh
+505/903 Test #680: polynomial_invariant_284.sh .............   Passed    0.02 sec
+        Start 886: polynomial_invariant_92.sh
+506/903 Test #790: polynomial_invariant_383.sh .............   Passed    0.02 sec
+        Start 734: polynomial_invariant_332.sh
+507/903 Test #521: polynomial_invariant_140.sh .............   Passed    0.02 sec
+        Start 627: polynomial_invariant_236.sh
+508/903 Test #516: polynomial_invariant_136.sh .............   Passed    0.03 sec
+        Start 654: polynomial_invariant_260.sh
+509/903 Test #707: polynomial_invariant_308.sh .............   Passed    0.02 sec
+        Start 528: polynomial_invariant_147.sh
+510/903 Test #747: polynomial_invariant_344.sh .............   Passed    0.02 sec
+        Start 777: polynomial_invariant_371.sh
+511/903 Test #886: polynomial_invariant_92.sh ..............   Passed    0.02 sec
+        Start 796: polynomial_invariant_389.sh
+512/903 Test #734: polynomial_invariant_332.sh .............   Passed    0.02 sec
+        Start 773: polynomial_invariant_368.sh
+513/903 Test #627: polynomial_invariant_236.sh .............   Passed    0.02 sec
+        Start 390: knotted_core_24.sh
+514/903 Test #654: polynomial_invariant_260.sh .............   Passed    0.02 sec
+        Start 166: convert_diagram_247.sh
+515/903 Test #777: polynomial_invariant_371.sh .............   Passed    0.02 sec
+        Start 601: polynomial_invariant_212.sh
+516/903 Test #796: polynomial_invariant_389.sh .............   Passed    0.02 sec
+        Start 688: polynomial_invariant_291.sh
+517/903 Test #528: polynomial_invariant_147.sh .............   Passed    0.04 sec
+        Start 740: polynomial_invariant_338.sh
+518/903 Test #773: polynomial_invariant_368.sh .............   Passed    0.02 sec
+        Start 780: polynomial_invariant_374.sh
+519/903 Test #390: knotted_core_24.sh ......................   Passed    0.02 sec
+520/903 Test #166: convert_diagram_247.sh ..................   Passed    0.02 sec
+        Start 396: knotted_core_3.sh
+        Start 702: polynomial_invariant_303.sh
+521/903 Test #601: polynomial_invariant_212.sh .............   Passed    0.02 sec
+        Start 164: convert_diagram_245.sh
+522/903 Test #688: polynomial_invariant_291.sh .............   Passed    0.02 sec
+        Start 874: polynomial_invariant_81.sh
+523/903 Test #740: polynomial_invariant_338.sh .............   Passed    0.02 sec
+        Start 497: polynomial_invariant_119.sh
+524/903 Test #702: polynomial_invariant_303.sh .............   Passed    0.02 sec
+        Start 694: polynomial_invariant_297.sh
+525/903 Test #780: polynomial_invariant_374.sh .............   Passed    0.02 sec
+526/903 Test #396: knotted_core_3.sh .......................   Passed    0.02 sec
+        Start 668: polynomial_invariant_273.sh
+        Start 681: polynomial_invariant_285.sh
+527/903 Test #164: convert_diagram_245.sh ..................   Passed    0.02 sec
+        Start 494: polynomial_invariant_116.sh
+528/903 Test #874: polynomial_invariant_81.sh ..............   Passed    0.02 sec
+        Start 655: polynomial_invariant_261.sh
+529/903 Test #497: polynomial_invariant_119.sh .............   Passed    0.02 sec
+        Start 661: polynomial_invariant_267.sh
+530/903 Test #668: polynomial_invariant_273.sh .............   Passed    0.02 sec
+        Start 834: polynomial_invariant_45.sh
+531/903 Test #694: polynomial_invariant_297.sh .............   Passed    0.02 sec
+532/903 Test #681: polynomial_invariant_285.sh .............   Passed    0.02 sec
+        Start 781: polynomial_invariant_375.sh
+        Start 867: polynomial_invariant_75.sh
+533/903 Test #494: polynomial_invariant_116.sh .............   Passed    0.02 sec
+        Start 648: polynomial_invariant_255.sh
+534/903 Test #655: polynomial_invariant_261.sh .............   Passed    0.02 sec
+        Start 854: polynomial_invariant_63.sh
+535/903 Test #661: polynomial_invariant_267.sh .............   Passed    0.02 sec
+        Start 545: polynomial_invariant_162.sh
+536/903 Test #867: polynomial_invariant_75.sh ..............   Passed    0.02 sec
+        Start 641: polynomial_invariant_249.sh
+537/903 Test #834: polynomial_invariant_45.sh ..............   Passed    0.02 sec
+        Start 860: polynomial_invariant_69.sh
+538/903 Test #781: polynomial_invariant_375.sh .............   Passed    0.02 sec
+        Start 262: knotted_core_102.sh
+539/903 Test #648: polynomial_invariant_255.sh .............   Passed    0.02 sec
+        Start 275: knotted_core_114.sh
+540/903 Test #854: polynomial_invariant_63.sh ..............   Passed    0.02 sec
+        Start 268: knotted_core_108.sh
+541/903 Test #641: polynomial_invariant_249.sh .............   Passed    0.02 sec
+542/903 Test #262: knotted_core_102.sh .....................   Passed    0.01 sec
+        Start 265: knotted_core_105.sh
+        Start 272: knotted_core_111.sh
+543/903 Test #860: polynomial_invariant_69.sh ..............   Passed    0.02 sec
+544/903 Test #545: polynomial_invariant_162.sh .............   Passed    0.02 sec
+545/903 Test #275: knotted_core_114.sh .....................   Passed    0.01 sec
+        Start 472: knotted_core_99.sh
+        Start 167: convert_diagram_248.sh
+        Start 635: polynomial_invariant_243.sh
+546/903 Test #268: knotted_core_108.sh .....................   Passed    0.01 sec
+        Start 589: polynomial_invariant_201.sh
+547/903 Test #265: knotted_core_105.sh .....................   Passed    0.01 sec
+        Start 628: polynomial_invariant_237.sh
+548/903 Test #272: knotted_core_111.sh .....................   Passed    0.01 sec
+549/903 Test #472: knotted_core_99.sh ......................   Passed    0.01 sec
+        Start 574: polynomial_invariant_189.sh
+        Start 622: polynomial_invariant_231.sh
+550/903 Test #167: convert_diagram_248.sh ..................   Passed    0.01 sec
+        Start 170: convert_diagram_250.sh
+551/903 Test #589: polynomial_invariant_201.sh .............   Passed    0.01 sec
+        Start 278: knotted_core_117.sh
+552/903 Test #635: polynomial_invariant_243.sh .............   Passed    0.02 sec
+        Start 469: knotted_core_96.sh
+553/903 Test #574: polynomial_invariant_189.sh .............   Passed    0.01 sec
+554/903 Test #170: convert_diagram_250.sh ..................   Passed    0.01 sec
+        Start 595: polynomial_invariant_207.sh
+        Start 581: polynomial_invariant_195.sh
+555/903 Test #628: polynomial_invariant_237.sh .............   Passed    0.02 sec
+556/903 Test #622: polynomial_invariant_231.sh .............   Passed    0.02 sec
+557/903 Test #278: knotted_core_117.sh .....................   Passed    0.01 sec
+        Start 718: polynomial_invariant_318.sh
+        Start 602: polynomial_invariant_213.sh
+        Start 171: convert_diagram_251.sh
+558/903 Test #469: knotted_core_96.sh ......................   Passed    0.01 sec
+        Start 725: polynomial_invariant_324.sh
+559/903 Test #581: polynomial_invariant_195.sh .............   Passed    0.01 sec
+        Start 804: polynomial_invariant_396.sh
+560/903 Test #595: polynomial_invariant_207.sh .............   Passed    0.02 sec
+561/903 Test #718: polynomial_invariant_318.sh .............   Passed    0.01 sec
+562/903 Test #171: convert_diagram_251.sh ..................   Passed    0.01 sec
+563/903 Test #725: polynomial_invariant_324.sh .............   Passed    0.01 sec
+        Start 608: polynomial_invariant_219.sh
+        Start 162: convert_diagram_243.sh
+        Start 847: polynomial_invariant_57.sh
+        Start 615: polynomial_invariant_225.sh
+564/903 Test #602: polynomial_invariant_213.sh .............   Passed    0.02 sec
+        Start 168: convert_diagram_249.sh
+565/903 Test #162: convert_diagram_243.sh ..................   Passed    0.01 sec
+        Start 161: convert_diagram_242.sh
+566/903 Test #804: polynomial_invariant_396.sh .............   Passed    0.02 sec
+        Start 154: convert_diagram_236.sh
+567/903 Test #168: convert_diagram_249.sh ..................   Passed    0.01 sec
+        Start 410: knotted_core_42.sh
+568/903 Test #608: polynomial_invariant_219.sh .............   Passed    0.02 sec
+569/903 Test #847: polynomial_invariant_57.sh ..............   Passed    0.02 sec
+        Start 883: polynomial_invariant_9.sh
+        Start 429: knotted_core_6.sh
+570/903 Test #615: polynomial_invariant_225.sh .............   Passed    0.02 sec
+        Start 462: knotted_core_9.sh
+571/903 Test #161: convert_diagram_242.sh ..................   Passed    0.01 sec
+        Start 160: convert_diagram_241.sh
+572/903 Test #154: convert_diagram_236.sh ..................   Passed    0.01 sec
+        Start 159: convert_diagram_240.sh
+573/903 Test #883: polynomial_invariant_9.sh ...............   Passed    0.01 sec
+        Start 157: convert_diagram_239.sh
+574/903 Test #410: knotted_core_42.sh ......................   Passed    0.01 sec
+        Start 413: knotted_core_45.sh
+575/903 Test #429: knotted_core_6.sh .......................   Passed    0.01 sec
+        Start 565: polynomial_invariant_180.sh
+576/903 Test #462: knotted_core_9.sh .......................   Passed    0.01 sec
+        Start 558: polynomial_invariant_174.sh
+577/903 Test #160: convert_diagram_241.sh ..................   Passed    0.01 sec
+        Start 893: polynomial_invariant_99.sh
+578/903 Test #159: convert_diagram_240.sh ..................   Passed    0.01 sec
+        Start 877: polynomial_invariant_84.sh
+579/903 Test #157: convert_diagram_239.sh ..................   Passed    0.01 sec
+        Start 664: polynomial_invariant_27.sh
+580/903 Test #565: polynomial_invariant_180.sh .............   Passed    0.01 sec
+        Start 870: polynomial_invariant_78.sh
+581/903 Test #413: knotted_core_45.sh ......................   Passed    0.01 sec
+582/903 Test #558: polynomial_invariant_174.sh .............   Passed    0.01 sec
+        Start 155: convert_diagram_237.sh
+        Start 705: polynomial_invariant_306.sh
+583/903 Test #893: polynomial_invariant_99.sh ..............   Passed    0.01 sec
+584/903 Test #877: polynomial_invariant_84.sh ..............   Passed    0.01 sec
+        Start 864: polynomial_invariant_72.sh
+        Start 691: polynomial_invariant_294.sh
+585/903 Test #664: polynomial_invariant_27.sh ..............   Passed    0.01 sec
+        Start 751: polynomial_invariant_348.sh
+586/903 Test #870: polynomial_invariant_78.sh ..............   Passed    0.01 sec
+        Start 801: polynomial_invariant_393.sh
+587/903 Test #155: convert_diagram_237.sh ..................   Passed    0.01 sec
+        Start 851: polynomial_invariant_60.sh
+588/903 Test #705: polynomial_invariant_306.sh .............   Passed    0.01 sec
+        Start 857: polynomial_invariant_66.sh
+589/903 Test #864: polynomial_invariant_72.sh ..............   Passed    0.01 sec
+        Start 598: polynomial_invariant_21.sh
+590/903 Test #691: polynomial_invariant_294.sh .............   Passed    0.01 sec
+591/903 Test #751: polynomial_invariant_348.sh .............   Passed    0.01 sec
+        Start 825: polynomial_invariant_414.sh
+        Start 735: polynomial_invariant_333.sh
+592/903 Test #801: polynomial_invariant_393.sh .............   Passed    0.01 sec
+        Start 755: polynomial_invariant_351.sh
+593/903 Test #851: polynomial_invariant_60.sh ..............   Passed    0.01 sec
+594/903 Test #857: polynomial_invariant_66.sh ..............   Passed    0.01 sec
+        Start 551: polynomial_invariant_168.sh
+        Start 844: polynomial_invariant_54.sh
+595/903 Test #598: polynomial_invariant_21.sh ..............   Passed    0.01 sec
+        Start 758: polynomial_invariant_354.sh
+596/903 Test #825: polynomial_invariant_414.sh .............   Passed    0.01 sec
+        Start 887: polynomial_invariant_93.sh
+597/903 Test #735: polynomial_invariant_333.sh .............   Passed    0.01 sec
+        Start 699: polynomial_invariant_300.sh
+598/903 Test #755: polynomial_invariant_351.sh .............   Passed    0.01 sec
+        Start 156: convert_diagram_238.sh
+599/903 Test #844: polynomial_invariant_54.sh ..............   Passed    0.01 sec
+        Start 712: polynomial_invariant_312.sh
+600/903 Test #551: polynomial_invariant_168.sh .............   Passed    0.01 sec
+        Start 761: polynomial_invariant_357.sh
+601/903 Test #758: polynomial_invariant_354.sh .............   Passed    0.01 sec
+        Start 531: polynomial_invariant_15.sh
+602/903 Test #887: polynomial_invariant_93.sh ..............   Passed    0.01 sec
+        Start 837: polynomial_invariant_48.sh
+603/903 Test #699: polynomial_invariant_300.sh .............   Passed    0.01 sec
+        Start 678: polynomial_invariant_282.sh
+604/903 Test #156: convert_diagram_238.sh ..................   Passed    0.01 sec
+        Start 578: polynomial_invariant_192.sh
+605/903 Test #761: polynomial_invariant_357.sh .............   Passed    0.01 sec
+        Start 850: polynomial_invariant_6.sh
+606/903 Test #712: polynomial_invariant_312.sh .............   Passed    0.01 sec
+        Start 665: polynomial_invariant_270.sh
+607/903 Test #531: polynomial_invariant_15.sh ..............   Passed    0.01 sec
+        Start 525: polynomial_invariant_144.sh
+608/903 Test #837: polynomial_invariant_48.sh ..............   Passed    0.01 sec
+        Start 631: polynomial_invariant_24.sh
+609/903 Test #678: polynomial_invariant_282.sh .............   Passed    0.01 sec
+        Start 571: polynomial_invariant_186.sh
+610/903 Test #578: polynomial_invariant_192.sh .............   Passed    0.01 sec
+        Start 651: polynomial_invariant_258.sh
+611/903 Test #850: polynomial_invariant_6.sh ...............   Passed    0.01 sec
+        Start 822: polynomial_invariant_411.sh
+612/903 Test #665: polynomial_invariant_270.sh .............   Passed    0.01 sec
+        Start 252: convert_diagram_95.sh
+613/903 Test #525: polynomial_invariant_144.sh .............   Passed    0.01 sec
+        Start 731: polynomial_invariant_33.sh
+614/903 Test #631: polynomial_invariant_24.sh ..............   Passed    0.01 sec
+        Start 831: polynomial_invariant_42.sh
+615/903 Test #571: polynomial_invariant_186.sh .............   Passed    0.01 sec
+        Start 791: polynomial_invariant_384.sh
+616/903 Test #651: polynomial_invariant_258.sh .............   Passed    0.01 sec
+        Start 684: polynomial_invariant_288.sh
+617/903 Test #252: convert_diagram_95.sh ...................   Passed    0.01 sec
+        Start 671: polynomial_invariant_276.sh
+618/903 Test #822: polynomial_invariant_411.sh .............   Passed    0.01 sec
+        Start 599: polynomial_invariant_210.sh
+619/903 Test #731: polynomial_invariant_33.sh ..............   Passed    0.01 sec
+        Start 771: polynomial_invariant_366.sh
+620/903 Test #831: polynomial_invariant_42.sh ..............   Passed    0.01 sec
+        Start 828: polynomial_invariant_417.sh
+621/903 Test #791: polynomial_invariant_384.sh .............   Passed    0.01 sec
+        Start 748: polynomial_invariant_345.sh
+622/903 Test #684: polynomial_invariant_288.sh .............   Passed    0.01 sec
+        Start 645: polynomial_invariant_252.sh
+623/903 Test #671: polynomial_invariant_276.sh .............   Passed    0.01 sec
+        Start 884: polynomial_invariant_90.sh
+624/903 Test #599: polynomial_invariant_210.sh .............   Passed    0.01 sec
+        Start 797: polynomial_invariant_39.sh
+625/903 Test #828: polynomial_invariant_417.sh .............   Passed    0.01 sec
+        Start 658: polynomial_invariant_264.sh
+626/903 Test #771: polynomial_invariant_366.sh .............   Passed    0.01 sec
+627/903 Test #748: polynomial_invariant_345.sh .............   Passed    0.01 sec
+        Start 612: polynomial_invariant_222.sh
+        Start 778: polynomial_invariant_372.sh
+628/903 Test #645: polynomial_invariant_252.sh .............   Passed    0.01 sec
+        Start 538: polynomial_invariant_156.sh
+629/903 Test #884: polynomial_invariant_90.sh ..............   Passed    0.01 sec
+        Start 234: convert_diagram_79.sh
+630/903 Test #797: polynomial_invariant_39.sh ..............   Passed    0.01 sec
+        Start 625: polynomial_invariant_234.sh
+631/903 Test #658: polynomial_invariant_264.sh .............   Passed    0.01 sec
+        Start 774: polynomial_invariant_369.sh
+632/903 Test #612: polynomial_invariant_222.sh .............   Passed    0.01 sec
+633/903 Test #778: polynomial_invariant_372.sh .............   Passed    0.01 sec
+        Start 584: polynomial_invariant_198.sh
+        Start 564: polynomial_invariant_18.sh
+634/903 Test #234: convert_diagram_79.sh ...................   Passed    0.01 sec
+        Start 732: polynomial_invariant_330.sh
+635/903 Test #538: polynomial_invariant_156.sh .............   Passed    0.01 sec
+        Start 638: polynomial_invariant_246.sh
+636/903 Test #625: polynomial_invariant_234.sh .............   Passed    0.01 sec
+        Start 812: polynomial_invariant_402.sh
+637/903 Test #774: polynomial_invariant_369.sh .............   Passed    0.01 sec
+        Start 532: polynomial_invariant_150.sh
+638/903 Test #584: polynomial_invariant_198.sh .............   Passed    0.01 sec
+        Start 741: polynomial_invariant_339.sh
+639/903 Test #564: polynomial_invariant_18.sh ..............   Passed    0.01 sec
+        Start 788: polynomial_invariant_381.sh
+640/903 Test #732: polynomial_invariant_330.sh .............   Passed    0.01 sec
+        Start 246: convert_diagram_9.sh
+641/903 Test #638: polynomial_invariant_246.sh .............   Passed    0.01 sec
+        Start 618: polynomial_invariant_228.sh
+642/903 Test #812: polynomial_invariant_402.sh .............   Passed    0.01 sec
+        Start  43: convert_diagram_136.sh
+643/903 Test #532: polynomial_invariant_150.sh .............   Passed    0.01 sec
+644/903 Test #741: polynomial_invariant_339.sh .............   Passed    0.01 sec
+        Start 632: polynomial_invariant_240.sh
+        Start 807: polynomial_invariant_399.sh
+645/903 Test #788: polynomial_invariant_381.sh .............   Passed    0.01 sec
+646/903 Test #246: convert_diagram_9.sh ....................   Passed    0.01 sec
+        Start 474: polynomial_invariant_0.sh
+        Start 605: polynomial_invariant_216.sh
+647/903 Test #618: polynomial_invariant_228.sh .............   Passed    0.01 sec
+        Start 251: convert_diagram_94.sh
+648/903 Test  #43: convert_diagram_136.sh ..................   Passed    0.01 sec
+        Start 255: convert_diagram_98.sh
+649/903 Test #632: polynomial_invariant_240.sh .............   Passed    0.01 sec
+        Start 745: polynomial_invariant_342.sh
+650/903 Test #807: polynomial_invariant_399.sh .............   Passed    0.01 sec
+651/903 Test #474: polynomial_invariant_0.sh ...............   Passed    0.01 sec
+        Start 698: polynomial_invariant_30.sh
+        Start 768: polynomial_invariant_363.sh
+652/903 Test #605: polynomial_invariant_216.sh .............   Passed    0.01 sec
+653/903 Test #251: convert_diagram_94.sh ...................   Passed    0.01 sec
+        Start 697: polynomial_invariant_3.sh
+        Start  50: convert_diagram_142.sh
+654/903 Test #255: convert_diagram_98.sh ...................   Passed    0.01 sec
+        Start 239: convert_diagram_83.sh
+655/903 Test #745: polynomial_invariant_342.sh .............   Passed    0.01 sec
+        Start 250: convert_diagram_93.sh
+656/903 Test #698: polynomial_invariant_30.sh ..............   Passed    0.01 sec
+        Start 764: polynomial_invariant_36.sh
+657/903 Test #768: polynomial_invariant_363.sh .............   Passed    0.01 sec
+        Start 798: polynomial_invariant_390.sh
+658/903 Test #697: polynomial_invariant_3.sh ...............   Passed    0.01 sec
+        Start  63: convert_diagram_154.sh
+659/903 Test #239: convert_diagram_83.sh ...................   Passed    0.01 sec
+        Start 738: polynomial_invariant_336.sh
+660/903 Test  #50: convert_diagram_142.sh ..................   Passed    0.01 sec
+        Start 248: convert_diagram_91.sh
+661/903 Test #250: convert_diagram_93.sh ...................   Passed    0.01 sec
+        Start 247: convert_diagram_90.sh
+662/903 Test #764: polynomial_invariant_36.sh ..............   Passed    0.01 sec
+        Start 243: convert_diagram_87.sh
+663/903 Test #798: polynomial_invariant_390.sh .............   Passed    0.01 sec
+        Start 216: convert_diagram_62.sh
+664/903 Test #738: polynomial_invariant_336.sh .............   Passed    0.01 sec
+665/903 Test #248: convert_diagram_91.sh ...................   Passed    0.01 sec
+        Start 592: polynomial_invariant_204.sh
+        Start 244: convert_diagram_88.sh
+666/903 Test  #63: convert_diagram_154.sh ..................   Passed    0.01 sec
+        Start 237: convert_diagram_81.sh
+667/903 Test #247: convert_diagram_90.sh ...................   Passed    0.01 sec
+        Start 254: convert_diagram_97.sh
+668/903 Test #243: convert_diagram_87.sh ...................   Passed    0.01 sec
+        Start  45: convert_diagram_138.sh
+669/903 Test #216: convert_diagram_62.sh ...................   Passed    0.01 sec
+        Start 794: polynomial_invariant_387.sh
+670/903 Test #592: polynomial_invariant_204.sh .............   Passed    0.01 sec
+671/903 Test #244: convert_diagram_88.sh ...................   Passed    0.01 sec
+672/903 Test #237: convert_diagram_81.sh ...................   Passed    0.01 sec
+        Start  53: convert_diagram_145.sh
+        Start 238: convert_diagram_82.sh
+        Start 815: polynomial_invariant_405.sh
+673/903 Test #254: convert_diagram_97.sh ...................   Passed    0.01 sec
+        Start 489: polynomial_invariant_111.sh
+674/903 Test  #45: convert_diagram_138.sh ..................   Passed    0.01 sec
+        Start 256: convert_diagram_99.sh
+675/903 Test #794: polynomial_invariant_387.sh .............   Passed    0.01 sec
+        Start 765: polynomial_invariant_360.sh
+676/903 Test #238: convert_diagram_82.sh ...................   Passed    0.01 sec
+        Start 235: convert_diagram_8.sh
+677/903 Test  #53: convert_diagram_145.sh ..................   Passed    0.01 sec
+678/903 Test #815: polynomial_invariant_405.sh .............   Passed    0.01 sec
+        Start 233: convert_diagram_78.sh
+        Start  56: convert_diagram_148.sh
+679/903 Test #489: polynomial_invariant_111.sh .............   Passed    0.01 sec
+        Start 242: convert_diagram_86.sh
+680/903 Test #256: convert_diagram_99.sh ...................   Passed    0.01 sec
+        Start 212: convert_diagram_59.sh
+681/903 Test #765: polynomial_invariant_360.sh .............   Passed    0.01 sec
+        Start  67: convert_diagram_158.sh
+682/903 Test #235: convert_diagram_8.sh ....................   Passed    0.01 sec
+        Start 236: convert_diagram_80.sh
+683/903 Test #233: convert_diagram_78.sh ...................   Passed    0.01 sec
+        Start 890: polynomial_invariant_96.sh
+684/903 Test  #56: convert_diagram_148.sh ..................   Passed    0.01 sec
+        Start 249: convert_diagram_92.sh
+685/903 Test #242: convert_diagram_86.sh ...................   Passed    0.01 sec
+        Start  52: convert_diagram_144.sh
+686/903 Test #212: convert_diagram_59.sh ...................   Passed    0.01 sec
+        Start 205: convert_diagram_52.sh
+687/903 Test #236: convert_diagram_80.sh ...................   Passed    0.01 sec
+        Start 196: convert_diagram_44.sh
+688/903 Test  #67: convert_diagram_158.sh ..................   Passed    0.01 sec
+689/903 Test #890: polynomial_invariant_96.sh ..............   Passed    0.01 sec
+        Start 240: convert_diagram_84.sh
+        Start 818: polynomial_invariant_408.sh
+690/903 Test #249: convert_diagram_92.sh ...................   Passed    0.01 sec
+        Start 482: polynomial_invariant_105.sh
+691/903 Test  #52: convert_diagram_144.sh ..................   Passed    0.01 sec
+        Start  37: convert_diagram_130.sh
+692/903 Test #205: convert_diagram_52.sh ...................   Passed    0.01 sec
+693/903 Test #240: convert_diagram_84.sh ...................   Passed    0.01 sec
+        Start 241: convert_diagram_85.sh
+        Start  61: convert_diagram_152.sh
+694/903 Test #818: polynomial_invariant_408.sh .............   Passed    0.01 sec
+695/903 Test #196: convert_diagram_44.sh ...................   Passed    0.01 sec
+        Start  48: convert_diagram_140.sh
+        Start 495: polynomial_invariant_117.sh
+696/903 Test #482: polynomial_invariant_105.sh .............   Passed    0.01 sec
+        Start 253: convert_diagram_96.sh
+697/903 Test #241: convert_diagram_85.sh ...................   Passed    0.01 sec
+        Start  41: convert_diagram_134.sh
+698/903 Test  #37: convert_diagram_130.sh ..................   Passed    0.02 sec
+699/903 Test  #61: convert_diagram_152.sh ..................   Passed    0.01 sec
+700/903 Test  #48: convert_diagram_140.sh ..................   Passed    0.01 sec
+701/903 Test #495: polynomial_invariant_117.sh .............   Passed    0.01 sec
+702/903 Test #253: convert_diagram_96.sh ...................   Passed    0.01 sec
+        Start 245: convert_diagram_89.sh
+        Start 232: convert_diagram_77.sh
+        Start 512: polynomial_invariant_132.sh
+        Start 184: convert_diagram_33.sh
+        Start 201: convert_diagram_49.sh
+703/903 Test #245: convert_diagram_89.sh ...................   Passed    0.01 sec
+        Start 200: convert_diagram_48.sh
+704/903 Test  #41: convert_diagram_134.sh ..................   Passed    0.01 sec
+705/903 Test #232: convert_diagram_77.sh ...................   Passed    0.01 sec
+706/903 Test #512: polynomial_invariant_132.sh .............   Passed    0.01 sec
+        Start  57: convert_diagram_149.sh
+        Start  39: convert_diagram_132.sh
+        Start 207: convert_diagram_54.sh
+707/903 Test #184: convert_diagram_33.sh ...................   Passed    0.01 sec
+708/903 Test #201: convert_diagram_49.sh ...................   Passed    0.01 sec
+        Start 211: convert_diagram_58.sh
+        Start  65: convert_diagram_156.sh
+709/903 Test #200: convert_diagram_48.sh ...................   Passed    0.01 sec
+        Start 203: convert_diagram_50.sh
+710/903 Test  #57: convert_diagram_149.sh ..................   Passed    0.01 sec
+        Start  34: convert_diagram_128.sh
+711/903 Test  #39: convert_diagram_132.sh ..................   Passed    0.01 sec
+        Start  49: convert_diagram_141.sh
+712/903 Test #207: convert_diagram_54.sh ...................   Passed    0.01 sec
+        Start 193: convert_diagram_41.sh
+713/903 Test #211: convert_diagram_58.sh ...................   Passed    0.01 sec
+        Start 204: convert_diagram_51.sh
+714/903 Test  #65: convert_diagram_156.sh ..................   Passed    0.01 sec
+        Start 188: convert_diagram_37.sh
+715/903 Test #203: convert_diagram_50.sh ...................   Passed    0.01 sec
+        Start  66: convert_diagram_157.sh
+716/903 Test  #34: convert_diagram_128.sh ..................   Passed    0.01 sec
+        Start  55: convert_diagram_147.sh
+717/903 Test  #49: convert_diagram_141.sh ..................   Passed    0.01 sec
+718/903 Test #193: convert_diagram_41.sh ...................   Passed    0.01 sec
+        Start  59: convert_diagram_150.sh
+        Start 209: convert_diagram_56.sh
+719/903 Test #188: convert_diagram_37.sh ...................   Passed    0.01 sec
+720/903 Test #204: convert_diagram_51.sh ...................   Passed    0.01 sec
+        Start  42: convert_diagram_135.sh
+        Start  40: convert_diagram_133.sh
+721/903 Test  #66: convert_diagram_157.sh ..................   Passed    0.01 sec
+        Start 192: convert_diagram_40.sh
+722/903 Test  #55: convert_diagram_147.sh ..................   Passed    0.01 sec
+        Start 214: convert_diagram_60.sh
+723/903 Test  #59: convert_diagram_150.sh ..................   Passed    0.01 sec
+        Start 217: convert_diagram_63.sh
+724/903 Test #209: convert_diagram_56.sh ...................   Passed    0.01 sec
+        Start 208: convert_diagram_55.sh
+725/903 Test  #42: convert_diagram_135.sh ..................   Passed    0.01 sec
+        Start 210: convert_diagram_57.sh
+726/903 Test  #40: convert_diagram_133.sh ..................   Passed    0.01 sec
+        Start 215: convert_diagram_61.sh
+727/903 Test #192: convert_diagram_40.sh ...................   Passed    0.01 sec
+        Start 183: convert_diagram_32.sh
+728/903 Test #214: convert_diagram_60.sh ...................   Passed    0.01 sec
+        Start  60: convert_diagram_151.sh
+729/903 Test #217: convert_diagram_63.sh ...................   Passed    0.01 sec
+        Start  64: convert_diagram_155.sh
+730/903 Test #208: convert_diagram_55.sh ...................   Passed    0.01 sec
+        Start  51: convert_diagram_143.sh
+731/903 Test #210: convert_diagram_57.sh ...................   Passed    0.01 sec
+        Start 479: polynomial_invariant_102.sh
+732/903 Test #215: convert_diagram_61.sh ...................   Passed    0.01 sec
+        Start  38: convert_diagram_131.sh
+733/903 Test #183: convert_diagram_32.sh ...................   Passed    0.01 sec
+        Start  46: convert_diagram_139.sh
+734/903 Test  #60: convert_diagram_151.sh ..................   Passed    0.01 sec
+        Start  68: convert_diagram_159.sh
+735/903 Test  #64: convert_diagram_155.sh ..................   Passed    0.01 sec
+        Start  23: convert_diagram_118.sh
+736/903 Test #479: polynomial_invariant_102.sh .............   Passed    0.01 sec
+        Start   6: convert_diagram_102.sh
+737/903 Test  #51: convert_diagram_143.sh ..................   Passed    0.01 sec
+        Start 187: convert_diagram_36.sh
+738/903 Test  #38: convert_diagram_131.sh ..................   Passed    0.01 sec
+        Start  62: convert_diagram_153.sh
+739/903 Test  #46: convert_diagram_139.sh ..................   Passed    0.01 sec
+        Start  18: convert_diagram_113.sh
+740/903 Test  #23: convert_diagram_118.sh ..................   Passed    0.01 sec
+        Start 515: polynomial_invariant_135.sh
+741/903 Test  #68: convert_diagram_159.sh ..................   Passed    0.01 sec
+742/903 Test   #6: convert_diagram_102.sh ..................   Passed    0.01 sec
+        Start  44: convert_diagram_137.sh
+        Start 206: convert_diagram_53.sh
+743/903 Test #187: convert_diagram_36.sh ...................   Passed    0.01 sec
+        Start  54: convert_diagram_146.sh
+744/903 Test  #62: convert_diagram_153.sh ..................   Passed    0.01 sec
+        Start 197: convert_diagram_45.sh
+745/903 Test  #18: convert_diagram_113.sh ..................   Passed    0.01 sec
+        Start  35: convert_diagram_129.sh
+746/903 Test #515: polynomial_invariant_135.sh .............   Passed    0.01 sec
+        Start  32: convert_diagram_126.sh
+747/903 Test #206: convert_diagram_53.sh ...................   Passed    0.01 sec
+        Start 498: polynomial_invariant_12.sh
+748/903 Test  #44: convert_diagram_137.sh ..................   Passed    0.01 sec
+        Start 485: polynomial_invariant_108.sh
+749/903 Test  #54: convert_diagram_146.sh ..................   Passed    0.01 sec
+        Start 118: convert_diagram_203.sh
+750/903 Test #197: convert_diagram_45.sh ...................   Passed    0.01 sec
+        Start 132: convert_diagram_216.sh
+751/903 Test  #32: convert_diagram_126.sh ..................   Passed    0.01 sec
+        Start 198: convert_diagram_46.sh
+752/903 Test  #35: convert_diagram_129.sh ..................   Passed    0.01 sec
+        Start 194: convert_diagram_42.sh
+753/903 Test #485: polynomial_invariant_108.sh .............   Passed    0.01 sec
+        Start  26: convert_diagram_120.sh
+754/903 Test #498: polynomial_invariant_12.sh ..............   Passed    0.01 sec
+755/903 Test #118: convert_diagram_203.sh ..................   Passed    0.01 sec
+756/903 Test #132: convert_diagram_216.sh ..................   Passed    0.01 sec
+        Start 502: polynomial_invariant_123.sh
+        Start  71: convert_diagram_161.sh
+        Start   5: convert_diagram_101.sh
+757/903 Test #198: convert_diagram_46.sh ...................   Passed    0.01 sec
+        Start 518: polynomial_invariant_138.sh
+758/903 Test #194: convert_diagram_42.sh ...................   Passed    0.01 sec
+        Start  73: convert_diagram_163.sh
+759/903 Test  #26: convert_diagram_120.sh ..................   Passed    0.01 sec
+        Start   7: convert_diagram_103.sh
+760/903 Test  #71: convert_diagram_161.sh ..................   Passed    0.01 sec
+        Start 121: convert_diagram_206.sh
+761/903 Test #502: polynomial_invariant_123.sh .............   Passed    0.01 sec
+        Start  13: convert_diagram_109.sh
+762/903 Test   #5: convert_diagram_101.sh ..................   Passed    0.01 sec
+        Start  16: convert_diagram_111.sh
+763/903 Test  #73: convert_diagram_163.sh ..................   Passed    0.01 sec
+        Start 499: polynomial_invariant_120.sh
+764/903 Test #518: polynomial_invariant_138.sh .............   Passed    0.01 sec
+        Start 127: convert_diagram_211.sh
+765/903 Test   #7: convert_diagram_103.sh ..................   Passed    0.01 sec
+        Start  92: convert_diagram_180.sh
+766/903 Test #121: convert_diagram_206.sh ..................   Passed    0.01 sec
+        Start  70: convert_diagram_160.sh
+767/903 Test  #13: convert_diagram_109.sh ..................   Passed    0.01 sec
+        Start  28: convert_diagram_122.sh
+768/903 Test  #16: convert_diagram_111.sh ..................   Passed    0.01 sec
+        Start 228: convert_diagram_73.sh
+769/903 Test #499: polynomial_invariant_120.sh .............   Passed    0.01 sec
+770/903 Test #127: convert_diagram_211.sh ..................   Passed    0.01 sec
+        Start 492: polynomial_invariant_114.sh
+        Start 225: convert_diagram_70.sh
+771/903 Test  #92: convert_diagram_180.sh ..................   Passed    0.01 sec
+772/903 Test  #70: convert_diagram_160.sh ..................   Passed    0.01 sec
+        Start 136: convert_diagram_22.sh
+        Start 189: convert_diagram_38.sh
+773/903 Test  #28: convert_diagram_122.sh ..................   Passed    0.01 sec
+        Start 185: convert_diagram_34.sh
+774/903 Test #228: convert_diagram_73.sh ...................   Passed    0.01 sec
+        Start  89: convert_diagram_178.sh
+775/903 Test #492: polynomial_invariant_114.sh .............   Passed    0.01 sec
+        Start 199: convert_diagram_47.sh
+776/903 Test #225: convert_diagram_70.sh ...................   Passed    0.01 sec
+        Start 181: convert_diagram_30.sh
+777/903 Test #136: convert_diagram_22.sh ...................   Passed    0.01 sec
+        Start 180: convert_diagram_3.sh
+778/903 Test #189: convert_diagram_38.sh ...................   Passed    0.01 sec
+        Start 176: convert_diagram_26.sh
+779/903 Test #185: convert_diagram_34.sh ...................   Passed    0.01 sec
+780/903 Test  #89: convert_diagram_178.sh ..................   Passed    0.01 sec
+        Start  58: convert_diagram_15.sh
+        Start 190: convert_diagram_39.sh
+781/903 Test #181: convert_diagram_30.sh ...................   Passed    0.01 sec
+        Start  78: convert_diagram_168.sh
+782/903 Test #199: convert_diagram_47.sh ...................   Passed    0.01 sec
+783/903 Test #176: convert_diagram_26.sh ...................   Passed    0.01 sec
+        Start  77: convert_diagram_167.sh
+        Start 138: convert_diagram_221.sh
+784/903 Test #180: convert_diagram_3.sh ....................   Passed    0.01 sec
+785/903 Test  #58: convert_diagram_15.sh ...................   Passed    0.01 sec
+        Start  14: convert_diagram_11.sh
+        Start 223: convert_diagram_69.sh
+786/903 Test #190: convert_diagram_39.sh ...................   Passed    0.01 sec
+        Start  87: convert_diagram_176.sh
+787/903 Test  #78: convert_diagram_168.sh ..................   Passed    0.01 sec
+        Start 508: polynomial_invariant_129.sh
+788/903 Test  #77: convert_diagram_167.sh ..................   Passed    0.01 sec
+        Start  84: convert_diagram_173.sh
+789/903 Test #138: convert_diagram_221.sh ..................   Passed    0.01 sec
+        Start 202: convert_diagram_5.sh
+790/903 Test  #14: convert_diagram_11.sh ...................   Passed    0.01 sec
+791/903 Test #223: convert_diagram_69.sh ...................   Passed    0.01 sec
+        Start  88: convert_diagram_177.sh
+        Start 100: convert_diagram_188.sh
+792/903 Test  #87: convert_diagram_176.sh ..................   Passed    0.01 sec
+        Start  82: convert_diagram_171.sh
+793/903 Test #508: polynomial_invariant_129.sh .............   Passed    0.01 sec
+794/903 Test  #84: convert_diagram_173.sh ..................   Passed    0.01 sec
+        Start 146: convert_diagram_229.sh
+        Start 141: convert_diagram_224.sh
+795/903 Test #202: convert_diagram_5.sh ....................   Passed    0.01 sec
+796/903 Test  #88: convert_diagram_177.sh ..................   Passed    0.01 sec
+        Start  72: convert_diagram_162.sh
+        Start 104: convert_diagram_191.sh
+797/903 Test #100: convert_diagram_188.sh ..................   Passed    0.01 sec
+798/903 Test  #82: convert_diagram_171.sh ..................   Passed    0.01 sec
+        Start 148: convert_diagram_230.sh
+        Start 145: convert_diagram_228.sh
+799/903 Test #146: convert_diagram_229.sh ..................   Passed    0.01 sec
+        Start  74: convert_diagram_164.sh
+800/903 Test #141: convert_diagram_224.sh ..................   Passed    0.01 sec
+801/903 Test  #72: convert_diagram_162.sh ..................   Passed    0.01 sec
+        Start 186: convert_diagram_35.sh
+        Start 227: convert_diagram_72.sh
+802/903 Test #104: convert_diagram_191.sh ..................   Passed    0.01 sec
+        Start  10: convert_diagram_106.sh
+803/903 Test #148: convert_diagram_230.sh ..................   Passed    0.01 sec
+804/903 Test #145: convert_diagram_228.sh ..................   Passed    0.01 sec
+        Start  30: convert_diagram_124.sh
+        Start 137: convert_diagram_220.sh
+805/903 Test  #74: convert_diagram_164.sh ..................   Passed    0.01 sec
+        Start  33: convert_diagram_127.sh
+806/903 Test #227: convert_diagram_72.sh ...................   Passed    0.01 sec
+        Start 117: convert_diagram_202.sh
+807/903 Test #186: convert_diagram_35.sh ...................   Passed    0.01 sec
+808/903 Test  #10: convert_diagram_106.sh ..................   Passed    0.01 sec
+        Start  75: convert_diagram_165.sh
+        Start 213: convert_diagram_6.sh
+809/903 Test  #30: convert_diagram_124.sh ..................   Passed    0.01 sec
+810/903 Test #137: convert_diagram_220.sh ..................   Passed    0.01 sec
+        Start  85: convert_diagram_174.sh
+        Start 123: convert_diagram_208.sh
+811/903 Test  #33: convert_diagram_127.sh ..................   Passed    0.01 sec
+        Start 195: convert_diagram_43.sh
+812/903 Test #117: convert_diagram_202.sh ..................   Passed    0.01 sec
+        Start  47: convert_diagram_14.sh
+813/903 Test  #75: convert_diagram_165.sh ..................   Passed    0.01 sec
+        Start  24: convert_diagram_119.sh
+814/903 Test #213: convert_diagram_6.sh ....................   Passed    0.01 sec
+        Start 111: convert_diagram_198.sh
+815/903 Test  #85: convert_diagram_174.sh ..................   Passed    0.01 sec
+816/903 Test #123: convert_diagram_208.sh ..................   Passed    0.01 sec
+        Start  36: convert_diagram_13.sh
+        Start  21: convert_diagram_116.sh
+817/903 Test #195: convert_diagram_43.sh ...................   Passed    0.01 sec
+818/903 Test  #47: convert_diagram_14.sh ...................   Passed    0.01 sec
+        Start 169: convert_diagram_25.sh
+        Start  25: convert_diagram_12.sh
+819/903 Test  #24: convert_diagram_119.sh ..................   Passed    0.01 sec
+        Start 505: polynomial_invariant_126.sh
+820/903 Test #111: convert_diagram_198.sh ..................   Passed    0.01 sec
+        Start  11: convert_diagram_107.sh
+821/903 Test  #36: convert_diagram_13.sh ...................   Passed    0.01 sec
+        Start  27: convert_diagram_121.sh
+822/903 Test  #21: convert_diagram_116.sh ..................   Passed    0.01 sec
+        Start 131: convert_diagram_215.sh
+823/903 Test #169: convert_diagram_25.sh ...................   Passed    0.01 sec
+        Start 182: convert_diagram_31.sh
+824/903 Test  #25: convert_diagram_12.sh ...................   Passed    0.01 sec
+        Start 218: convert_diagram_64.sh
+825/903 Test #505: polynomial_invariant_126.sh .............   Passed    0.01 sec
+        Start  31: convert_diagram_125.sh
+826/903 Test  #11: convert_diagram_107.sh ..................   Passed    0.01 sec
+        Start   9: convert_diagram_105.sh
+827/903 Test  #27: convert_diagram_121.sh ..................   Passed    0.01 sec
+828/903 Test #131: convert_diagram_215.sh ..................   Passed    0.01 sec
+        Start  86: convert_diagram_175.sh
+        Start 226: convert_diagram_71.sh
+829/903 Test #182: convert_diagram_31.sh ...................   Passed    0.01 sec
+        Start  95: convert_diagram_183.sh
+830/903 Test #218: convert_diagram_64.sh ...................   Passed    0.01 sec
+        Start 179: convert_diagram_29.sh
+831/903 Test  #31: convert_diagram_125.sh ..................   Passed    0.01 sec
+        Start  90: convert_diagram_179.sh
+832/903 Test   #9: convert_diagram_105.sh ..................   Passed    0.01 sec
+        Start  19: convert_diagram_114.sh
+833/903 Test  #86: convert_diagram_175.sh ..................   Passed    0.01 sec
+834/903 Test #226: convert_diagram_71.sh ...................   Passed    0.01 sec
+        Start 147: convert_diagram_23.sh
+        Start 142: convert_diagram_225.sh
+835/903 Test  #95: convert_diagram_183.sh ..................   Passed    0.01 sec
+        Start 231: convert_diagram_76.sh
+836/903 Test #179: convert_diagram_29.sh ...................   Passed    0.01 sec
+        Start 230: convert_diagram_75.sh
+837/903 Test  #90: convert_diagram_179.sh ..................   Passed    0.01 sec
+        Start 229: convert_diagram_74.sh
+838/903 Test  #19: convert_diagram_114.sh ..................   Passed    0.01 sec
+        Start  96: convert_diagram_184.sh
+839/903 Test #147: convert_diagram_23.sh ...................   Passed    0.01 sec
+840/903 Test #142: convert_diagram_225.sh ..................   Passed    0.01 sec
+        Start  17: convert_diagram_112.sh
+        Start 115: convert_diagram_200.sh
+841/903 Test #231: convert_diagram_76.sh ...................   Passed    0.01 sec
+        Start 221: convert_diagram_67.sh
+842/903 Test #230: convert_diagram_75.sh ...................   Passed    0.01 sec
+        Start 143: convert_diagram_226.sh
+843/903 Test #229: convert_diagram_74.sh ...................   Passed    0.01 sec
+        Start 109: convert_diagram_196.sh
+844/903 Test  #96: convert_diagram_184.sh ..................   Passed    0.01 sec
+        Start 122: convert_diagram_207.sh
+845/903 Test  #17: convert_diagram_112.sh ..................   Passed    0.01 sec
+846/903 Test #115: convert_diagram_200.sh ..................   Passed    0.01 sec
+        Start 125: convert_diagram_21.sh
+        Start 119: convert_diagram_204.sh
+847/903 Test #221: convert_diagram_67.sh ...................   Passed    0.01 sec
+        Start 178: convert_diagram_28.sh
+848/903 Test #143: convert_diagram_226.sh ..................   Passed    0.01 sec
+        Start 220: convert_diagram_66.sh
+849/903 Test #109: convert_diagram_196.sh ..................   Passed    0.01 sec
+        Start 129: convert_diagram_213.sh
+850/903 Test #122: convert_diagram_207.sh ..................   Passed    0.01 sec
+        Start  76: convert_diagram_166.sh
+851/903 Test #119: convert_diagram_204.sh ..................   Passed    0.01 sec
+        Start   8: convert_diagram_104.sh
+852/903 Test #125: convert_diagram_21.sh ...................   Passed    0.01 sec
+        Start 144: convert_diagram_227.sh
+853/903 Test #178: convert_diagram_28.sh ...................   Passed    0.01 sec
+        Start 105: convert_diagram_192.sh
+854/903 Test #220: convert_diagram_66.sh ...................   Passed    0.01 sec
+        Start 133: convert_diagram_217.sh
+855/903 Test #129: convert_diagram_213.sh ..................   Passed    0.01 sec
+        Start 224: convert_diagram_7.sh
+856/903 Test  #76: convert_diagram_166.sh ..................   Passed    0.01 sec
+        Start 134: convert_diagram_218.sh
+857/903 Test   #8: convert_diagram_104.sh ..................   Passed    0.01 sec
+        Start 130: convert_diagram_214.sh
+858/903 Test #144: convert_diagram_227.sh ..................   Passed    0.01 sec
+        Start  81: convert_diagram_170.sh
+859/903 Test #105: convert_diagram_192.sh ..................   Passed    0.01 sec
+        Start 191: convert_diagram_4.sh
+860/903 Test #133: convert_diagram_217.sh ..................   Passed    0.01 sec
+        Start 177: convert_diagram_27.sh
+861/903 Test #224: convert_diagram_7.sh ....................   Passed    0.01 sec
+        Start 124: convert_diagram_209.sh
+862/903 Test #134: convert_diagram_218.sh ..................   Passed    0.01 sec
+        Start  99: convert_diagram_187.sh
+863/903 Test #130: convert_diagram_214.sh ..................   Passed    0.01 sec
+        Start 126: convert_diagram_210.sh
+864/903 Test  #81: convert_diagram_170.sh ..................   Passed    0.01 sec
+        Start  94: convert_diagram_182.sh
+865/903 Test #191: convert_diagram_4.sh ....................   Passed    0.01 sec
+        Start  29: convert_diagram_123.sh
+866/903 Test #177: convert_diagram_27.sh ...................   Passed    0.01 sec
+        Start 112: convert_diagram_199.sh
+867/903 Test #124: convert_diagram_209.sh ..................   Passed    0.01 sec
+868/903 Test  #99: convert_diagram_187.sh ..................   Passed    0.01 sec
+        Start  98: convert_diagram_186.sh
+        Start 219: convert_diagram_65.sh
+869/903 Test #126: convert_diagram_210.sh ..................   Passed    0.01 sec
+        Start  93: convert_diagram_181.sh
+870/903 Test  #94: convert_diagram_182.sh ..................   Passed    0.01 sec
+        Start 101: convert_diagram_189.sh
+871/903 Test  #29: convert_diagram_123.sh ..................   Passed    0.01 sec
+        Start 113: convert_diagram_2.sh
+872/903 Test #112: convert_diagram_199.sh ..................   Passed    0.01 sec
+        Start 110: convert_diagram_197.sh
+873/903 Test  #98: convert_diagram_186.sh ..................   Passed    0.01 sec
+        Start  83: convert_diagram_172.sh
+874/903 Test #219: convert_diagram_65.sh ...................   Passed    0.01 sec
+        Start 128: convert_diagram_212.sh
+875/903 Test  #93: convert_diagram_181.sh ..................   Passed    0.01 sec
+        Start 103: convert_diagram_190.sh
+876/903 Test #101: convert_diagram_189.sh ..................   Passed    0.01 sec
+        Start 222: convert_diagram_68.sh
+877/903 Test #110: convert_diagram_197.sh ..................   Passed    0.01 sec
+        Start  22: convert_diagram_117.sh
+878/903 Test #113: convert_diagram_2.sh ....................   Passed    0.01 sec
+879/903 Test  #83: convert_diagram_172.sh ..................   Passed    0.01 sec
+        Start  69: convert_diagram_16.sh
+        Start 149: convert_diagram_231.sh
+880/903 Test #128: convert_diagram_212.sh ..................   Passed    0.01 sec
+        Start 158: convert_diagram_24.sh
+881/903 Test #103: convert_diagram_190.sh ..................   Passed    0.01 sec
+        Start  97: convert_diagram_185.sh
+882/903 Test #222: convert_diagram_68.sh ...................   Passed    0.01 sec
+        Start 116: convert_diagram_201.sh
+883/903 Test  #22: convert_diagram_117.sh ..................   Passed    0.01 sec
+        Start 102: convert_diagram_19.sh
+884/903 Test  #69: convert_diagram_16.sh ...................   Passed    0.01 sec
+885/903 Test #149: convert_diagram_231.sh ..................   Passed    0.01 sec
+        Start 139: convert_diagram_222.sh
+        Start  80: convert_diagram_17.sh
+886/903 Test #158: convert_diagram_24.sh ...................   Passed    0.01 sec
+887/903 Test  #97: convert_diagram_185.sh ..................   Passed    0.01 sec
+        Start 107: convert_diagram_194.sh
+        Start 140: convert_diagram_223.sh
+888/903 Test #116: convert_diagram_201.sh ..................   Passed    0.01 sec
+        Start 120: convert_diagram_205.sh
+889/903 Test #102: convert_diagram_19.sh ...................   Passed    0.01 sec
+        Start 135: convert_diagram_219.sh
+890/903 Test #139: convert_diagram_222.sh ..................   Passed    0.01 sec
+891/903 Test  #80: convert_diagram_17.sh ...................   Passed    0.01 sec
+        Start  15: convert_diagram_110.sh
+        Start 114: convert_diagram_20.sh
+892/903 Test #107: convert_diagram_194.sh ..................   Passed    0.01 sec
+893/903 Test #140: convert_diagram_223.sh ..................   Passed    0.01 sec
+        Start  91: convert_diagram_18.sh
+        Start 108: convert_diagram_195.sh
+894/903 Test #120: convert_diagram_205.sh ..................   Passed    0.01 sec
+        Start  20: convert_diagram_115.sh
+895/903 Test #135: convert_diagram_219.sh ..................   Passed    0.01 sec
+        Start  12: convert_diagram_108.sh
+896/903 Test #114: convert_diagram_20.sh ...................   Passed    0.01 sec
+        Start  79: convert_diagram_169.sh
+897/903 Test  #15: convert_diagram_110.sh ..................   Passed    0.01 sec
+        Start 106: convert_diagram_193.sh
+898/903 Test  #91: convert_diagram_18.sh ...................   Passed    0.01 sec
+899/903 Test #108: convert_diagram_195.sh ..................   Passed    0.01 sec
+900/903 Test  #20: convert_diagram_115.sh ..................   Passed    0.01 sec
+901/903 Test  #12: convert_diagram_108.sh ..................   Passed    0.01 sec
+902/903 Test  #79: convert_diagram_169.sh ..................   Passed    0.01 sec
+903/903 Test #106: convert_diagram_193.sh ..................   Passed    0.01 sec
+
+99% tests passed, 1 tests failed out of 903
+
+Total Test time (real) =  25.81 sec
+
+The following tests FAILED:
+	430 - knotted_core_60.sh (Failed)
+Errors while running CTest

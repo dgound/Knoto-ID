@@ -1,0 +1,8 @@
+Internal ctest changing into directory: /Users/dimos/Documents/GitHub/Knoto-ID/build-pass-local
+Test project /Users/dimos/Documents/GitHub/Knoto-ID/build-pass-local
+    Start 430: knotted_core_60.sh
+1/1 Test #430: knotted_core_60.sh ...............   Passed    0.10 sec
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   0.12 sec

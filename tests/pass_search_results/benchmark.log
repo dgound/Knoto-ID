@@ -1,0 +1,50 @@
+raw monotone-128 sphere {'before': 0.008963167, 'after': 0.009375416}
+raw monotone-128 plane {'before': 0.008109458, 'after': 0.008388167}
+raw monotone-256 sphere {'before': 0.063639333, 'after': 0.061493667}
+raw monotone-256 plane {'before': 0.066457333, 'after': 0.062295375}
+raw monotone-512 sphere {'before': 0.58229275, 'after': 0.5920875}
+raw monotone-512 plane {'before': 0.46199425, 'after': 0.486704166}
+raw monotone-1024 sphere {'before': 8.557296417, 'after': 7.604828125}
+raw monotone-1024 plane {'before': 9.497838333, 'after': 9.061691583}
+raw curve-32-1 sphere {'before': 0.000142833, 'after': 0.0001365}
+raw curve-32-1 plane {'before': 0.000138792, 'after': 0.000148791}
+raw curve-32-2 sphere {'before': 0.000255333, 'after': 0.000238667}
+raw curve-32-2 plane {'before': 0.000239125, 'after': 0.000230125}
+raw curve-60-0 sphere {'before': 0.00052425, 'after': 0.00054825}
+raw curve-60-0 plane {'before': 0.000560375, 'after': 0.00054}
+polynomial 32-1 default sphere {'without_passes': 'ok', 'before': 'ok', 'after_without_passes': 'ok', 'after': 'ok'}
+polynomial 32-1 default plane {'after': 'ok', 'after_without_passes': 'ok', 'before': 'ok', 'without_passes': 'ok'}
+polynomial 32-1 default dbc {'without_passes': 'ok', 'before': 'ok', 'after_without_passes': 'ok', 'after': 'ok'}
+polynomial 32-1 default sphere-arrow {'after': 'ok', 'after_without_passes': 'ok', 'before': 'ok', 'without_passes': 'ok'}
+polynomial 32-1 default plane-arrow {'without_passes': 'ok', 'before': 'ok', 'after_without_passes': 'ok', 'after': 'ok'}
+polynomial 32-1 default knot {'after': 'ok', 'after_without_passes': 'ok', 'before': 'ok', 'without_passes': 'ok'}
+polynomial 32-1 isolated sphere {'without_passes': 'ok', 'before': 'ok', 'after_without_passes': 'ok', 'after': 'ok'}
+polynomial 32-1 isolated plane {'after': 'ok', 'after_without_passes': 'ok', 'before': 'ok', 'without_passes': 'ok'}
+polynomial 32-1 isolated dbc {'without_passes': 'ok', 'before': 'ok', 'after_without_passes': 'ok', 'after': 'ok'}
+polynomial 32-1 isolated sphere-arrow {'after': 'ok', 'after_without_passes': 'ok', 'before': 'ok', 'without_passes': 'ok'}
+polynomial 32-1 isolated plane-arrow {'without_passes': 'ok', 'before': 'ok', 'after_without_passes': 'ok', 'after': 'ok'}
+polynomial 32-1 isolated knot {'after': 'ok', 'after_without_passes': 'ok', 'before': 'ok', 'without_passes': 'ok'}
+polynomial 32-2 default sphere {'without_passes': 'ok', 'before': 'ok', 'after_without_passes': 'ok', 'after': 'ok'}
+polynomial 32-2 default plane {'after': 'ok', 'after_without_passes': 'ok', 'before': 'ok', 'without_passes': 'ok'}
+polynomial 32-2 default dbc {'without_passes': 'ok', 'before': 'ok', 'after_without_passes': 'ok', 'after': 'ok'}
+polynomial 32-2 default sphere-arrow {'after': 'ok', 'after_without_passes': 'ok', 'before': 'ok', 'without_passes': 'ok'}
+polynomial 32-2 default plane-arrow {'without_passes': 'ok', 'before': 'ok', 'after_without_passes': 'ok', 'after': 'ok'}
+polynomial 32-2 default knot {'after': 'ok', 'after_without_passes': 'ok', 'before': 'ok', 'without_passes': 'ok'}
+polynomial 32-2 isolated sphere {'without_passes': 'ok', 'before': 'ok', 'after_without_passes': 'ok', 'after': 'ok'}
+polynomial 32-2 isolated plane {'after': 'ok', 'after_without_passes': 'ok', 'before': 'ok', 'without_passes': 'ok'}
+polynomial 32-2 isolated dbc {'without_passes': 'resource_limit', 'before': 'resource_limit', 'after_without_passes': 'resource_limit', 'after': 'resource_limit'}
+polynomial 32-2 isolated sphere-arrow {'after': 'ok', 'after_without_passes': 'ok', 'before': 'ok', 'without_passes': 'ok'}
+polynomial 32-2 isolated plane-arrow {'without_passes': 'ok', 'before': 'ok', 'after_without_passes': 'ok', 'after': 'ok'}
+polynomial 32-2 isolated knot {'after': 'ok', 'after_without_passes': 'mixed', 'before': 'ok', 'without_passes': 'mixed'}
+polynomial 60-0 default sphere {'without_passes': 'ok', 'before': 'ok', 'after_without_passes': 'ok', 'after': 'ok'}
+polynomial 60-0 default plane {'after': 'ok', 'after_without_passes': 'ok', 'before': 'ok', 'without_passes': 'ok'}
+polynomial 60-0 default dbc {'without_passes': 'resource_limit', 'before': 'resource_limit', 'after_without_passes': 'resource_limit', 'after': 'resource_limit'}
+polynomial 60-0 default sphere-arrow {'after': 'ok', 'after_without_passes': 'ok', 'before': 'ok', 'without_passes': 'ok'}
+polynomial 60-0 default plane-arrow {'without_passes': 'ok', 'before': 'ok', 'after_without_passes': 'ok', 'after': 'ok'}
+polynomial 60-0 default knot {'after': 'ok', 'after_without_passes': 'ok', 'before': 'ok', 'without_passes': 'ok'}
+polynomial 60-0 isolated sphere {'without_passes': 'resource_limit', 'before': 'resource_limit', 'after_without_passes': 'resource_limit', 'after': 'resource_limit'}
+polynomial 60-0 isolated plane {'after': 'resource_limit', 'after_without_passes': 'resource_limit', 'before': 'resource_limit', 'without_passes': 'resource_limit'}
+polynomial 60-0 isolated dbc {'without_passes': 'resource_limit', 'before': 'resource_limit', 'after_without_passes': 'resource_limit', 'after': 'resource_limit'}
+polynomial 60-0 isolated sphere-arrow {'after': 'resource_limit', 'after_without_passes': 'resource_limit', 'before': 'resource_limit', 'without_passes': 'resource_limit'}
+polynomial 60-0 isolated plane-arrow {'without_passes': 'resource_limit', 'before': 'resource_limit', 'after_without_passes': 'resource_limit', 'after': 'resource_limit'}
+polynomial 60-0 isolated knot {'after': 'ok', 'after_without_passes': 'resource_limit', 'before': 'ok', 'without_passes': 'resource_limit'}

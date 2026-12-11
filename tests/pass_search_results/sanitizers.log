@@ -1,0 +1,16 @@
+Internal ctest changing into directory: /Users/dimos/Documents/GitHub/Knoto-ID/build-speed-sanitize
+Test project /Users/dimos/Documents/GitHub/Knoto-ID/build-speed-sanitize
+    Start 897: enhanced_invariant_engines
+1/5 Test #897: enhanced_invariant_engines .......   Passed   37.78 sec
+    Start 898: dbc_frontier_engines
+2/5 Test #898: dbc_frontier_engines .............   Passed    5.22 sec
+    Start 899: pass_moves_invariance
+3/5 Test #899: pass_moves_invariance ............   Passed    3.01 sec
+    Start 900: pass_moves_frontier_selection
+4/5 Test #900: pass_moves_frontier_selection ....   Passed   13.28 sec
+    Start 902: in_place_pass_moves_topology
+5/5 Test #902: in_place_pass_moves_topology .....   Passed  148.85 sec
+
+100% tests passed, 0 tests failed out of 5
+
+Total Test time (real) = 208.16 sec

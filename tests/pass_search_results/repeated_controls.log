@@ -1,0 +1,12 @@
+monotone-256 sphere None {'seconds': {'before': 0.0625789375, 'after': 0.059860083}}
+monotone-256 plane None {'seconds': {'before': 0.0627502915, 'after': 0.059666958}}
+monotone-512 sphere None {'seconds': {'before': 0.543881916, 'after': 0.5256451255}}
+monotone-512 plane None {'seconds': {'before': 0.446251354, 'after': 0.425078625}}
+curve-32-2 knot None {'seconds': {'before': 0.0001670625, 'after': 0.000165427}}
+curve-60-0 sphere default {'polynomial_seconds': {'before': 0.0761556207, 'after': 0.0736971042}, 'pipeline_seconds': {'before': 0.09897009579999999, 'after': 0.09612858760000001}}
+curve-60-0 plane default {'polynomial_seconds': {'before': 0.1511376165, 'after': 0.0719067418}, 'pipeline_seconds': {'before': 0.1743736377, 'after': 0.094207979}}
+curve-32-1 sphere-arrow isolated {'polynomial_seconds': {'before': 0.0395904875, 'after': 0.0164145791}, 'pipeline_seconds': {'before': 0.0401921874, 'after': 0.0169315458}}
+curve-32-1 plane-arrow isolated {'polynomial_seconds': {'before': 0.038801050200000006, 'after': 0.0167815252}, 'pipeline_seconds': {'before': 0.039428712500000004, 'after': 0.0173939625}}
+curve-32-2 dbc default {'polynomial_seconds': {'before': 0.0456159541, 'after': 0.028627162499999997}, 'pipeline_seconds': {'before': 0.0596364291, 'after': 0.0424500042}}
+curve-60-0 knot default {'polynomial_seconds': {'before': 0.0168922374, 'after': 0.017378379200000002}, 'pipeline_seconds': {'before': 0.0340717416, 'after': 0.0349460499}}
+curve-32-1 dbc isolated {'polynomial_seconds': {'before': 0.053781841799999994, 'after': 0.0251839041}, 'pipeline_seconds': {'before': 0.0557217542, 'after': 0.027131058399999998}}

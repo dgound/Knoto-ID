@@ -1,0 +1,392 @@
+[
+  {
+    "input": "pass_runtime_inputs/curve-32-1.xyz",
+    "family": "sphere",
+    "profile": "default",
+    "before": {
+      "peak_states": 39,
+      "max_boundary": 10,
+      "transitions": 626
+    },
+    "after": {
+      "peak_states": 39,
+      "max_boundary": 10,
+      "transitions": 626
+    }
+  },
+  {
+    "input": "pass_runtime_inputs/curve-32-1.xyz",
+    "family": "plane",
+    "profile": "default",
+    "before": {
+      "peak_states": 39,
+      "max_boundary": 10,
+      "transitions": 626
+    },
+    "after": {
+      "peak_states": 39,
+      "max_boundary": 10,
+      "transitions": 626
+    }
+  },
+  {
+    "input": "pass_runtime_inputs/curve-32-1.xyz",
+    "family": "sphere-arrow",
+    "profile": "default",
+    "before": {
+      "peak_states": 66,
+      "max_boundary": 10,
+      "transitions": 910
+    },
+    "after": {
+      "peak_states": 66,
+      "max_boundary": 10,
+      "transitions": 910
+    }
+  },
+  {
+    "input": "pass_runtime_inputs/curve-32-1.xyz",
+    "family": "plane-arrow",
+    "profile": "default",
+    "before": {
+      "peak_states": 66,
+      "max_boundary": 10,
+      "transitions": 910
+    },
+    "after": {
+      "peak_states": 66,
+      "max_boundary": 10,
+      "transitions": 910
+    }
+  },
+  {
+    "input": "pass_runtime_inputs/curve-32-1.xyz",
+    "family": "knot",
+    "profile": "default",
+    "before": {
+      "peak_states": 21,
+      "max_boundary": 8,
+      "transitions": 280
+    },
+    "after": {
+      "peak_states": 21,
+      "max_boundary": 8,
+      "transitions": 280
+    }
+  },
+  {
+    "input": "pass_runtime_inputs/curve-32-1.xyz",
+    "family": "sphere",
+    "profile": "isolated",
+    "before": {
+      "peak_states": 918,
+      "max_boundary": 18,
+      "transitions": 23806
+    },
+    "after": {
+      "peak_states": 918,
+      "max_boundary": 18,
+      "transitions": 23806
+    }
+  },
+  {
+    "input": "pass_runtime_inputs/curve-32-1.xyz",
+    "family": "plane",
+    "profile": "isolated",
+    "before": {
+      "peak_states": 918,
+      "max_boundary": 18,
+      "transitions": 23806
+    },
+    "after": {
+      "peak_states": 918,
+      "max_boundary": 18,
+      "transitions": 23806
+    }
+  },
+  {
+    "input": "pass_runtime_inputs/curve-32-1.xyz",
+    "family": "sphere-arrow",
+    "profile": "isolated",
+    "before": {
+      "peak_states": 1336,
+      "max_boundary": 18,
+      "transitions": 33588
+    },
+    "after": {
+      "peak_states": 1336,
+      "max_boundary": 18,
+      "transitions": 33588
+    }
+  },
+  {
+    "input": "pass_runtime_inputs/curve-32-1.xyz",
+    "family": "plane-arrow",
+    "profile": "isolated",
+    "before": {
+      "peak_states": 1336,
+      "max_boundary": 18,
+      "transitions": 33588
+    },
+    "after": {
+      "peak_states": 1336,
+      "max_boundary": 18,
+      "transitions": 33588
+    }
+  },
+  {
+    "input": "pass_runtime_inputs/curve-32-1.xyz",
+    "family": "knot",
+    "profile": "isolated",
+    "before": {
+      "peak_states": 5,
+      "max_boundary": 6,
+      "transitions": 122
+    },
+    "after": {
+      "peak_states": 5,
+      "max_boundary": 6,
+      "transitions": 122
+    }
+  },
+  {
+    "input": "pass_runtime_inputs/curve-32-2.xyz",
+    "family": "sphere",
+    "profile": "default",
+    "before": {
+      "peak_states": 552,
+      "max_boundary": 14,
+      "transitions": 11334
+    },
+    "after": {
+      "peak_states": 552,
+      "max_boundary": 14,
+      "transitions": 11334
+    }
+  },
+  {
+    "input": "pass_runtime_inputs/curve-32-2.xyz",
+    "family": "plane",
+    "profile": "default",
+    "before": {
+      "peak_states": 552,
+      "max_boundary": 14,
+      "transitions": 11334
+    },
+    "after": {
+      "peak_states": 552,
+      "max_boundary": 14,
+      "transitions": 11334
+    }
+  },
+  {
+    "input": "pass_runtime_inputs/curve-32-2.xyz",
+    "family": "sphere-arrow",
+    "profile": "default",
+    "before": {
+      "peak_states": 552,
+      "max_boundary": 14,
+      "transitions": 11334
+    },
+    "after": {
+      "peak_states": 552,
+      "max_boundary": 14,
+      "transitions": 11334
+    }
+  },
+  {
+    "input": "pass_runtime_inputs/curve-32-2.xyz",
+    "family": "plane-arrow",
+    "profile": "default",
+    "before": {
+      "peak_states": 552,
+      "max_boundary": 14,
+      "transitions": 11334
+    },
+    "after": {
+      "peak_states": 552,
+      "max_boundary": 14,
+      "transitions": 11334
+    }
+  },
+  {
+    "input": "pass_runtime_inputs/curve-32-2.xyz",
+    "family": "knot",
+    "profile": "default",
+    "before": {
+      "peak_states": 24,
+      "max_boundary": 10,
+      "transitions": 410
+    },
+    "after": {
+      "peak_states": 24,
+      "max_boundary": 10,
+      "transitions": 410
+    }
+  },
+  {
+    "input": "pass_runtime_inputs/curve-32-2.xyz",
+    "family": "sphere",
+    "profile": "isolated",
+    "before": {
+      "peak_states": 427,
+      "max_boundary": 16,
+      "transitions": 23052
+    },
+    "after": {
+      "peak_states": 427,
+      "max_boundary": 16,
+      "transitions": 23052
+    }
+  },
+  {
+    "input": "pass_runtime_inputs/curve-32-2.xyz",
+    "family": "plane",
+    "profile": "isolated",
+    "before": {
+      "peak_states": 427,
+      "max_boundary": 16,
+      "transitions": 23052
+    },
+    "after": {
+      "peak_states": 427,
+      "max_boundary": 16,
+      "transitions": 23052
+    }
+  },
+  {
+    "input": "pass_runtime_inputs/curve-32-2.xyz",
+    "family": "sphere-arrow",
+    "profile": "isolated",
+    "before": {
+      "peak_states": 427,
+      "max_boundary": 16,
+      "transitions": 23052
+    },
+    "after": {
+      "peak_states": 427,
+      "max_boundary": 16,
+      "transitions": 23052
+    }
+  },
+  {
+    "input": "pass_runtime_inputs/curve-32-2.xyz",
+    "family": "plane-arrow",
+    "profile": "isolated",
+    "before": {
+      "peak_states": 427,
+      "max_boundary": 16,
+      "transitions": 23052
+    },
+    "after": {
+      "peak_states": 427,
+      "max_boundary": 16,
+      "transitions": 23052
+    }
+  },
+  {
+    "input": "pass_runtime_inputs/curve-32-2.xyz",
+    "family": "knot",
+    "profile": "isolated",
+    "before": {
+      "peak_states": 42,
+      "max_boundary": 10,
+      "transitions": 792
+    },
+    "after": {
+      "peak_states": 42,
+      "max_boundary": 10,
+      "transitions": 792
+    }
+  },
+  {
+    "input": "pass_runtime_inputs/curve-60-0.xyz",
+    "family": "sphere",
+    "profile": "default",
+    "before": {
+      "peak_states": 1422,
+      "max_boundary": 18,
+      "transitions": 105688
+    },
+    "after": {
+      "peak_states": 1422,
+      "max_boundary": 18,
+      "transitions": 105688
+    }
+  },
+  {
+    "input": "pass_runtime_inputs/curve-60-0.xyz",
+    "family": "plane",
+    "profile": "default",
+    "before": {
+      "peak_states": 1422,
+      "max_boundary": 18,
+      "transitions": 105688
+    },
+    "after": {
+      "peak_states": 1422,
+      "max_boundary": 18,
+      "transitions": 105688
+    }
+  },
+  {
+    "input": "pass_runtime_inputs/curve-60-0.xyz",
+    "family": "sphere-arrow",
+    "profile": "default",
+    "before": {
+      "peak_states": 1422,
+      "max_boundary": 18,
+      "transitions": 109632
+    },
+    "after": {
+      "peak_states": 1422,
+      "max_boundary": 18,
+      "transitions": 109632
+    }
+  },
+  {
+    "input": "pass_runtime_inputs/curve-60-0.xyz",
+    "family": "plane-arrow",
+    "profile": "default",
+    "before": {
+      "peak_states": 1422,
+      "max_boundary": 18,
+      "transitions": 109632
+    },
+    "after": {
+      "peak_states": 1422,
+      "max_boundary": 18,
+      "transitions": 109632
+    }
+  },
+  {
+    "input": "pass_runtime_inputs/curve-60-0.xyz",
+    "family": "knot",
+    "profile": "default",
+    "before": {
+      "peak_states": 1876,
+      "max_boundary": 16,
+      "transitions": 25856
+    },
+    "after": {
+      "peak_states": 1876,
+      "max_boundary": 16,
+      "transitions": 25856
+    }
+  },
+  {
+    "input": "pass_runtime_inputs/curve-60-0.xyz",
+    "family": "knot",
+    "profile": "isolated",
+    "before": {
+      "peak_states": 5922,
+      "max_boundary": 18,
+      "transitions": 71306
+    },
+    "after": {
+      "peak_states": 5922,
+      "max_boundary": 18,
+      "transitions": 71306
+    }
+  }
+]

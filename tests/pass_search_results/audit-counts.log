@@ -1,0 +1,5 @@
+1536 enhanced-engine comparisons passed
+3529 diagrams; changed knot/sphere/plane: 178/21/16; 458 invariant comparisons; loop cases 29/1/1
+Frontier selection, RNG, lifted DBC, and polynomial regression checks passed
+3729 audited diagrams; 45396 passes; 23382 local reductions; 3012145 locally retraced darts; loops knot/sphere/plane 985/233/186; 502692 searches; 2566759 queue pops
+Diagram fingerprint: 3308c4199b2bf3b0

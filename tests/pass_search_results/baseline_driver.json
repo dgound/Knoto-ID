@@ -1,0 +1,13 @@
+{
+  "flags": "-O3 -DNDEBUG -std=gnu++14 -isysroot /Library/Developer/CommandLineTools/SDKs/MacOSX27.2.sdk",
+  "compiler": "/Library/Developer/CommandLineTools/usr/bin/c++",
+  "driver_sha256": "b77dd50b32c450290c56a40a7e1ddf46cdaccb489e4f66e720fde56c885efceb",
+  "baseline_commit": "df46742cff1753238d008873c2bb129146064917",
+  "recompiled": [
+    "../src/CMakeFiles/planardiagram_objects.dir/PlanarDiagram.cpp.o",
+    "../src/CMakeFiles/polynomialinvariant_objects.dir/PolynomialInvariant.cpp.o",
+    "../src/CMakeFiles/doublebranchedcover_objects.dir/DoubleBranchedCover.cpp.o",
+    "CMakeFiles/pass_runtime_benchmark.dir/BenchmarkPassRuntime.cpp.o"
+  ],
+  "policy": "Frozen production sources; current timing driver adds sphere-arrow/plane-arrow. Unchanged objects source-verified before reuse."
+}

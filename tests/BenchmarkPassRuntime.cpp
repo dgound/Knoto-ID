@@ -22,11 +22,12 @@ int main(int argc,char** argv)
     }
   const std::string family=argv[2],profile=argv[4],method=argv[5];
   const bool passes=std::atoi(argv[3])!=0,cyclic=family=="knot";
-  const bool planar=family=="plane" || family=="dbc";
+  const bool arrow=family=="sphere-arrow" || family=="plane-arrow";
+  const bool planar=family=="plane" || family=="plane-arrow" || family=="dbc";
   const int timeout=std::atoi(argv[6]),repeats=std::atoi(argv[7]);
   const bool costs=argc==9 && std::string(argv[8])=="--cost";
   const bool diagnostics=argc==9 && std::string(argv[8])=="--stats";
-  if((family!="knot" && family!="sphere" && family!="plane" && family!="dbc") ||
+  if((family!="knot" && family!="sphere" && family!="plane" && family!="dbc" && !arrow) ||
      (profile!="isolated" && profile!="default") ||
      (method!="frontier" && method!="default" && method!="recursive-simplify") || repeats<1 || timeout<1 ||
      (argc==9 && ((!diagnostics && !costs) || (diagnostics && family=="dbc" && method!="recursive-simplify") || repeats!=1))) return 2;
@@ -79,7 +80,7 @@ int main(int argc,char** argv)
             }
           else
             {
-              PolynomialInvariant engine(diagram,planar,false);
+              PolynomialInvariant engine(diagram,planar,arrow);
               engine.set_timeout(timeout);
               try { engine.get_polynomial_recursive(method,true); }
               catch(const std::exception& error) { outcome=error.what(); }
@@ -103,7 +104,7 @@ int main(int argc,char** argv)
             result=double_branched_cover_polynomial(diagram,timeout,method);
           else
             {
-              PolynomialInvariant engine(diagram,planar,false);
+              PolynomialInvariant engine(diagram,planar,arrow);
               engine.set_timeout(timeout);
               result=engine.get_polynomial_recursive(method,true);
             }

@@ -33,6 +33,53 @@ static void dependency_storage()
   }
 }
 
+// Epoch shortcuts must match unconditional pruning, including invalidation,
+// generation reuse, empty/recycled lists and unchanged logical budget counts.
+static void validated_dependencies()
+{
+  pass_moves_detail::PassDependencies pool,reference;
+  pool.resize(31); reference.resize(31);
+  std::vector<int> generation(47,0);
+  std::vector<bool> valid(47,false);
+  std::mt19937 random(615912);
+  const auto keep=[&](const std::pair<int,int>& item) {
+    return valid[item.first] && generation[item.first]==item.second;
+  };
+  for(int i=0;i<50000;++i) {
+    const int f=random()%31,c=random()%47,op=random()%10;
+    if(op<6) {
+      if(!valid[c]) { ++generation[c]; valid[c]=true; }
+      const auto item=std::make_pair(c,generation[c]);
+      pool.append(f,item); reference.append(f,item);
+    } else if(op<8) {
+      if(valid[c]) pool.invalidate();
+      valid[c]=false;
+      if(op==7) ++generation[c];
+    } else if(op==8) {
+      if(pool.prune_validated(f,keep)!=reference.prune(f,keep))
+        throw std::logic_error("validated dependency count");
+      int calls=0;
+      if(pool.prune_validated(f,[&](const std::pair<int,int>& item){ ++calls; return keep(item); }) || calls)
+        throw std::logic_error("unchanged dependency list was rescanned");
+    } else { pool.clear(f); reference.clear(f); }
+    const int begin=i%127==0?0:f,end=i%127==0?31:f+1;
+    for(int face=begin;face<end;++face) {
+      std::vector<std::pair<int,int>> actual,expected;
+      pool.each(face,[&](const std::pair<int,int>& item){ actual.push_back(item); });
+      reference.each(face,[&](const std::pair<int,int>& item){ expected.push_back(item); });
+      if(actual!=expected || pool.size(face)!=reference.size(face))
+        throw std::logic_error("validated dependency FIFO/budget mismatch");
+    }
+    if(i%997==0) {
+      auto copy=pool;
+      copy.invalidate();
+      if(copy.prune_validated(f,keep)!=reference.prune(f,keep))
+        throw std::logic_error("validated dependency copy mismatch");
+      pool.prune_validated(f,keep);
+    }
+  }
+}
+
 // Exercise ties, duplicate inserts, arbitrary erasure, recycling and copies.
 static void priority_storage()
 {
@@ -68,6 +115,7 @@ int main(int argc,char** argv)
   if(argc!=2) return 2;
   try {
     dependency_storage();
+    validated_dependencies();
     priority_storage();
     {
       Polygon polygon(std::string(argv[1])+"/knoodle_runtime_inputs/monotone-128.xyz",true,false);

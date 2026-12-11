@@ -1,0 +1,1 @@
+curve-60-0 knot default {'polynomial_seconds': {'before': 0.01705100215, 'after': 0.017077047900000003}, 'pipeline_seconds': {'before': 0.034324256250000004, 'after': 0.03423407505}}

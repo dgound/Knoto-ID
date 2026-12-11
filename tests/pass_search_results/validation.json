@@ -1,0 +1,14 @@
+{
+  "checks": [
+    "902 of 903 native CTest cases passed on the first run; the remaining unseeded knotted_core_60.sh passed on rerun. Its projection-frequency mismatch was reproduced identically in the frozen baseline and modified engine at seed 1797007571; the polynomial was unchanged. See projection_retry.json and both CTest logs.",
+    "All 23 Python tests passed against a fresh native extension.",
+    "All 5016 stored classification rows matched both raw and frontier-selected invariants: 1137 planar loop-arrow, 1137 DBC, 156 spherical arrow, and 2586 closure rows. The documented A -> A^-1 closure reference conversion is retained.",
+    "3729 audited random diagrams retained the baseline fingerprint 3308c4199b2bf3b0. The same 45396 passes, 23382 local reductions, 502692 searches, 2566759 queue pops and 3012145 retraced darts were observed.",
+    "50000 epoch-validation operations matched unconditional reference pruning, with identical FIFO contents and logical subscription counts across invalidations, generation reuse, clear/recycle and copies. Repeated validated prunes made zero predicate calls.",
+    "The existing independent recursive/exhaustive checks for decorated and annular invariants passed, including cusp algebra, exact large coefficients, annular parity, budget exhaustion and reuse.",
+    "The existing DBC and closed-knot frontier/polynomial regression fixtures passed; the selection policy and its resource budgets were not edited.",
+    "All five ASan/UBSan checks passed: enhanced invariants, DBC frontier, pass invariance, frontier selection and the full randomized topology audit.",
+    "All 14 raw serialized outputs and all 36 frontier selections/scores match the baseline. All completed polynomials match across before/after engines with and without passes, including spherical/planar arrow modes. Both pass engines completed every repetition in 29 groups; seven retained resource-limit outcomes.",
+    "All 26 completed non-DBC frontier workloads retained identical peak state counts, boundary widths and transition counts. DBC frontier counters are not exposed by the diagnostic API; its polynomials, selections and resource outcomes were checked separately."
+  ]
+}
