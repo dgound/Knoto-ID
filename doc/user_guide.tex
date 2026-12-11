@@ -51,7 +51,14 @@
 
 
 \usepackage[protrusion=false]{microtype} %protrusion=false, to avoid problem of alignment in ttfamily when line start with "-"
+\ifdefined\pdftexversion
 \DisableLigatures{family=tt*} %%to avoid -- replaced by en-dash in ttfamily
+\else
+\usepackage{fontspec}
+\setmonofont{lmmono10-regular.otf}[Ligatures=NoCommon,
+  BoldFont=lmmonolt10-bold.otf, ItalicFont=lmmono10-italic.otf,
+  BoldItalicFont=lmmonolt10-boldoblique.otf]
+\fi
 
 \usepackage{verbatim}
 \usepackage{adjustbox}
@@ -112,6 +119,18 @@ $^3$ Center for Integrative Genomics, University of Lausanne, Switzerland.\\
 \newpage
 
 \tableofcontents
+\newpage
+
+\section*{What's new in version 2.1.0}
+\addcontentsline{toc}{section}{What's new in version 2.1.0}
+
+Version 2.1.0 of {\it Knoto-ID} improves simplification and polynomial evaluation for knotoids and their closures. These improvements are shared by the CLI and Python bindings.
+
+\begin{itemize}
+\item {\bf Faster protected pass moves.} Persistent diagram storage, local scheduling and cached searches reduce simplification overhead. Endpoint and planar exterior protections and the frontier selection policy are retained. The pass-rerouting algorithm and implementation optimizations draw on Knoodle~\cite{knoodle2026} and the pass-rerouting component of ReAPR~\cite{cantarella2026reapr}; the native engine does not perform geometric re-embedding.
+\item {\bf Faster decorated frontier evaluation.} Reusable transition buffers improve evaluation of the spherical arrow, planar loop bracket and loop arrow polynomials, and the double branched cover invariant, with the same exact arithmetic and resource limits.
+\end{itemize}
+
 \newpage
 
 \section*{What's new in version 2.0.0}

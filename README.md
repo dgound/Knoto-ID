@@ -43,6 +43,19 @@ guide and examples, are available for Linux, Mac OS X and Windows at
 version 1.4.0, releases are published in this repository at
 <https://github.com/dgound/Knoto-ID/releases>.
 
+## What's new in version 2.1.0
+
+* Faster protected pass-move simplification through persistent diagram
+  storage, local scheduling, and cached searches. Endpoint and planar
+  exterior protections and the frontier selection policy are retained.
+* Faster decorated frontier evaluation for spherical arrow, planar loop
+  bracket and loop arrow, and double branched cover invariants, using
+  reusable transition buffers with the same exact arithmetic and resource
+  limits. These improvements are shared by the CLI and Python bindings.
+* Added references to the ReAPR paper and the Knoodle repository for the
+  pass-rerouting algorithm and implementation optimizations; see
+  [Optional pass-move simplification](#optional-pass-move-simplification).
+
 ## What's new in version 2.0.0
 
 * New exact frontier evaluation of the polynomial invariants, selected
@@ -184,15 +197,23 @@ lifted knot is evaluated with its solid-torus boundary data intact; it is not
 passed to an ordinary knot simplifier. A crossing-free knotoid has DBC
 polynomial `v`, representing the solid-torus core.
 
-The approach follows the pass-rerouting idea in
-[Knoodle's PassSimplifier](https://github.com/HenrikSchumacher/Knoodle/tree/88eae5389fcaba0314e87862f1f97c590cf82fda/src/PlanarDiagramComplex/PassSimplifier).
+The pass-rerouting algorithm and its implementation optimizations are informed
+by Henrik Schumacher and Jason Cantarella's
+[Knoodle repository](https://github.com/HenrikSchumacher/Knoodle), particularly
+its [PassSimplifier](https://github.com/HenrikSchumacher/Knoodle/tree/88eae5389fcaba0314e87862f1f97c590cf82fda/src/PlanarDiagramComplex/PassSimplifier).
+For ReAPR (Re-embedding And Pass Rerouting), see Jason Cantarella,
+Henrik Schumacher, and Clayton Shonkwiler, *Hard unknots are often easy
+from a different perspective* (2026),
+[arXiv:2607.28772v2](https://arxiv.org/abs/2607.28772v2),
+[doi:10.48550/arXiv.2607.28772](https://doi.org/10.48550/arXiv.2607.28772).
+
 The default build uses a native implementation with no Knoodle dependency.
 Its search reuses face incidence and contracts only the moving pass instead
 of rebuilding the dual graph for every candidate. All modes use a single
 bidirectional search with deterministic local arc ordering. This can choose a
 different shortest route from earlier versions and change polynomial frontier
 complexity; the frontier selection guard still compares with the no-pass baseline.
-The native reducer does not include Knoodle's ReAPR or connected-summand machinery, and cannot
+The native reducer does not include ReAPR's geometric re-embedding or Knoodle's connected-summand machinery, and cannot
 guarantee a minimal diagram or fast polynomial evaluation for every input.
 
 The native reducer maintains a persistent oriented ribbon graph: crossing and
