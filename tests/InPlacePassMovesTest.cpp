@@ -2,10 +2,42 @@
 #include "InPlacePassMoves.hh"
 #include <random>
 
+// Compare pooled subscriptions with ordinary FIFO vectors, including pruning
+// across block boundaries, recycled blocks, and independent engine copies.
+static void dependency_storage()
+{
+  pass_moves_detail::PassDependencies pool; pool.resize(31);
+  std::vector<std::vector<std::pair<int,int>>> reference(31);
+  std::mt19937 random(91271);
+  for(int i=0;i<30000;++i) {
+    const int f=random()%31,op=random()%20;
+    if(op<17) {
+      const auto item=std::make_pair(int(random()%100),i);
+      pool.append(f,item); reference[f].push_back(item);
+    } else if(op<19) {
+      const int remainder=random()%3;
+      const auto keep=[&](const std::pair<int,int>& item){ return item.first%3==remainder; };
+      const auto old=reference[f].size();
+      reference[f].erase(std::remove_if(reference[f].begin(),reference[f].end(),
+        [&](const std::pair<int,int>& item){ return !keep(item); }),reference[f].end());
+      if(pool.prune(f,keep)!=old-reference[f].size()) throw std::logic_error("dependency pruning count");
+    } else { pool.clear(f); reference[f].clear(); }
+    std::vector<std::pair<int,int>> actual;
+    pool.each(f,[&](const std::pair<int,int>& item){ actual.push_back(item); });
+    if(actual!=reference[f] || pool.size(f)!=actual.size()) throw std::logic_error("dependency FIFO order");
+    if(i%1000==0) {
+      auto copy=pool; copy.clear(f); copy.append(f,{-1,-1}); actual.clear();
+      pool.each(f,[&](const std::pair<int,int>& item){ actual.push_back(item); });
+      if(actual!=reference[f]) throw std::logic_error("dependency copy shares storage");
+    }
+  }
+}
+
 int main(int argc,char** argv)
 {
   if(argc!=2) return 2;
   try {
+    dependency_storage();
     {
       Polygon polygon(std::string(argv[1])+"/knoodle_runtime_inputs/monotone-128.xyz",true,false);
       auto d=polygon.get_planar_diagram(.23,.47,1,false); d.simplify(); d.create_regions();
@@ -18,6 +50,11 @@ int main(int argc,char** argv)
     std::mt19937 rng(820513);
     std::uniform_real_distribution<double> value(-1,1);
     std::uint64_t passes=0,reductions=0,darts=0,loops[3]={0,0,0},searches=0,pops=0;
+    std::uint64_t fingerprint=14695981039346656037ULL;
+    const auto hash_integer=[&](int value) {
+      const auto bits=static_cast<std::uint32_t>(value);
+      for(int byte=0;byte<4;++byte) { fingerprint^=(bits>>(8*byte))&255; fingerprint*=1099511628211ULL; }
+    };
     int diagrams=0;
     for(int trial=0;trial<700;++trial) {
       int n=8+trial%65;
@@ -37,6 +74,9 @@ int main(int argc,char** argv)
           throw std::logic_error("missed move before export");
         }
         auto cr=engine.export_diagram(); PlanarDiagram result(cr,family==2);
+        hash_integer(cr.size());
+        for(const auto& c:cr) for(int value:{c.arc0,c.arc1,c.arc2,c.arc3,c.region01,c.region12,c.region23,c.region30})
+          hash_integer(value);
         // A fresh exhaustive restart-from-first scheduler is independent of
         // the local worklist and its dependency invalidations. No enabled
         // shortcut or pass may remain when the local engine reports done.
@@ -71,5 +111,10 @@ int main(int argc,char** argv)
              <<" local reductions; "<<darts<<" locally retraced darts; loops knot/sphere/plane "
              <<loops[0]<<"/"<<loops[1]<<"/"<<loops[2]<<"; "<<searches<<" searches; "<<pops<<" queue pops\n";
     for(int family=0;family<3;++family) if(!loops[family]) throw std::logic_error("loop shortcuts untested in a mode");
+    std::cout<<"Diagram fingerprint: "<<std::hex<<fingerprint<<std::dec<<'\n';
+    // Recorded with the frozen pre-bookkeeping engine at 1f4603e. This guards
+    // route/schedule compatibility, which also preserves polynomial frontier
+    // choices; equality of the invariant alone would not catch a regression.
+    if(fingerprint!=0x3308c4199b2bf3b0ULL) throw std::logic_error("pass route/schedule changed from baseline");
   } catch(const std::exception& e) { std::cerr<<e.what()<<'\n'; return 1; }
 }

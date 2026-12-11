@@ -22,6 +22,9 @@ def main():
     parser.add_argument('output', type=Path)
     parser.add_argument('--legacy', type=Path, help='optional older in-place build for the two regression controls')
     parser.add_argument('--section', choices=['simplification', 'polynomial', 'all'], default='all')
+    parser.add_argument('--baseline-commit', help='source revision/provenance of the frozen baseline')
+    parser.add_argument('--require-identical', action='store_true',
+                        help='require identical raw diagrams and frontier selections (bookkeeping-only optimizations)')
     args = parser.parse_args()
     root = Path(__file__).resolve().parent
     binaries = {
@@ -33,7 +36,9 @@ def main():
         binaries['legacy_pass_runtime_benchmark'] = args.legacy.resolve() / 'tests/pass_runtime_benchmark'
     data = dict(platform=platform.platform(), upstream_level=5,
                 upstream_commit='88eae5389fcaba0314e87862f1f97c590cf82fda',
-                baseline_commit='1d1eebe plus frozen single-search local engine; see pass_selection_results/baseline.patch and source_hashes.json',
+                baseline_commit=args.baseline_commit or ((args.before / 'commit.txt').read_text().strip()
+                    if (args.before / 'commit.txt').exists() else 'unspecified; use --baseline-commit'),
+                require_identical=args.require_identical,
                 build_settings={version: (build / 'CMakeCache.txt').read_text()
                                 for version, build in [('before', args.before), ('after', args.after)]},
                 policy='Sequential jobs; same projection (.23,.47,1). Raw simplification excludes projection, '
@@ -74,6 +79,8 @@ def main():
                         row[version] = result
                     if all('diagram_sha256' in row[v] for v in ('before', 'after')):
                         row['identical_diagram'] = row['before']['diagram_sha256'] == row['after']['diagram_sha256']
+                    if args.require_identical:
+                        assert all(row[v]['status']=='ok' for v in ('before', 'after')) and row.get('identical_diagram'), row
                     if family == 'knot':
                         row['knoodle_level5'] = run([binaries['knoodle_level5'], str(original)+'.tsv', 5, 4, '-'], 25)
                         assert row['knoodle_level5']['status'] == 'ok', row
@@ -105,6 +112,8 @@ def main():
                     assert len(polynomials) <= 1, row
                     row['completed_polynomials_match'] = len(polynomials) == 1 if len(completed)>=2 else None
                     row['same_selection'] = row['before'].get('selection') == row['after'].get('selection')
+                    if args.require_identical:
+                        assert all('selection' in row[v] for v in ('before', 'after')) and row['same_selection'], row
                     def selected_cost(result):
                         choice = result['selection']
                         prefix = 'candidate' if choice['kept_candidate'] else 'baseline'

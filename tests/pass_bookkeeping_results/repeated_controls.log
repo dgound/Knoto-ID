@@ -1,0 +1,3 @@
+curve-32-1 sphere None {'seconds': {'before': 0.00013463525, 'after': 0.0001145625}}
+curve-60-0 plane default {'polynomial_seconds': {'before': 0.1751285459, 'after': 0.1734765042}, 'pipeline_seconds': {'before': 0.1990663168, 'after': 0.197456204}}
+curve-32-1 dbc isolated {'polynomial_seconds': {'before': 0.0590622292, 'after': 0.059609454199999995}, 'pipeline_seconds': {'before': 0.061367604, 'after': 0.061820020700000006}}

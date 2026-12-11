@@ -1,0 +1,44 @@
+{
+  "baseline_commit": "1f4603e71a8d65ab14a78c89e9415c9dd37c7962",
+  "files": {
+    "src/InPlacePassMoves.hh": {
+      "before": "602230a3673f50311220057616b34a8354439ef2dc90baa4f481effe10d74ed3",
+      "after": "5016a58920c34fe74c108c47801e059fcfd82d2d95cb758809e661a0cc253776"
+    },
+    "src/PassMoveDependencies.hh": {
+      "before": null,
+      "after": "4102ffa0db2a4a7e1de1127b085b81cc3032dcfb0c89084f9e399c2f868e5637"
+    },
+    "src/PlanarDiagram.hh": {
+      "before": "e1a90bef2ceec1be6da06d96c330ad707a631baae34f9ddc5d0d48b99e940830",
+      "after": "768abdcae5101301edb86c7f106d4f269c4bf854c1d488d263bb59fc3d5a97e2"
+    },
+    "src/PassMoveSelection.hh": {
+      "before": "e9034da88e5a70ecf959bfa68b3f00e8612a36679640c452a4148ce967c723cf",
+      "after": "e9034da88e5a70ecf959bfa68b3f00e8612a36679640c452a4148ce967c723cf"
+    },
+    "src/PlanarDiagram.cpp": {
+      "before": "a4141f5e4b3821b4d934ca16588bfef8dc4772f3f1f9ca662452b038f1854e61",
+      "after": "a4141f5e4b3821b4d934ca16588bfef8dc4772f3f1f9ca662452b038f1854e61"
+    },
+    "tests/InPlacePassMovesTest.cpp": {
+      "before": "3b61befbbf7ea8d4659142de74273494220d7038e97017ebe4cdb0e59163286a",
+      "after": "dc383853771392ab2f178dd8fcd043fb91c0dc4097f8403c9c6f9eebc65ce362"
+    },
+    "tests/benchmark_pass_selection.py": {
+      "before": "d6ff0616b38db91ced2682f57e0f19923bfd1e1b435e3acc5387ed69192a639e",
+      "after": "772e6c70b9a7517f4145e5ec8e632c139cd2a6dcb823a3951bf9218604c04414"
+    },
+    "tests/report_pass_bookkeeping.py": {
+      "before": null,
+      "after": "bc1b9941a88abfd573f95954f8ba9624b7e656f7ee11c6486154d45220c9f96c"
+    },
+    "tests/repeat_pass_bookkeeping.py": {
+      "before": null,
+      "after": "4b6c4c4821e5a24eaa712828f5f963816b276537eff99953656d8d92a0e338b4"
+    }
+  },
+  "classification_input": "bf8feeb4c69811261c5cac0b01765d74919f2f54df9465f4e51aefb0853d12b0",
+  "frozen_diagram_fingerprint": "3308c4199b2bf3b0",
+  "frozen_reference_audit": "closed loop control: 43 collapses, 0 searches\n3729 audited diagrams; 45396 passes; 23382 local reductions; 3012145 locally retraced darts; loops knot/sphere/plane 985/233/186; 502692 searches; 2566759 queue pops\nDiagram fingerprint: 3308c4199b2bf3b0\n"
+}

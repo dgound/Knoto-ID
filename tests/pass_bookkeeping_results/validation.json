@@ -1,0 +1,46 @@
+{
+  "checks": [
+    "All 903 native CTest cases passed.",
+    "All 23 Python tests passed against a fresh native extension, including the existing DBC and knot frontier-regression fixtures.",
+    "All three focused AddressSanitizer/UndefinedBehaviorSanitizer tests passed: pass invariance, frontier selection and the full topology audit.",
+    "All 5016 stored classification rows matched for raw and frontier-selected output: 1137 planar loop-arrow, 1137 DBC, 156 spherical arrow and 2586 closure rows. The first 2430 use stored values directly; closure rows retain the documented A -> A^-1 convention conversion.",
+    "3529 pass-move test diagrams and 458 invariant comparisons passed, including protected loop collapses and direct DBC comparisons.",
+    "3729 randomized topology cases retained exactly the frozen engine output fingerprint 3308c4199b2bf3b0, with identical 45396 passes/shortcuts, 23382 local reductions, 502692 searches and 2566759 queue pops.",
+    "Independent face reconstruction, shortest-distance and disk-certificate oracles, exhaustive fixed-point scheduling and zero-subscription-budget fallback all passed. Debug audits also validate cached arc sides, protected flags and sorted face adjacency after mutations.",
+    "Pooled subscriptions passed 30000 deterministic operations against FIFO vectors, including cross-block pruning, block recycling, empty lists and copy independence.",
+    "The 2982-diagram certificate audit passed all 596400 disk-certificate comparisons.",
+    "All seven actual Knoodle simplify-5 closed controls matched the native output Jones polynomials."
+  ],
+  "binaries": {
+    "python": {
+      "path": "/private/tmp/knotoid-bookkeeping-python/lib/knotoID_cpp.cpython-311-darwin.so",
+      "sha256": "05bfd5c05a6878e72280111e63fa1cb33bf370802bab129f2e45046e3279316d"
+    },
+    "native_topology": {
+      "path": "build-pass-local/tests/in_place_pass_moves_test",
+      "sha256": "a103152dc1cb4435d2c6ff0f5a833dda92443e732a7d36740e51e7f05f99803c"
+    },
+    "native_selection": {
+      "path": "build-pass-local/tests/frontier_selection_test",
+      "sha256": "d29fbb1727bfd68aa3d60da82a8b602e1d644396ec77a98abd0cce2e6b361a77"
+    },
+    "sanitizer_topology": {
+      "path": "build-speed-sanitize/tests/in_place_pass_moves_test",
+      "sha256": "2ea637a3d5c20fd5cbd4d66fa479c06e11fc6721619b9f78f509c3683293be81"
+    },
+    "classification": {
+      "path": "build-pass-local/tests/classification_pass_audit",
+      "sha256": "30817707aee2b6ff9f8b9c6a92de4bfff4c0fe7e7179dcfb322efedc0d153ccc"
+    }
+  },
+  "benchmarks": {
+    "raw_pairs": 21,
+    "identical_raw_diagrams": 21,
+    "polynomial_groups": 24,
+    "identical_frontier_selections": 24,
+    "completed_pairs": 19,
+    "completed_triples": 17,
+    "material_timing_regressions": []
+  },
+  "repeated_controls": "Six alternating before/after blocks. Raw: 201 repetitions per worker, first discarded, median of six worker medians. Polynomial: five repetitions per worker, median of six worker means. All pairs retain equal polynomial and selection."
+}
