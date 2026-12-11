@@ -3,6 +3,7 @@
 
 #include "FrontierJones.hh"
 
+#include <array>
 #include <map>
 #include <set>
 #include <unordered_map>
@@ -79,12 +80,24 @@ namespace decorated_frontier_detail
     int parity;
   };
 
-  inline void add_edge(std::vector<std::vector<HalfEdge> >& graph,
-                       std::vector<int>& edge_parity,
+  // Every transition vertex has degree one (exposed) or two (internal).
+  // Retain insertion order: it fixes path orientation and cusp-word reduction.
+  struct TransitionVertex
+  {
+    std::array<HalfEdge,2> edges;
+    unsigned char count=0;
+    void push_back(const HalfEdge& edge) {
+      if(count==2) throw std::logic_error("Invalid decorated-frontier graph degree");
+      edges[count++]=edge;
+    }
+    std::size_t size() const { return count; }
+    const HalfEdge& operator[](std::size_t i) const { return edges[i]; }
+  };
+
+  inline void add_edge(std::vector<TransitionVertex>& graph,int& edge_count,
                        int from,int to,int word,int parity)
   {
-    const int edge=static_cast<int>(edge_parity.size());
-    edge_parity.push_back(parity&1);
+    const int edge=edge_count++;
     HalfEdge forward={to,edge,word,parity&1};
     HalfEdge backward={from,edge,reverse_word(word),parity&1};
     graph[from].push_back(forward);
@@ -201,6 +214,11 @@ inline std::map<std::pair<int,int>,IntegerLaurent> decorated_frontier(
   std::size_t current_coefficients=1;
   std::size_t current_states=1;
 
+  // Invocation-local scratch survives states, smoothings and crossing steps.
+  std::vector<TransitionVertex> graph;
+  std::vector<int> node_to_exposed;
+  std::vector<char> visited;
+  Key new_key;
   while(!remaining.empty())
     {
       if(timeout>0&&time(NULL)-started>=timeout)
@@ -214,7 +232,7 @@ inline std::map<std::pair<int,int>,IntegerLaurent> decorated_frontier(
       std::map<int,int> old_index;
       for(int i=0;i<old_size;++i) old_index[boundary[i]]=i;
 
-      struct Connection { int first,second,arc; };
+      struct Connection { int first,second,arc,parity; };
       std::vector<Connection> fixed_connections;
       for(int k=0;k<4;++k)
         {
@@ -222,7 +240,7 @@ inline std::map<std::pair<int,int>,IntegerLaurent> decorated_frontier(
           std::map<int,int>::const_iterator old=old_index.find(arc);
           if(old!=old_index.end())
             {
-              Connection edge={old->second,old_size+k,arc};
+              Connection edge={old->second,old_size+k,arc,0};
               fixed_connections.push_back(edge);
             }
           bool local=false;
@@ -232,7 +250,7 @@ inline std::map<std::pair<int,int>,IntegerLaurent> decorated_frontier(
                 local=true;
                 if(j<k)
                   {
-                    Connection edge={old_size+j,old_size+k,arc};
+                    Connection edge={old_size+j,old_size+k,arc,0};
                     fixed_connections.push_back(edge);
                   }
               }
@@ -265,6 +283,22 @@ inline std::map<std::pair<int,int>,IntegerLaurent> decorated_frontier(
       States next;
       std::size_t next_coefficients=0,next_states=0;
 
+      const int node_count=old_size+4;
+      graph.resize(node_count); visited.resize(node_count);
+      new_key.resize(exposed.size()*3);
+      node_to_exposed.assign(node_count,-1);
+      for(std::size_t i=0;i<exposed.size();++i)
+        {
+          if(exposed[i]<0||exposed[i]>=node_count||node_to_exposed[exposed[i]]>=0)
+            throw std::logic_error("Invalid decorated-frontier exposed node");
+          node_to_exposed[exposed[i]]=static_cast<int>(i);
+        }
+      for(Connection& connection:fixed_connections)
+        connection.parity=marked_arcs.count(connection.arc)&1;
+      const int smoothing_words[2][2]={
+        {cusp_letter(crossing,0,1,arrow),cusp_letter(crossing,2,3,arrow)},
+        {cusp_letter(crossing,0,3,arrow),cusp_letter(crossing,1,2,arrow)}};
+
       for(States::const_iterator state=states.begin();state!=states.end();++state)
         for(int smoothing=0;smoothing<2;++smoothing)
           {
@@ -272,9 +306,8 @@ inline std::map<std::pair<int,int>,IntegerLaurent> decorated_frontier(
             if((statistics.transitions&1023)==0&&timeout>0&&time(NULL)-started>=timeout)
               throw std::runtime_error("Decorated frontier: Timeout.");
 
-            const int node_count=old_size+4;
-            std::vector<std::vector<HalfEdge> > graph(node_count);
-            std::vector<int> edge_parity;
+            for(TransitionVertex& vertex:graph) vertex.count=0;
+            int edge_count=0;
             const Key& old_key=state->first;
             if(old_key.size()!=static_cast<std::size_t>(3*old_size))
               throw std::logic_error("Invalid decorated-frontier key size");
@@ -289,36 +322,29 @@ inline std::map<std::pair<int,int>,IntegerLaurent> decorated_frontier(
                     if(old_key[3*partner+1]!=reverse_word(word)||
                        old_key[3*i+2]!=old_key[3*partner+2])
                       throw std::logic_error("Inconsistent decorated-frontier path data");
-                    add_edge(graph,edge_parity,i,partner,word,old_key[3*i+2]);
+                    add_edge(graph,edge_count,i,partner,word,old_key[3*i+2]);
                   }
               }
             for(std::size_t i=0;i<fixed_connections.size();++i)
-              add_edge(graph,edge_parity,fixed_connections[i].first,
+              add_edge(graph,edge_count,fixed_connections[i].first,
                        fixed_connections[i].second,0,
-                       marked_arcs.count(fixed_connections[i].arc)&1);
+                       fixed_connections[i].parity);
 
             if(smoothing==0)
               {
-                add_edge(graph,edge_parity,old_size,old_size+1,
-                         cusp_letter(crossing,0,1,arrow),0);
-                add_edge(graph,edge_parity,old_size+2,old_size+3,
-                         cusp_letter(crossing,2,3,arrow),0);
+                add_edge(graph,edge_count,old_size,old_size+1,
+                         smoothing_words[0][0],0);
+                add_edge(graph,edge_count,old_size+2,old_size+3,
+                         smoothing_words[0][1],0);
               }
             else
               {
-                add_edge(graph,edge_parity,old_size,old_size+3,
-                         cusp_letter(crossing,0,3,arrow),0);
-                add_edge(graph,edge_parity,old_size+1,old_size+2,
-                         cusp_letter(crossing,1,2,arrow),0);
+                add_edge(graph,edge_count,old_size,old_size+3,
+                         smoothing_words[1][0],0);
+                add_edge(graph,edge_count,old_size+1,old_size+2,
+                         smoothing_words[1][1],0);
               }
 
-            std::vector<int> node_to_exposed(node_count,-1);
-            for(std::size_t i=0;i<exposed.size();++i)
-              {
-                if(exposed[i]<0||exposed[i]>=node_count||node_to_exposed[exposed[i]]>=0)
-                  throw std::logic_error("Invalid decorated-frontier exposed node");
-                node_to_exposed[exposed[i]]=static_cast<int>(i);
-              }
             for(int node=0;node<node_count;++node)
               {
                 const std::size_t expected=node_to_exposed[node]>=0 ? 1u : 2u;
@@ -326,8 +352,8 @@ inline std::map<std::pair<int,int>,IntegerLaurent> decorated_frontier(
                   throw std::logic_error("Invalid decorated-frontier graph degree");
               }
 
-            Key new_key(exposed.size()*3,0);
-            std::vector<char> visited(node_count,false);
+            std::fill(new_key.begin(),new_key.end(),0);
+            std::fill(visited.begin(),visited.end(),false);
             int contractible=0,essential=0;
             for(std::size_t start_index=0;start_index<exposed.size();++start_index)
               {

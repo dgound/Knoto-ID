@@ -108,6 +108,10 @@ class InPlacePassEngine {
   std::vector<unsigned char> cache_valid;
   PassDependencies watchers;
   std::size_t subscriptions=0,subscription_limit=0;
+  void invalidate_cache(int start) {
+    if(cache_valid[start]) watchers.invalidate();
+    cache_valid[start]=false;
+  }
   void watch(int f) {
     if(watched_stamp[f]!=watch_epoch) { watched_stamp[f]=watch_epoch; watched.push_back(f); }
   }
@@ -124,7 +128,7 @@ class InPlacePassEngine {
       // Keep the same pruning thresholds and insertion order as the vector
       // cache, while reclaiming whole blocks without copying retained lists.
       if(watchers.size(f)>=static_cast<std::size_t>(watch_prune_at[f])) {
-        subscriptions-=watchers.prune(f,[&](const std::pair<int,int>& item) {
+        subscriptions-=watchers.prune_validated(f,[&](const std::pair<int,int>& item) {
           return cache_valid[item.first] && cache_generation[item.first]==item.second;
         });
         watch_prune_at[f]=std::max<std::size_t>(64,2*watchers.size(f));
@@ -192,7 +196,7 @@ class InPlacePassEngine {
   }
   void erase_node(int c) {
     dirty.erase(c);
-    for(int v:{2*c,2*c+1}) { cache_valid[v]=false; ++cache_generation[v]; queued[v]=false; }
+    for(int v:{2*c,2*c+1}) { invalidate_cache(v); ++cache_generation[v]; queued[v]=false; }
     unlink(2*c); unlink(2*c+1);
     nodes[c].alive=false; free_nodes.push_back(c); --count;
   }
@@ -210,7 +214,7 @@ class InPlacePassEngine {
       }
       watchers.each(f,[&](const std::pair<int,int>& item) {
         if(cache_generation[item.first]==item.second) {
-          cache_valid[item.first]=false; enqueue(item.first);
+          invalidate_cache(item.first); enqueue(item.first);
         }
       });
       watch_prune_at[f]=64;
@@ -292,9 +296,13 @@ class InPlacePassEngine {
           const int f=members[r];
           for(int a:adjacency(f)) {
             if(hidden[a]==epoch) continue;
-            const auto& e=arc_sides[a]; watch(e.left); watch(e.right);
-            if(e.blocked) continue;
-            const int to=e.left==f?e.right:e.left,q=root(to);
+            const auto& e=arc_sides[a];
+            const int to=e.left==f?e.right:e.left;
+            // This face was watched when its component was touched. root()
+            // watches the opposite face on first use; blocked edges still
+            // need that dependency even though they never enter the search.
+            if(e.blocked) { watch(to); continue; }
+            const int q=root(to);
             if(q!=r) visit(Step{a,f,to},q);
           }
         } else {
@@ -303,9 +311,10 @@ class InPlacePassEngine {
           ordered_edges.clear();
           for(int f=members[r];f>=0;f=link[f]) for(int a:adjacency(f)) {
             if(hidden[a]==epoch) continue;
-            const auto& e=arc_sides[a]; watch(e.left); watch(e.right);
-            if(e.blocked) continue;
-            const int to=e.left==f?e.right:e.left,q=root(to);
+            const auto& e=arc_sides[a];
+            const int to=e.left==f?e.right:e.left;
+            if(e.blocked) { watch(to); continue; }
+            const int q=root(to);
             if(q!=r && bfs_seen[side][q]!=epoch) ordered_edges.push_back(Step{a,f,to});
           }
           std::sort(ordered_edges.begin(),ordered_edges.end(),[&](const Step& a,const Step& b){ return order[a.arc]<order[b.arc]; });
