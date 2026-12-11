@@ -148,6 +148,14 @@ baseline pipeline's final random-generator state for reproducibility. `--debug`
 prints the selection and costs. This policy applies with any polynomial method,
 but the estimate targets `--polynomial-method=frontier` (and its `auto` attempt).
 
+When RIII is enabled and the ordinary result has at most 256 crossings, selection
+also tries a pass-only cleanup of that result. This keeps the ordinary RIII
+trajectory available without repeating RIII or restoring the second path search.
+The extra candidate replaces an accepted pass result only if both frontier
+estimates improve further. Larger residual diagrams and calls without RIII skip
+this bounded refinement. The raw pass simplifier is unchanged. This policy is
+shared by the CLI and Python; see the [regression-fix benchmarks](https://github.com/dgound/Knoto-ID/blob/1f4603e/tests/PASS_SELECTION_REFINEMENT.md).
+
 ```sh
 polynomial_invariant --pass-moves --polynomial-method=frontier chain.xyz
 polynomial_invariant --planar --pass-moves --double-branched-cover \
@@ -180,11 +188,32 @@ The approach follows the pass-rerouting idea in
 [Knoodle's PassSimplifier](https://github.com/HenrikSchumacher/Knoodle/tree/88eae5389fcaba0314e87862f1f97c590cf82fda/src/PlanarDiagramComplex/PassSimplifier).
 The default build uses a native implementation with no Knoodle dependency.
 Its search reuses face incidence and contracts only the moving pass instead
-of rebuilding the dual graph for every candidate. Closed spherical knots use
-bidirectional search; decorated diagrams preserve the original shortest-route
-tie-break, because changing it can worsen the polynomial frontier.
+of rebuilding the dual graph for every candidate. All modes use a single
+bidirectional search with deterministic local arc ordering. This can choose a
+different shortest route from earlier versions and change polynomial frontier
+complexity; the frontier selection guard still compares with the no-pass baseline.
 The native reducer does not include Knoodle's ReAPR or connected-summand machinery, and cannot
 guarantee a minimal diagram or fast polynomial evaluation for every input.
+
+The native reducer maintains a persistent oriented ribbon graph: crossing and
+arc identities survive pass moves and local RI/II reductions. Only affected
+face boundaries are retraced; a compact diagram is exported once at completion.
+Failed searches are cached with face dependencies and invalidated by mutations,
+with a linear storage cap. A local queue revisits affected passes and neighboring
+run starts; a fallback sweep handles failures whose dependencies exceed that cap.
+Uniform over/under loops collapse directly without a path search. Protected
+loop collapses require the same supporting-disk certificate as pass rerouting.
+Endpoint-face exclusions, the planar exterior, and the supporting-disk
+certificate are retained. Debug mode independently reconstructs the face
+partition after each mutation and checks searches and disk certificates against
+reference implementations. Frontier selection retains the same acceptance rule,
+including scoring the actual DBC lift. This is an independent native engine;
+it does not implement every simplification used by Knoodle level 5.
+
+See [in-place benchmarks and invariant checks](https://github.com/dgound/Knoto-ID/blob/1f4603e/tests/IN_PLACE_PASS_MOVES.md)
+for the comparison against the preceding rebuilding implementation.
+See [local scheduling and loop-collapse benchmarks](https://github.com/dgound/Knoto-ID/blob/1f4603e/tests/LOCAL_PASS_MOVES.md)
+for the latest comparison against the preceding in-place engine and Knoodle 5.
 
 ### Optional upstream Knoodle backend
 

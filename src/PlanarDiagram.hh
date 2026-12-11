@@ -291,6 +291,7 @@ public:
 
 
 private:
+  void simplify_local(const std::vector<int>* seeds,bool validate);
 
   void initialize();//Evaluate connected_crossing0,1,2,3
   void clean();//remove empty crossings and renumber arcs and renumber regions

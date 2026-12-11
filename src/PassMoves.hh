@@ -24,6 +24,41 @@ struct UnionFind {
 };
 struct Visit { int crossing, slot; };
 
+// On a connected one-component diagram a regular crossing whose four arcs
+// return to itself is the only remaining crossing. Avoid a full diagram count
+// after every local RI/II deletion merely to handle this exceptional case.
+inline int isolated_crossing(std::vector<Crossing>& cr,std::initializer_list<int> nearby)
+{
+  for(int c:nearby)
+    if(c>=0 && cr[c].arc0>=0 && cr[c].arc1>=0 &&
+       cr[c].connected_crossing0==c && cr[c].connected_crossing1==c &&
+       cr[c].connected_crossing2==c && cr[c].connected_crossing3==c) return c;
+  return -1;
+}
+
+// Rerouting produces dense arc labels. Link their two ends directly, without
+// allocating a tree node and a separate vector for every arc.
+inline void initialize_compact(std::vector<Crossing>& cr)
+{
+  std::vector<Visit> first(2*cr.size()+1,Visit{-1,-1});
+  std::vector<unsigned char> counts(first.size(),0);
+  for(int c=0;c<static_cast<int>(cr.size());++c)
+    for(int p=0;p<(cr[c].arc1<0 ? 1 : 4);++p)
+      {
+        const int a=cr[c].get_arc(p);
+        if(a<0 || a>=static_cast<int>(first.size()) || ++counts[a]>2)
+          throw std::logic_error("Pass moves: invalid arc incidence");
+        if(counts[a]==1) first[a]=Visit{c,p};
+        else
+          {
+            cr[c].set_connected_crossing(p,first[a].crossing);
+            cr[first[a].crossing].set_connected_crossing(first[a].slot,c);
+          }
+      }
+  for(unsigned char count:counts)
+    if(count==1) throw std::logic_error("Pass moves: unpaired arc");
+}
+
 // A union of closed faces is a disk precisely when it is a connected surface
 // with one boundary component and Euler characteristic one. Reject pinches at
 // vertices, endpoint-containing faces, and (in the plane) the exterior face.
@@ -73,11 +108,92 @@ inline bool disk_support(std::vector<Crossing>& cr, const std::vector<int>& left
   return true;
 }
 
+// Same disk certificate as above, using reusable direct-index workspaces.
+// Work and resets are proportional to the closed face union, not the diagram.
+// The reference implementation remains available to differential tests.
+class DiskSupport
+{
+  std::vector<int> face_index,vertex_index,edge_seen,edges,vertices,faces;
+  int epoch=0;
+public:
+  DiskSupport(int regions,int arcs,int crossings)
+    :face_index(regions,-1),vertex_index(crossings,-1),edge_seen(arcs,0) {}
+  template<class FaceIncidence>
+  bool check(std::vector<Crossing>& cr,const std::vector<int>& left,
+             const std::vector<int>& right,const std::set<int>& support,bool planar,
+             const FaceIncidence& face_arcs,
+             const std::vector<std::array<int,2>>& ends)
+  {
+    if(support.empty() || (planar && support.count(1))) return false;
+    for(int f:faces) face_index[f]=-1;
+    for(int v:vertices) vertex_index[v]=-1;
+    faces.assign(support.begin(),support.end()); vertices.clear(); edges.clear();
+    ++epoch;
+    for(int i=0;i<static_cast<int>(faces.size());++i) face_index[faces[i]]=i;
+    for(int f:faces)
+      for(int a:face_arcs[f])
+        if(edge_seen[a]!=epoch)
+          {
+            edge_seen[a]=epoch; edges.push_back(a);
+            for(int v:ends[a])
+              if(vertex_index[v]<0)
+                { vertex_index[v]=vertices.size(); vertices.push_back(v); }
+          }
+    if(static_cast<int>(vertices.size())-static_cast<int>(edges.size())+
+       static_cast<int>(faces.size())!=1) return false;
+    UnionFind boundary(vertices.size()),connected(faces.size());
+    std::vector<int> degree(vertices.size(),0);
+    int first_boundary=-1;
+    for(int v:vertices) if(cr[v].arc1<0) return false;
+    for(int a:edges)
+      {
+        const int l=face_index[left[a]],r=face_index[right[a]];
+        if(l>=0 && r>=0) connected.join(l,r);
+        if((l>=0)!=(r>=0))
+          {
+            const int x=vertex_index[ends[a][0]],y=vertex_index[ends[a][1]];
+            ++degree[x]; ++degree[y]; boundary.join(x,y); first_boundary=x;
+          }
+      }
+    if(first_boundary<0) return false;
+    const int boundary_root=boundary.root(first_boundary),face_root=connected.root(0);
+    for(int i=0;i<static_cast<int>(vertices.size());++i)
+      if(degree[i] && (degree[i]!=2 || boundary.root(i)!=boundary_root)) return false;
+    for(int i=0;i<static_cast<int>(faces.size());++i)
+      if(connected.root(i)!=face_root) return false;
+    return true;
+  }
+};
+
+// Compact face incidence avoids one heap allocation per face on every pass.
+struct FaceArcs
+{
+  std::vector<int> offsets,arcs;
+  struct Range
+  {
+    std::vector<int>::const_iterator first,last;
+    std::vector<int>::const_iterator begin() const { return first; }
+    std::vector<int>::const_iterator end() const { return last; }
+  };
+  FaceArcs(const std::vector<int>& left,const std::vector<int>& right,int regions)
+    :offsets(regions+1,0)
+  {
+    for(std::size_t a=0;a<left.size();++a)
+      { ++offsets[left[a]+1]; if(right[a]!=left[a]) ++offsets[right[a]+1]; }
+    for(int f=1;f<=regions;++f) offsets[f]+=offsets[f-1];
+    arcs.resize(offsets.back());
+    auto cursor=offsets;
+    for(int a=0;a<static_cast<int>(left.size());++a)
+      { arcs[cursor[left[a]]++]=a; if(right[a]!=left[a]) arcs[cursor[right[a]]++]=a; }
+  }
+  Range operator[](int f) const { return Range{arcs.begin()+offsets[f],arcs.begin()+offsets[f+1]}; }
+};
+
 // Input has compact, traversal-ordered arc labels and up-to-date regions.
 // Output is assembled simultaneously, so smoothing an old crossing cannot
 // invalidate an arc that a replacement crossing still needs to reference.
 inline bool shorten(std::vector<Crossing>& cr, bool cyclic, bool planar,
-                    std::vector<Crossing>& result)
+                    std::vector<Crossing>& result,std::vector<int>* dirty=nullptr)
 {
   const int n=static_cast<int>(cr.size())-(cyclic?0:2), visits_count=2*n;
   if(n<2) return false;
@@ -124,15 +240,10 @@ inline bool shorten(std::vector<Crossing>& cr, bool cyclic, bool planar,
       for(int p=0;p<4;++p)
         if(protected_faces.count(cr[c].get_region(p,(p+1)%4))) allowed[c]=false;
 
-  std::vector<std::vector<int>> face_arcs(max_region+1);
+  FaceArcs face_arcs(left,right,max_region+1);
   std::vector<std::array<int,2>> ends(arcs,std::array<int,2>{{-1,-1}});
   if(!cyclic || planar)
     {
-      for(int a=0;a<arcs;++a)
-        {
-          face_arcs[left[a]].push_back(a);
-          if(right[a]!=left[a]) face_arcs[right[a]].push_back(a);
-        }
       for(int c=0;c<static_cast<int>(cr.size());++c)
         for(int p=0;p<(cr[c].arc1<0 ? 1 : 4);++p)
           {
@@ -141,6 +252,8 @@ inline bool shorten(std::vector<Crossing>& cr, bool cyclic, bool planar,
           }
     }
   PassSearch search(left,right,max_region+1,protected_faces,cyclic && !planar);
+  DiskSupport certificate(max_region+1,arcs,cr.size());
+  std::vector<int> removed_epoch(cr.size(),0);
   for(int start=0;start<visits_count;++start)
     {
       const Visit initial=visits[start];
@@ -150,12 +263,12 @@ inline bool shorten(std::vector<Crossing>& cr, bool cyclic, bool planar,
       if((cyclic || start>0) && allowed[visits[previous].crossing] &&
          visits[previous].slot%2==parity) continue; // maximal run only
       int length=0;
-      std::set<int> removed, support;
+      std::set<int> support;
       while(length<visits_count && (cyclic || start+length<visits_count))
         {
           const Visit v=visits[(start+length)%visits_count];
-          if(v.slot%2!=parity || !allowed[v.crossing] || removed.count(v.crossing)) break;
-          removed.insert(v.crossing);
+          if(v.slot%2!=parity || !allowed[v.crossing] || removed_epoch[v.crossing]==start+1) break;
+          removed_epoch[v.crossing]=start+1;
           for(int p=0;p<4;++p) support.insert(cr[v.crossing].get_region(p,(p+1)%4));
           ++length;
         }
@@ -165,11 +278,11 @@ inline bool shorten(std::vector<Crossing>& cr, bool cyclic, bool planar,
       std::vector<Step> path;
       if(!search.shortest(start,length,path)) continue;
       for(const Step& step:path) { support.insert(step.from); support.insert(step.to); }
-      if((!cyclic || planar) && !disk_support(cr,left,right,support,planar,face_arcs,ends)) continue;
+      if((!cyclic || planar) && !certificate.check(cr,left,right,support,planar,face_arcs,ends)) continue;
 
       std::vector<Crossing> nodes=cr;
       std::vector<Visit> moving;
-      std::map<int,Visit> inserted;
+      std::vector<Visit> inserted(arcs,Visit{-1,-1});
       for(const Step& step:path)
         {
           const int c=static_cast<int>(nodes.size());
@@ -180,15 +293,15 @@ inline bool shorten(std::vector<Crossing>& cr, bool cyclic, bool planar,
           const int moving_slot=parity ? (left_to_right?3:1) : 0;
           const int stationary_slot=parity ? 0 : (left_to_right?1:3);
           moving.push_back(Visit{c,moving_slot});
-          inserted.emplace(step.arc,Visit{c,stationary_slot});
+          inserted[step.arc]=Visit{c,stationary_slot};
         }
       std::vector<Visit> events;
+      events.reserve(visits_count);
       for(int a=0;a<visits_count;++a)
         {
           if(a==start) events.insert(events.end(),moving.begin(),moving.end());
-          const auto it=inserted.find(a);
-          if(it!=inserted.end()) events.push_back(it->second);
-          if(!removed.count(visits[a].crossing)) events.push_back(visits[a]);
+          if(inserted[a].crossing>=0) events.push_back(inserted[a]);
+          if(removed_epoch[visits[a].crossing]!=start+1) events.push_back(visits[a]);
         }
       // Endpoint arcs are never crossed: their two sides are the same face.
       // Knoto-ID's one-crossing knot convention requires the under-visit first.
@@ -202,6 +315,20 @@ inline bool shorten(std::vector<Crossing>& cr, bool cyclic, bool planar,
           nodes[v.crossing].set_arc((v.slot+2)%4,(i+1)%new_arcs);
         }
       result.clear();
+      // Before this pass the diagram was RI/II-irreducible. Only removed or
+      // newly inserted crossing neighborhoods can enable another reduction.
+      std::vector<bool> affected(nodes.size(),false);
+      for(int c=0;c<static_cast<int>(cr.size());++c)
+        if(removed_epoch[c]==start+1)
+          for(int p=0;p<4;++p) affected[cr[c].get_connected_crossing(p)]=true;
+      for(const Step& step:path)
+        {
+          const int a=step.arc;
+          affected[visits[a].crossing]=true;
+          affected[visits[(a+visits_count-1)%visits_count].crossing]=true;
+        }
+      for(std::size_t c=cr.size();c<nodes.size();++c) affected[c]=true;
+      if(dirty) dirty->clear();
       // Keep traversal order and put endpoints first/last: both the existing
       // RII simplifier and exhaustive smoothing depend on that convention.
       int tail=-1,head=-1;
@@ -211,13 +338,18 @@ inline bool shorten(std::vector<Crossing>& cr, bool cyclic, bool planar,
             if(cr[c].arc0==0) { tail=c; nodes[c].arc0=0; }
             else { head=c; nodes[c].arc0=new_arcs-1; }
           }
-      if(tail>=0) result.push_back(nodes[tail]);
-      std::set<int> emitted;
+      if(tail>=0) { if(dirty && affected[tail]) dirty->push_back(result.size()); result.push_back(nodes[tail]); }
+      std::vector<bool> emitted(nodes.size(),false);
       for(const Visit& v:events)
         {
-          if(emitted.insert(v.crossing).second) result.push_back(nodes[v.crossing]);
+          if(!emitted[v.crossing])
+            {
+              emitted[v.crossing]=true;
+              if(dirty && affected[v.crossing]) dirty->push_back(result.size());
+              result.push_back(nodes[v.crossing]);
+            }
         }
-      if(head>=0) result.push_back(nodes[head]);
+      if(head>=0) { if(dirty && affected[head]) dirty->push_back(result.size()); result.push_back(nodes[head]); }
       return true;
     }
   return false;

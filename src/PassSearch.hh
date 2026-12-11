@@ -17,7 +17,8 @@ class PassSearch
 {
   const std::vector<int>& left;
   const std::vector<int>& right;
-  std::vector<std::vector<Step>> adjacency;
+  std::vector<Step> adjacency;
+  std::vector<int> offsets;
   std::vector<int> stamp,parent,size,tail,next,hidden;
   std::array<std::vector<int>,2> seen,distance,previous;
   std::array<std::vector<Step>,2> via;
@@ -45,14 +46,22 @@ class PassSearch
 public:
   PassSearch(const std::vector<int>& l,const std::vector<int>& r,int regions,
              const std::set<int>& forbidden,bool two_sided=true)
-    :left(l),right(r),adjacency(regions),stamp(regions,0),parent(regions),
+    :left(l),right(r),offsets(regions+1,0),stamp(regions,0),parent(regions),
      size(regions),tail(regions),next(regions),hidden(l.size(),0),bidirectional(two_sided)
   {
     for(int a=0;a<static_cast<int>(l.size());++a)
       if(l[a]!=r[a] && !forbidden.count(l[a]) && !forbidden.count(r[a]))
         {
-          adjacency[l[a]].push_back(Step{a,l[a],r[a]});
-          adjacency[r[a]].push_back(Step{a,r[a],l[a]});
+          ++offsets[l[a]+1]; ++offsets[r[a]+1];
+        }
+    for(int f=1;f<=regions;++f) offsets[f]+=offsets[f-1];
+    adjacency.resize(offsets.back());
+    std::vector<int> cursor=offsets;
+    for(int a=0;a<static_cast<int>(l.size());++a)
+      if(l[a]!=r[a] && !forbidden.count(l[a]) && !forbidden.count(r[a]))
+        {
+          adjacency[cursor[l[a]]++]=Step{a,l[a],r[a]};
+          adjacency[cursor[r[a]]++]=Step{a,r[a],l[a]};
         }
     for(int side=0;side<2;++side)
       {
@@ -89,10 +98,14 @@ public:
             if(distance[0][f]+1>=length) continue;
             ordered_edges.clear();
             for(int member=f;member>=0;member=next[member])
-              for(const Step& step:adjacency[member])
-                if(hidden[step.arc]!=epoch && root(step.to)!=f) ordered_edges.push_back(step);
-            std::sort(ordered_edges.begin(),ordered_edges.end(),
-                      [](const Step& a,const Step& b){ return a.arc<b.arc; });
+              for(int e=offsets[member];e<offsets[member+1];++e)
+                {
+                  const Step& step=adjacency[e];
+                  if(hidden[step.arc]!=epoch && root(step.to)!=f) ordered_edges.push_back(step);
+                }
+            if(next[f]>=0) // Each uncontracted face is already in arc order.
+              std::sort(ordered_edges.begin(),ordered_edges.end(),
+                        [](const Step& a,const Step& b){ return a.arc<b.arc; });
             for(const Step& step:ordered_edges)
               {
                 const int to=root(step.to);
@@ -116,8 +129,9 @@ public:
         next_front.clear();
         for(int f:front[side])
           for(int member=f;member>=0;member=next[member])
-            for(const Step& step:adjacency[member])
+            for(int e=offsets[member];e<offsets[member+1];++e)
               {
+                const Step& step=adjacency[e];
                 if(hidden[step.arc]==epoch) continue;
                 const int to=root(step.to);
                 if(to==f || seen[side][to]==epoch) continue;
