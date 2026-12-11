@@ -4,6 +4,7 @@
 #define KNOTOID_IN_PLACE_PASS_MOVES_HH
 #include "PassMoves.hh"
 #include "PassMoveDependencies.hh"
+#include "PassMovePriorityQueue.hh"
 #include <cstdint>
 #include <limits>
 #include <deque>
@@ -20,7 +21,21 @@ class InPlacePassEngine {
   std::vector<Node> nodes;
   std::vector<int> twin,face,prev,next,slot,free_nodes,free_faces;
   std::vector<std::uint64_t> order;
-  std::vector<std::vector<int>> boundaries;
+  std::vector<int> face_head,face_size;
+  // A face is already a cycle in the ribbon graph. Store only its first dart
+  // and length; retain exactly the former boundary iteration order.
+  struct BoundaryIterator {
+    const InPlacePassEngine* engine; int dart,remaining;
+    int operator*() const { return dart; }
+    BoundaryIterator& operator++() { dart=engine->successor(dart); --remaining; return *this; }
+    bool operator!=(const BoundaryIterator& other) const { return remaining!=other.remaining; }
+  };
+  struct BoundaryRange {
+    const InPlacePassEngine* engine; int head,size;
+    BoundaryIterator begin() const { return {engine,head,size}; }
+    BoundaryIterator end() const { return {engine,-1,0}; }
+  };
+  BoundaryRange boundary(int f) const { return {this,face_head[f],face_size[f]}; }
   // Epoch workspaces: starting a search/certificate never clears the diagram.
   std::vector<int> stamp,parent,members,last,link,perimeter;
   std::array<std::vector<int>,2> bfs_seen,bfs_dist,bfs_prev;
@@ -49,25 +64,25 @@ class InPlacePassEngine {
   }
   void prepare_search() {
     if(!arc_sides.empty()) return;
-    const auto fcap=boundaries.size();
+    const auto fcap=face_head.size();
     stamp.assign(fcap,0); parent.resize(fcap); members.resize(fcap); last.resize(fcap); link.resize(fcap);
     perimeter.resize(fcap);
     for(int side=0;side<2;++side) { bfs_seen[side].assign(fcap,0); bfs_dist[side].resize(fcap); bfs_prev[side].resize(fcap); bfs_via[side].resize(fcap); }
     hidden.assign(next.size(),0);
     arc_sides.resize(next.size()); ordered_arcs.resize(fcap);
-    for(const auto& boundary:boundaries) for(int d:boundary) refresh_arc(arc(d));
+    for(int f=0;f<static_cast<int>(face_head.size());++f) for(int d:boundary(f)) refresh_arc(arc(d));
   }
   const std::vector<int>& adjacency(int f) {
     auto& arcs=ordered_arcs[f];
     if(arcs.empty()) {
-      arcs.reserve(boundaries[f].size());
-      for(int d:boundaries[f]) arcs.push_back(arc(d));
+      arcs.reserve(face_size[f]);
+      for(int d:boundary(f)) arcs.push_back(arc(d));
       std::sort(arcs.begin(),arcs.end(),[&](int a,int b){ return order[a]<order[b]; });
     }
     return arcs;
   }
   void begin_support() {
-    if(support_stamp.empty()) support_stamp.assign(boundaries.size(),0);
+    if(support_stamp.empty()) support_stamp.assign(face_head.size(),0);
     ++support_epoch;
   }
   void add_support(int f,std::vector<int>& fs) {
@@ -118,8 +133,7 @@ class InPlacePassEngine {
     }
   }
   std::vector<int> work,exterior_work;
-  std::set<std::pair<std::uint64_t,int>> dirty;
-  std::vector<unsigned char> dirty_pending;
+  PassMovePriorityQueue dirty;
   bool endpoint(int v) const { return nodes[v/2].endpoint; }
   bool live_dart(int d) const { return d>=0 && nodes[d/4].alive && (!nodes[d/4].endpoint || d%4==0); }
   int in(int v) const { return 4*(v/2)+slot[v]; }
@@ -152,13 +166,12 @@ class InPlacePassEngine {
     if(!cyclic) { order[tail]=0; order[head]=std::numeric_limits<std::uint64_t>::max(); }
     // Relabeling invalidates priority keys, but not the set of scheduled nodes.
     std::vector<int> pending;
-    for(auto item:dirty) { pending.push_back(item.second); dirty_pending[item.second]=false; }
-    dirty.clear(); for(int c:pending) schedule(c);
+    while(!dirty.empty()) pending.push_back(dirty.pop()); for(int c:pending) schedule(c);
   }
   std::uint64_t node_order(int c) const { return std::min(order[2*c],order[2*c+1]); }
   void schedule(int c) {
     if(c>=0 && nodes[c].alive && !nodes[c].endpoint) {
-      if(!dirty_pending[c]) { dirty.insert({node_order(c),c}); dirty_pending[c]=true; }
+      dirty.insert(node_order(c),c);
       enqueue(2*c); enqueue(2*c+1);
     }
   }
@@ -178,7 +191,7 @@ class InPlacePassEngine {
     prev[v]=next[v]=-1;
   }
   void erase_node(int c) {
-    if(dirty_pending[c]) { dirty.erase({node_order(c),c}); dirty_pending[c]=false; }
+    dirty.erase(c);
     for(int v:{2*c,2*c+1}) { cache_valid[v]=false; ++cache_generation[v]; queued[v]=false; }
     unlink(2*c); unlink(2*c+1);
     nodes[c].alive=false; free_nodes.push_back(c); --count;
@@ -190,7 +203,7 @@ class InPlacePassEngine {
     work.clear(); exterior_work.clear();
     const int ext=exterior();
     for(int f:fs) {
-      if(f<0 || boundaries[f].empty()) throw std::logic_error("In-place pass: invalid touched face");
+      if(f<0 || face_size[f]==0) throw std::logic_error("In-place pass: invalid touched face");
       if(!ordered_arcs.empty()) {
         if(ordered_arcs[f].capacity()>64) std::vector<int>().swap(ordered_arcs[f]);
         else ordered_arcs[f].clear();
@@ -202,12 +215,9 @@ class InPlacePassEngine {
       });
       watch_prune_at[f]=64;
       subscriptions-=watchers.size(f); watchers.clear(f);
-      for(int d:boundaries[f]) { work.push_back(d); face[d]=-1; }
-      if(planar && f==ext) exterior_work=boundaries[f];
-      // Keep small reusable buffers, but release large retired boundaries.
-      // Otherwise many recycled face IDs can retain a diagram-sized capacity.
-      if(boundaries[f].capacity()>64) std::vector<int>().swap(boundaries[f]);
-      else boundaries[f].clear();
+      for(int d:boundary(f)) { work.push_back(d); face[d]=-1; }
+      if(planar && f==ext) for(int d:boundary(f)) exterior_work.push_back(d);
+      face_head[f]=-1; face_size[f]=0;
       free_faces.push_back(f);
     }
   }
@@ -216,10 +226,10 @@ class InPlacePassEngine {
     for(int start:work) if(live_dart(start) && face[start]<0) {
       if(free_faces.empty()) throw std::logic_error("In-place pass: exhausted face slots");
       int f=free_faces.back(); free_faces.pop_back();
-      int d=start;
+      int d=start; face_head[f]=start; face_size[f]=0;
       do {
         if(!live_dart(d) || face[d]>=0) throw std::logic_error("In-place pass: incomplete face support");
-        face[d]=f; boundaries[f].push_back(d); ++stats.retraced_darts;
+        face[d]=f; ++face_size[f]; ++stats.retraced_darts;
         // A protected face can grow at a remote corner. This can split a
         // formerly uniform allowed run, creating a new start at the next
         // crossing even when that crossing's own faces did not change.
@@ -246,7 +256,7 @@ class InPlacePassEngine {
   void touch(int f) {
     if(stamp[f]==epoch) return;
     watch(f);
-    stamp[f]=epoch; parent[f]=members[f]=last[f]=f; link[f]=-1; perimeter[f]=boundaries[f].size();
+    stamp[f]=epoch; parent[f]=members[f]=last[f]=f; link[f]=-1; perimeter[f]=face_size[f];
   }
   int root(int f) {
     touch(f); int r=f; while(parent[r]!=r) r=parent[r];
@@ -335,8 +345,8 @@ class InPlacePassEngine {
       } while(v!=first && v!=head);
       if(!cyclic) { ids.push_back(head); left_faces.push_back(left(head)); right_faces.push_back(right(head)); }
       std::set<int> protected_faces;
-      for(int f=0;f<static_cast<int>(boundaries.size());++f) if(forbidden(f)) protected_faces.insert(f);
-      PassSearch oracle(left_faces,right_faces,boundaries.size(),protected_faces,false);
+      for(int f=0;f<static_cast<int>(face_head.size());++f) if(forbidden(f)) protected_faces.insert(f);
+      PassSearch oracle(left_faces,right_faces,face_head.size(),protected_faces,false);
       std::vector<Step> expected;
       bool reference=oracle.shortest(start_index,run.size(),expected);
       if(reference!=found || expected.size()!=path.size()) throw std::logic_error("In-place audit: shortest distance changed");
@@ -356,7 +366,7 @@ class InPlacePassEngine {
   bool disk_impl(const std::vector<int>& fs) {
     if(fs.empty()) return false;
     if(edge_stamp.empty()) {
-      edge_stamp.assign(next.size(),0); vertex_index.assign(nodes.size(),-1); face_index.assign(boundaries.size(),-1);
+      edge_stamp.assign(next.size(),0); vertex_index.assign(nodes.size(),-1); face_index.assign(face_head.size(),-1);
     }
     for(int f:cert_faces) face_index[f]=-1;
     for(int v:vertices) vertex_index[v]=-1;
@@ -366,7 +376,7 @@ class InPlacePassEngine {
     for(int i=0;i<static_cast<int>(cert_faces.size());++i) {
       int f=cert_faces[i]; if(forbidden(f)) return false;
       face_index[f]=i;
-      for(int d:boundaries[f]) {
+      for(int d:boundary(f)) {
         int a=arc(d); if(edge_stamp[a]==certificate_epoch) continue;
         edge_stamp[a]=certificate_epoch; edges.push_back(a);
         for(int c:{a/2,prev[a]/2}) if(vertex_index[c]<0) {
@@ -399,7 +409,7 @@ class InPlacePassEngine {
       std::vector<Crossing> cr(nodes.size());
       std::vector<int> l(next.size(),-1),r(next.size(),-1);
       std::vector<std::array<int,2>> ends(next.size());
-      std::vector<std::vector<int>> incidence(boundaries.size());
+      std::vector<std::vector<int>> incidence(face_head.size());
       for(int c=0;c<static_cast<int>(nodes.size());++c) if(nodes[c].alive) {
         if(!nodes[c].endpoint) cr[c].arc1=0;
         for(int p=0;p<(nodes[c].endpoint?1:4);++p) {
@@ -407,8 +417,8 @@ class InPlacePassEngine {
           ends[a]={{prev[a]/2,a/2}};
         }
       }
-      for(int f=0;f<static_cast<int>(boundaries.size());++f) {
-        for(int d:boundaries[f]) incidence[f].push_back(arc(d));
+      for(int f=0;f<static_cast<int>(face_head.size());++f) {
+        for(int d:boundary(f)) incidence[f].push_back(arc(d));
         std::sort(incidence[f].begin(),incidence[f].end());
         incidence[f].erase(std::unique(incidence[f].begin(),incidence[f].end()),incidence[f].end());
       }
@@ -422,17 +432,16 @@ class InPlacePassEngine {
   }
   void reduce_local() {
     while(!dirty.empty()) {
-      int c=dirty.begin()->second; dirty.erase(dirty.begin());
-      dirty_pending[c]=false;
+      int c=dirty.pop();
       if(!nodes[c].alive) continue;
       std::vector<int> remove;
       // A one-dart face is an empty curl; a two-dart face with matching
       // over/under ends on both edges is a cancellable Reidemeister II bigon.
       for(int p=0;p<4 && remove.empty();++p) {
         int f=face[4*c+p]; if(planar && f==exterior()) continue;
-        if(boundaries[f].size()==1) remove={c};
-        else if(boundaries[f].size()==2) {
-          int d=boundaries[f][0],e=boundaries[f][1],m=(d/4==c?e/4:d/4);
+        if(face_size[f]==1) remove={c};
+        else if(face_size[f]==2) {
+          int d=face_head[f],e=successor(d),m=(d/4==c?e/4:d/4);
           if(m==c || nodes[m].endpoint) continue;
           if((d%2)==(twin[d]%2) && (e%2)==(twin[e]%2)) remove={c,m};
         }
@@ -544,9 +553,9 @@ public:
     const int capacity=2*cr.size()+4,fcap=capacity+4;
     subscription_limit=dependency_multiplier*capacity;
     nodes.resize(capacity); twin.assign(4*capacity,-1); face.assign(4*capacity,-1);
-    dirty_pending.assign(capacity,false);
+    dirty.resize(capacity);
     prev.assign(2*capacity,-1); next=prev; slot=prev; order.resize(2*capacity);
-    boundaries.resize(fcap); watchers.resize(fcap); watched_stamp.assign(fcap,-1);
+    face_head.assign(fcap,-1); face_size.assign(fcap,0); watchers.resize(fcap); watched_stamp.assign(fcap,-1);
     cache_valid.assign(2*capacity,false); cache_generation.assign(2*capacity,0);
     watch_prune_at.assign(fcap,64); retrace_seen.assign(capacity,0);
     loop_stamp.assign(capacity,-1); loop_position.resize(capacity);
@@ -586,7 +595,7 @@ public:
   // Independent full partition oracle for tests/debug. Production uses only
   // affected-face retracing. Also checks incidence and the oriented visit list.
   void audit() const {
-    std::vector<int> oracle(face.size(),-1),mapping(boundaries.size(),-1),listed(face.size(),0);
+    std::vector<int> oracle(face.size(),-1),mapping(face_head.size(),-1),listed(face.size(),0);
     int nf=0,nd=0;
     for(int c=0;c<static_cast<int>(nodes.size());++c) if(nodes[c].alive)
       for(int p=0;p<(nodes[c].endpoint?1:4);++p) {
@@ -602,18 +611,18 @@ public:
         } while(x!=d);
         ++nf;
       }
-    for(int f=0;f<static_cast<int>(boundaries.size());++f) for(int d:boundaries[f])
+    for(int f=0;f<static_cast<int>(face_head.size());++f) for(int d:boundary(f))
       if(!live_dart(d) || face[d]!=f || ++listed[d]!=1) throw std::logic_error("In-place audit: boundary mismatch");
     if(!arc_sides.empty()) {
-      for(const auto& boundary:boundaries) for(int d:boundary) {
+      for(int f=0;f<static_cast<int>(face_head.size());++f) for(int d:boundary(f)) {
         const int a=arc(d),l=left(a),r=right(a);
         const auto& e=arc_sides[a];
         if(e.left!=l || e.right!=r || e.blocked!=(l==r || forbidden(l) || forbidden(r)))
           throw std::logic_error("In-place audit: stale arc protection/adjacency");
       }
-      for(int f=0;f<static_cast<int>(boundaries.size());++f) if(!ordered_arcs[f].empty()) {
+      for(int f=0;f<static_cast<int>(face_head.size());++f) if(!ordered_arcs[f].empty()) {
         std::vector<int> expected;
-        for(int d:boundaries[f]) expected.push_back(arc(d));
+        for(int d:boundary(f)) expected.push_back(arc(d));
         std::sort(expected.begin(),expected.end(),[&](int a,int b){ return order[a]<order[b]; });
         if(expected!=ordered_arcs[f]) throw std::logic_error("In-place audit: stale face ordering");
       }
