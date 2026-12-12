@@ -131,6 +131,46 @@ Version 2.1.0 of {\it Knoto-ID} improves simplification and polynomial evaluatio
 \item {\bf Faster decorated frontier evaluation.} Reusable transition buffers improve evaluation of the spherical arrow, planar loop bracket and loop arrow polynomials, and the double branched cover invariant, with the same exact arithmetic and resource limits.
 \end{itemize}
 
+Selected {\bf polynomial-evaluation speedups from enabling \lstinline{--pass-moves}} with the native 2.1.0 engine and \lstinline{--polynomial-method=frontier}:
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}p{5.2cm}lrrr@{}}
+\hline
+\textbf{Invariant} & \textbf{Benchmark input} & \shortstack[r]{\textbf{Without pass}\\\textbf{moves (ms)}} & \shortstack[r]{\textbf{With pass}\\\textbf{moves (ms)}} & \textbf{Speedup} \\
+\hline
+Spherical knotoid Jones & \texttt{curve-60-0} & 590.98 & 72.88 & $8.11\times$ \\
+Planar knotoid loop bracket & \texttt{curve-60-0} & 580.42 & 71.96 & $8.07\times$ \\
+Spherical knotoid arrow & \texttt{curve-60-0} & 635.94 & 77.27 & $8.23\times$ \\
+Planar knotoid loop arrow & \texttt{curve-60-0} & 694.87 & 78.67 & $8.83\times$ \\
+Double branched cover (DBC) & \texttt{curve-32-2} & 313.47 & 29.44 & $10.65\times$ \\
+Closed-knot Jones (compatibility control) & \texttt{curve-60-0} & 395.63 & 17.02 & $23.24\times$ \\
+\hline
+\end{tabular}
+\end{center}
+
+Times are means of three runs on macOS ARM64 with a Release build, using the same evaluator and default 3D reduction and random Reidemeister III simplification in both columns. Polynomial timing includes evaluator construction and the DBC lift, but excludes projection, simplification, and frontier selection; full-pipeline speedups therefore differ. All paired results have identical polynomial invariants. Gains depend on the input: some diagrams show no benefit, and resource-limited runs are not included in this table. See the \href{https://github.com/dgound/Knoto-ID/blob/bb09172/tests/PASS_SEARCH_FRONTIER.md\#polynomial-and-pipeline-timings}{full benchmark results and methodology}.
+
+The {\bf 121,618-crossing closed-unknot control} (\texttt{monotone-1024}, 1,024 vertices) also completes with native pass moves. In this separate run, 3D reduction and random Reidemeister III moves are disabled so that all projected crossings reach the simplifier.
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}p{7.2cm}rr@{}}
+\hline
+\textbf{Metric} & \textbf{Without pass moves} & \textbf{With pass moves} \\
+\hline
+Crossings after simplification & 118,946 & 0 \\
+Polynomial evaluation & Frontier state limit exceeded & 0.017 ms \\
+Full pipeline, including projection and simplification & Did not complete & 452.90 ms \\
+Jones polynomial & Not computed & $1$ \\
+\hline
+\end{tabular}
+\end{center}
+
+Measured on December 12, 2026 with the same native Release build; pass-move times are means of three completed runs. The no-pass attempt stopped at the state limit, so no numerical speedup or paired polynomial comparison is claimed. This is a constructed one-bridge unknot used as a closure compatibility control, not a representative hard knot. Its expected Jones polynomial is $1$.
+
 \newpage
 
 \section*{What's new in version 2.0.0}
