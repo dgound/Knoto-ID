@@ -56,6 +56,47 @@ version 1.4.0, releases are published in this repository at
   pass-rerouting algorithm and implementation optimizations; see
   [Optional pass-move simplification](#optional-pass-move-simplification).
 
+Selected **polynomial-evaluation speedups from enabling `--pass-moves`**
+with the native 2.1.0 engine and `--polynomial-method=frontier`:
+
+| Invariant | Benchmark input | Without pass moves (ms) | With pass moves (ms) | Speedup |
+|---|---|---:|---:|---:|
+| Spherical knotoid Jones | `curve-60-0` | 590.98 | 72.88 | 8.11× |
+| Planar knotoid loop bracket | `curve-60-0` | 580.42 | 71.96 | 8.07× |
+| Spherical knotoid arrow | `curve-60-0` | 635.94 | 77.27 | 8.23× |
+| Planar knotoid loop arrow | `curve-60-0` | 694.87 | 78.67 | 8.83× |
+| Double branched cover (DBC) | `curve-32-2` | 313.47 | 29.44 | 10.65× |
+| Closed-knot Jones (compatibility control) | `curve-60-0` | 395.63 | 17.02 | 23.24× |
+
+Times are means of three runs on macOS ARM64 with a Release build, using
+the same evaluator and default 3D reduction and random Reidemeister III
+simplification in both columns. Polynomial timing includes evaluator
+construction and the DBC lift, but excludes projection, simplification,
+and frontier selection; full-pipeline speedups therefore differ. All
+paired results have identical polynomial invariants. Gains depend on the
+input: some diagrams show no benefit, and resource-limited runs are not
+included in this table. See the
+[full benchmark results and methodology](https://github.com/dgound/Knoto-ID/blob/bb09172/tests/PASS_SEARCH_FRONTIER.md#polynomial-and-pipeline-timings).
+
+The **121,618-crossing closed-unknot control** (`monotone-1024`, 1,024
+vertices) also completes with native pass moves. In this separate run,
+3D reduction and random Reidemeister III moves are disabled so that all
+projected crossings reach the simplifier.
+
+| Metric | Without pass moves | With pass moves |
+|---|---:|---:|
+| Crossings after simplification | 118,946 | 0 |
+| Polynomial evaluation | Frontier state limit exceeded | 0.017 ms |
+| Full pipeline, including projection and simplification | Did not complete | 452.90 ms |
+| Jones polynomial | Not computed | `1` |
+
+Measured on December 12, 2026 with the same native Release build; pass-move
+times are means of three completed runs. The no-pass attempt stopped at
+the state limit, so no numerical speedup or paired polynomial comparison
+is claimed. This is a constructed one-bridge unknot used as a closure
+compatibility control, not a representative hard knot. Its expected
+Jones polynomial is `1`.
+
 ## What's new in version 2.0.0
 
 * New exact frontier evaluation of the polynomial invariants, selected
