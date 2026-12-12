@@ -43,6 +43,15 @@ guide and examples, are available for Linux, Mac OS X and Windows at
 version 1.4.0, releases are published in this repository at
 <https://github.com/dgound/Knoto-ID/releases>.
 
+## What's new in version 2.1.1
+
+* Fixed a planar `--pass-moves` crash reporting `In-place pass: lost exterior
+  marker`. When a local Reidemeister II reduction removes the entire old
+  exterior boundary, its marker now transfers to the correct surviving face.
+  The fix applies to the CLI and Python bindings, including planar knotoid
+  preprocessing for DBC. Endpoint and planar protections and frontier
+  selection are unchanged.
+
 ## What's new in version 2.1.0
 
 * Faster protected pass-move simplification through persistent diagram

@@ -444,6 +444,7 @@ class InPlacePassEngine {
       int c=dirty.pop();
       if(!nodes[c].alive) continue;
       std::vector<int> remove;
+      int merge_a=-1,merge_b=-1;
       // A one-dart face is an empty curl; a two-dart face with matching
       // over/under ends on both edges is a cancellable Reidemeister II bigon.
       for(int p=0;p<4 && remove.empty();++p) {
@@ -452,14 +453,32 @@ class InPlacePassEngine {
         else if(face_size[f]==2) {
           int d=face_head[f],e=successor(d),m=(d/4==c?e/4:d/4);
           if(m==c || nodes[m].endpoint) continue;
-          if((d%2)==(twin[d]%2) && (e%2)==(twin[e]%2)) remove={c,m};
+          if((d%2)==(twin[d]%2) && (e%2)==(twin[e]%2)) {
+            remove={c,m};
+            merge_a=face[d^2]; merge_b=face[e^2];
+          }
         }
       }
       if(remove.empty()) continue;
       std::vector<int> fs; begin_support();
       std::vector<int> neighbors;
       for(int n:remove) { corners(n,fs); for(int p=0;p<4;++p) neighbors.push_back(twin[4*n+p]/4); }
+      int exterior_replacement=-1;
+      if(planar && remove.size()==2 && (exterior()==merge_a || exterior()==merge_b)) {
+        // RII merges the faces opposite the empty bigon. The exterior can
+        // be a monogon at a removed crossing, with no surviving old dart.
+        // In that case carry its marker into the other merging face, rather
+        // than choosing an arbitrary touched face or relaxing protection.
+        const auto survives=[&](int d) { return d/4!=remove[0] && d/4!=remove[1]; };
+        bool exterior_survives=false;
+        for(int d:boundary(exterior())) if(survives(d)) { exterior_survives=true; break; }
+        if(!exterior_survives) {
+          const int other=exterior()==merge_a?merge_b:merge_a;
+          for(int d:boundary(other)) if(survives(d)) { exterior_replacement=d; break; }
+        }
+      }
       order_support(fs); detach(fs);
+      if(exterior_replacement>=0) exterior_work.push_back(exterior_replacement);
       for(int n:remove) erase_node(n);
       retrace(); ++stats.local_reductions;
       for(int n:neighbors) schedule(n);

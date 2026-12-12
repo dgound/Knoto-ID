@@ -121,6 +121,13 @@ $^3$ Center for Integrative Genomics, University of Lausanne, Switzerland.\\
 \tableofcontents
 \newpage
 
+\section*{What's new in version 2.1.1}
+\addcontentsline{toc}{section}{What's new in version 2.1.1}
+
+Version 2.1.1 fixes a planar \lstinline{--pass-moves} crash reporting \texttt{In-place pass: lost exterior marker}. When a local Reidemeister II reduction removes the entire old exterior boundary, its marker now transfers to the correct surviving face. The fix applies to the CLI and Python bindings, including planar knotoid preprocessing for the double branched cover invariant. Endpoint and planar protections and frontier selection are unchanged.
+
+\newpage
+
 \section*{What's new in version 2.1.0}
 \addcontentsline{toc}{section}{What's new in version 2.1.0}
 

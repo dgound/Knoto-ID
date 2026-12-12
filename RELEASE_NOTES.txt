@@ -1,4 +1,15 @@
 ====================================================================
+Knoto-ID v2.1.1
+====================================================================
+
+* Fixed a planar --pass-moves crash: "In-place pass: lost exterior marker".
+  Local Reidemeister II reductions now transfer the exterior marker to the
+  correct surviving face when every dart on the old boundary is removed.
+  This fixes the CLI and Python bindings, including planar preprocessing
+  for the double branched cover invariant. Endpoint and planar protections
+  and frontier selection are unchanged.
+
+====================================================================
 Knoto-ID v2.1.0
 ====================================================================
 
