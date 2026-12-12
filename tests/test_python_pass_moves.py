@@ -145,6 +145,25 @@ class PassMovesTests(unittest.TestCase):
         self.assertEqual(str(before), str(after))
         self.assertEqual(str(after), str(kn.Polynomial("v", ["A", "v"])))
 
+    def test_planar_exterior_marker_crash_cases(self):
+        fixtures = (
+            ('chain_93.xyz', 1034193403,
+             (-0.37236795004120277, 0.07641441922312955, 0.9249340226831881),
+             '-A^(-16)+A^(-12)+A^(-4)'),
+            ('chain_398.xyz', 2573540174,
+             (-0.0679622364016421, 0.5525832317391631, -0.8306821933952779), '1'),
+        )
+        for filename, seed, direction, expected in fixtures:
+            with self.subTest(curve=filename):
+                points = np.loadtxt(Path(__file__).parent / 'input/exterior_marker' / filename)
+                polygon = kn.Polygon(points, False)
+                polygon.simplify_polygon(*direction)
+                diagram = polygon.get_planar_diagram(*direction, True)
+                kn.set_seed(seed)
+                diagram.simplify_with_frontier_selection()
+                result = kn.PolynomialInvariant(diagram, True, True).get_polynomial_recursive('frontier')
+                self.assertEqual(str(result), str(kn.Polynomial(expected, ['A'])))
+
 
 if __name__ == "__main__":
     unittest.main()
