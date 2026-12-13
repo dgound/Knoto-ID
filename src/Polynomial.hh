@@ -60,6 +60,8 @@ public:
   static Polynomial from_integer_laurent(const IntegerLaurent& value,
                                          const std::vector<std::string>& variables,
                                          const std::vector<long>& fixed_exponents);
+  // Accumulate exactly. Fixed exponents follow get_variable_names() order.
+  void add_integer_laurent(const IntegerLaurent& value,std::vector<long> exponents);
   //not used// void multiply_monomial(double coefficient,long n,long m);//multiply by coefficient*x^n*y^m
 
 

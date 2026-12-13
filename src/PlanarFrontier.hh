@@ -105,6 +105,9 @@ inline Polynomial assemble_decorated_frontier(
 {
   const std::vector<long> zero_exponents(variables.size(),0);
   Polynomial result=Polynomial::from_integer_laurent(IntegerLaurent(),variables,zero_exponents);
+  // Polynomial sorts its variables. Resolve the fixed exponents in that
+  // order once per group, then accumulate directly into the exact result.
+  const auto ordered=result.get_variable_names();
   for(std::map<std::pair<int,int>,IntegerLaurent>::const_iterator it=terms.begin();it!=terms.end();++it)
     {
       IntegerLaurent value=it->second;
@@ -126,7 +129,7 @@ inline Polynomial assemble_decorated_frontier(
       if(!arrow||word==0||cyclic)
         {
           if(loops>0)
-            exponents[frontier_variable_index(variables,"v")]=loops;
+            exponents[frontier_variable_index(ordered,"v")]=loops;
         }
       else
         {
@@ -145,9 +148,9 @@ inline Polynomial assemble_decorated_frontier(
             variable=(word<0?"m":"w")+std::to_string(pair_index);
           else
             variable="L"+std::to_string(pair_index);
-          exponents[frontier_variable_index(variables,variable)]=exponent;
+          exponents[frontier_variable_index(ordered,variable)]=exponent;
         }
-      result.add(Polynomial::from_integer_laurent(value,variables,exponents),true);
+      result.add_integer_laurent(value,std::move(exponents));
     }
   return result;
 }

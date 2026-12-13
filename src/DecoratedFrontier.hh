@@ -3,14 +3,12 @@
 
 #include "FrontierJones.hh"
 #include "DecoratedOrder.hh"
-#include "DecoratedLaurent.hh"
+#include "DecoratedStates.hh"
 
 #include <array>
 #include <cmath>
-#include <boost/container/small_vector.hpp>
 #include <map>
 #include <set>
-#include <unordered_map>
 #include <utility>
 #include <vector>
 #include <limits>
@@ -84,13 +82,6 @@ namespace decorated_frontier_detail
     if(from_incoming!=to_incoming) return 0;
     return to==(from+1)%4 ? -1 : 1;
   }
-
-  // Two integers per boundary port: (2*partner + marked parity, cusp word).
-  typedef std::vector<int> Key;
-  // Nearly every pairing has just one winding number. Keep that Laurent
-  // polynomial inline, growing to sorted storage only for additional terms.
-  using WindingTerms=boost::container::small_vector<std::pair<int,Laurent>,1>;
-  typedef std::unordered_map<Key,WindingTerms,FrontierPairingHash> States;
 
   // Ports 0..3 belong to this crossing. Higher indices refer to the next
   // boundary, including both terminals. Each link is oriented away from its
@@ -264,7 +255,10 @@ inline Sweep::Sweep(const std::vector<Crossing>& crossings,bool cyclic,
         initial[2*arc_index]=2*terminal_index;
       }
 
-  states[initial].emplace_back(0,Laurent(1));
+  states.width=initial.size();
+  states.store(0,initial);
+  states.terms.emplace_back();
+  states.terms.back().emplace_back(0,Laurent(1));
   steps=static_cast<long>(remaining.size());
   ordered=order_crossings(crossings,remaining,cyclic,deadline,adaptive ? &work : nullptr);
 }
@@ -278,6 +272,8 @@ inline bool Sweep::advance(const std::vector<Crossing>& crossings,bool arrow,
   std::vector<int> remap,marked;
   Laurent scratch;
   Key new_key;
+  States next;
+  StateIndex index;
   while(!remaining.empty())
     {
       if(deadline.expired())
@@ -339,8 +335,7 @@ inline bool Sweep::advance(const std::vector<Crossing>& crossings,bool arrow,
 
       statistics.max_boundary=std::max(statistics.max_boundary,
           std::max(boundary.size(),next_boundary.size()));
-      States next;
-      next.reserve(std::min(max_states,states.size()*2));
+      index.reset(next,exposed.size()*2,std::min(max_states,current_states*2));
       std::size_t next_coefficients=0,next_states=0;
 
       // Precompute the index permutation and the parity contribution of
@@ -377,11 +372,13 @@ inline bool Sweep::advance(const std::vector<Crossing>& crossings,bool arrow,
         {cusp_letter(crossing,0,1,arrow),cusp_letter(crossing,2,3,arrow)},
         {cusp_letter(crossing,0,3,arrow),cusp_letter(crossing,1,2,arrow)}};
 
-      for(auto& state:states)
+      if(states.width!=static_cast<std::size_t>(2*old_size))
+        throw std::logic_error("Invalid decorated-frontier key size");
+      for(std::size_t row=0;row<states.terms.size();++row)
         {
-          const Key& key=state.first;
-          if(key.size()!=static_cast<std::size_t>(2*old_size))
-            throw std::logic_error("Invalid decorated-frontier key size");
+          auto& sources=states.terms[row];
+          if(sources.empty()) continue;
+          const int* key=states.key(row);
           Ports base=fixed;
           for(int i=0;i<old_size;++i)
             {
@@ -404,11 +401,9 @@ inline bool Sweep::advance(const std::vector<Crossing>& crossings,bool arrow,
               smooth(ports,new_key,smoothing?1:2,smoothing?2:3,smoothing_words[smoothing][1],contractible,essential);
 
               const int shift=1-smoothing;
-              auto destination=next.find(new_key);
-              if(destination==next.end())
-                destination=next.emplace(new_key,WindingTerms()).first;
-              auto& terms=destination->second;
-              for(auto& source:state.second)
+              const auto destination=index.find_or_insert(next,new_key);
+              auto& terms=next.terms[destination];
+              for(auto& source:sources)
                 {
                   const int winding=source.first+essential;
                   auto target=std::lower_bound(terms.begin(),terms.end(),winding,
@@ -438,11 +433,11 @@ inline bool Sweep::advance(const std::vector<Crossing>& crossings,bool arrow,
                       --next_states;
                     }
                 }
-              if(terms.empty()) next.erase(destination);
+              if(terms.empty()) index.erase_empty(new_key,destination);
             }
         }
 
-      states.swap(next);
+      std::swap(states,next);
       boundary.swap(next_boundary);
       recent_states=0.75*recent_states+0.25*current_states;
       recent_coefficients=0.75*recent_coefficients+0.25*current_coefficients;
@@ -450,6 +445,8 @@ inline bool Sweep::advance(const std::vector<Crossing>& crossings,bool arrow,
       current_states=next_states;
       if(statistics.transitions>=stop_after) break;
     }
+  // Drop spare key blocks before the sweep is parked or assembled.
+  states.trim();
   return remaining.empty();
 }
 
@@ -462,22 +459,24 @@ inline Sweep::Result Sweep::finish(bool cyclic) const
       result[std::make_pair(0,0)]=IntegerLaurent(1);
       return result;
     }
-  for(States::const_iterator state=states.begin();state!=states.end();++state)
+  for(std::size_t row=0;row<states.terms.size();++row)
     {
+      if(states.terms[row].empty()) continue;
+      const int* key=states.key(row);
       int cusp_word=0;
       if(cyclic)
         {
-          if(!state->first.empty())
+          if(states.width!=0)
             throw std::logic_error("Unexpected decorated frontier boundary for knot");
         }
       else
         {
-          if(state->first.size()!=4||state->first[0]/2!=1||state->first[2]/2!=0)
+          if(states.width!=4||key[0]/2!=1||key[2]/2!=0)
             throw std::logic_error("Unexpected decorated frontier boundary for open diagram");
-          cusp_word=state->first[1];
+          cusp_word=key[1];
         }
-      for(WindingTerms::const_iterator q=state->second.begin();q!=state->second.end();++q)
-        result[std::make_pair(cusp_word,q->first)].add_shifted(expand_exponents(q->second.dense(),steps),0);
+      for(const auto& term:states.terms[row])
+        result[std::make_pair(cusp_word,term.first)].add_shifted(expand_exponents(term.second.dense(),steps),0);
     }
   return result;
 }
