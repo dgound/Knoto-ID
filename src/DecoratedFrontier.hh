@@ -9,6 +9,7 @@
 #include <cmath>
 #include <map>
 #include <set>
+#include <type_traits>
 #include <utility>
 #include <vector>
 #include <limits>
@@ -89,7 +90,8 @@ namespace decorated_frontier_detail
   struct Link { int to,word,parity; };
   using Ports=std::array<Link,4>;
 
-  inline void connect(Ports& ports,Key& key,int from,int to,int word,int parity)
+  template<class BoundaryKey>
+  inline void connect(Ports& ports,BoundaryKey& key,int from,int to,int word,int parity)
   {
     if(from<4) ports[from]={to,word,parity};
     else if(to>=4)
@@ -99,7 +101,8 @@ namespace decorated_frontier_detail
       }
   }
 
-  inline void smooth(Ports& ports,Key& key,int a,int b,int letter,
+  template<class BoundaryKey>
+  inline void smooth(Ports& ports,BoundaryKey& key,int a,int b,int letter,
                      int& contractible,int& essential)
   {
     const Link left=ports[a],right=ports[b];
@@ -137,12 +140,13 @@ namespace decorated_frontier_detail
 {
 // A checkpoint contains only the exact boundary after a complete crossing.
 // Transition scratch is never shared between diagrams or saved on a pause.
-struct Sweep
+template<class BoundaryKey>
+struct SweepImpl
 {
   using Result=std::map<std::pair<int,int>,IntegerLaurent>;
   std::vector<int> remaining,boundary;
   std::set<int> active;
-  States states;
+  StateLayer<BoundaryKey> states;
   std::size_t current_coefficients=1,current_states=1;
   long steps=0;
   bool ordered=false;
@@ -181,14 +185,14 @@ struct Sweep
   // A short tail can still be expensive if every layer carries many long
   // polynomials. Require both the ordering estimate and the projected
   // coefficient traffic to favor a parked checkpoint before switching late.
-  bool cheaper_tail_than(const Sweep& leader,double priority,double leader_priority) const
+  bool cheaper_tail_than(const SweepImpl& leader,double priority,double leader_priority) const
   {
     return priority<leader_priority && work<leader.work &&
            double(current_coefficients)*remaining.size() <
            double(leader.current_coefficients)*leader.remaining.size();
   }
 
-  Sweep(const std::vector<Crossing>& crossings,bool cyclic,
+  SweepImpl(const std::vector<Crossing>& crossings,bool cyclic,
         const PolynomialDeadline& deadline,bool adaptive=false);
   bool advance(const std::vector<Crossing>& crossings,bool arrow,
                const std::set<int>& marked_arcs,std::size_t max_states,
@@ -197,7 +201,11 @@ struct Sweep
   Result finish(bool cyclic) const;
 };
 
-inline Sweep::Sweep(const std::vector<Crossing>& crossings,bool cyclic,
+using Sweep=SweepImpl<Key>;
+using PackedSweep=SweepImpl<PackedKey>;
+
+template<class BoundaryKey>
+inline SweepImpl<BoundaryKey>::SweepImpl(const std::vector<Crossing>& crossings,bool cyclic,
                     const PolynomialDeadline& deadline,bool adaptive)
 {
   std::vector<int> endpoints;
@@ -228,6 +236,8 @@ inline Sweep::Sweep(const std::vector<Crossing>& crossings,bool cyclic,
     if(it->second!=2)
       throw std::invalid_argument("Invalid arc incidence for decorated frontier");
   if(remaining.empty()) return;
+  if(std::is_same<BoundaryKey,PackedKey>::value && remaining.size()>packed_crossing_limit)
+    throw std::logic_error("Diagram exceeds packed frontier bounds");
 
   std::sort(endpoints.begin(),endpoints.end());
   if(!cyclic&&endpoints[0]!=0)
@@ -243,7 +253,7 @@ inline Sweep::Sweep(const std::vector<Crossing>& crossings,bool cyclic,
       active.insert(endpoints[1]);
     }
   boundary.assign(active.begin(),active.end());
-  Key initial(boundary.size()*2,0);
+  BoundaryKey initial(boundary.size()*2,0);
   if(!cyclic)
     for(int i=0;i<2;++i)
       {
@@ -263,7 +273,8 @@ inline Sweep::Sweep(const std::vector<Crossing>& crossings,bool cyclic,
   ordered=order_crossings(crossings,remaining,cyclic,deadline,adaptive ? &work : nullptr);
 }
 
-inline bool Sweep::advance(const std::vector<Crossing>& crossings,bool arrow,
+template<class BoundaryKey>
+inline bool SweepImpl<BoundaryKey>::advance(const std::vector<Crossing>& crossings,bool arrow,
                            const std::set<int>& marked_arcs,std::size_t max_states,
                            std::size_t max_coefficients,const PolynomialDeadline& deadline,
                            FrontierStatistics& statistics,std::size_t stop_after)
@@ -271,9 +282,9 @@ inline bool Sweep::advance(const std::vector<Crossing>& crossings,bool arrow,
   // Invocation-local scratch survives states, smoothings and crossing steps.
   std::vector<int> remap,marked;
   Laurent scratch;
-  Key new_key;
-  States next;
-  StateIndex index;
+  BoundaryKey new_key;
+  StateLayer<BoundaryKey> next;
+  LayerIndex<BoundaryKey> index;
   while(!remaining.empty())
     {
       if(deadline.expired())
@@ -378,7 +389,7 @@ inline bool Sweep::advance(const std::vector<Crossing>& crossings,bool arrow,
         {
           auto& sources=states.terms[row];
           if(sources.empty()) continue;
-          const int* key=states.key(row);
+          const auto* key=states.key(row);
           Ports base=fixed;
           for(int i=0;i<old_size;++i)
             {
@@ -450,7 +461,8 @@ inline bool Sweep::advance(const std::vector<Crossing>& crossings,bool arrow,
   return remaining.empty();
 }
 
-inline Sweep::Result Sweep::finish(bool cyclic) const
+template<class BoundaryKey>
+inline typename SweepImpl<BoundaryKey>::Result SweepImpl<BoundaryKey>::finish(bool cyclic) const
 {
   if(!remaining.empty()) throw std::logic_error("Incomplete decorated frontier");
   Result result;
@@ -462,7 +474,7 @@ inline Sweep::Result Sweep::finish(bool cyclic) const
   for(std::size_t row=0;row<states.terms.size();++row)
     {
       if(states.terms[row].empty()) continue;
-      const int* key=states.key(row);
+      const auto* key=states.key(row);
       int cusp_word=0;
       if(cyclic)
         {
@@ -488,12 +500,19 @@ inline std::map<std::pair<int,int>,IntegerLaurent> decorated_frontier(
     std::size_t max_coefficients,const PolynomialDeadline& deadline,
     FrontierStatistics& statistics)
 {
-  decorated_frontier_detail::Sweep sweep(crossings,cyclic,deadline);
-  statistics=FrontierStatistics();
-  statistics.peak_states=1;
-  sweep.advance(crossings,arrow,marked_arcs,max_states,max_coefficients,deadline,
-                statistics,std::numeric_limits<std::size_t>::max());
-  return sweep.finish(cyclic);
+  using namespace decorated_frontier_detail;
+  auto run=[&](auto&& sweep) {
+    statistics=FrontierStatistics();
+    statistics.peak_states=1;
+    sweep.advance(crossings,arrow,marked_arcs,max_states,max_coefficients,deadline,
+                  statistics,std::numeric_limits<std::size_t>::max());
+    return sweep.finish(cyclic);
+  };
+  // A valid open diagram includes two endpoint records. Larger diagrams
+  // retain the full-width representation, including large annular lifts.
+  if(crossings.size()<=packed_crossing_limit+(cyclic ? 0 : 2))
+    return run(PackedSweep(crossings,cyclic,deadline));
+  return run(Sweep(crossings,cyclic,deadline));
 }
 
 #endif

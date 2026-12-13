@@ -1622,7 +1622,10 @@ Polynomial PassMoveEvaluation::evaluate(PlanarDiagram& diagram,bool arrow,const 
       engine.set_timeout(timeout);
       return engine.evaluate_recursive(method,true,limit);
     }
-  using decorated_frontier_detail::Sweep;
+  // Only bounded open diagrams reach the adaptive candidate queue.
+  static_assert(pass_selection_detail::late_pass_crossing_limit<=decorated_frontier_detail::packed_crossing_limit,
+                "Adaptive pass candidates must fit the packed frontier");
+  using Sweep=decorated_frontier_detail::PackedSweep;
   struct Trial
   {
     size_t index;
