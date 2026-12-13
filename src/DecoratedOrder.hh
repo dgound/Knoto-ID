@@ -59,7 +59,8 @@ namespace decorated_frontier_detail
 
   inline bool order_crossings(const std::vector<Crossing>& crossings,
                               std::vector<int>& remaining,bool cyclic,
-                              const PolynomialDeadline& deadline,double* score=nullptr)
+                              const PolynomialDeadline& deadline,double* score=nullptr,
+                              std::vector<double>* tail=nullptr)
   {
     // Bound the quadratic search. Callers use the original greedy traversal
     // outside this range.
@@ -219,7 +220,18 @@ namespace decorated_frontier_detail
       }
 
     order=best;
-    if(effective) *score=best_work;
+    if(effective)
+      {
+        *score=best_work;
+        if(tail)
+          {
+            measure();
+            // Build from the end to avoid subtracting large nearly equal
+            // scores. Index by the number of unprocessed crossings.
+            tail->assign(n+1,0);
+            for(int j=n-1;j>=0;--j) (*tail)[n-j]=(*tail)[n-j-1]+(j+1)*cost[width[j]];
+          }
+      }
     else if(best_peak>10) { measure(); refine(best_peak); }
     // The evaluator consumes this vector from the back.
     const auto original=remaining;

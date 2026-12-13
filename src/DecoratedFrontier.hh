@@ -157,6 +157,7 @@ struct SweepImpl
   long steps=0;
   bool ordered=false;
   double work=0;
+  std::vector<double> remaining_cost;
   double recent_states=1,recent_coefficients=1;
 
   // Estimate the mean cut change over the next four crossings. Toggling
@@ -177,6 +178,26 @@ struct SweepImpl
     return change/count;
   }
 
+  double tail_work() const { return remaining_cost.empty() ? 0 : remaining_cost[remaining.size()]; }
+
+  // Avoid chasing a temporary peak near completion. Defer only with a
+  // large structural disadvantage, or when both live states and storage
+  // are climbing against a much steadier rival with a cheaper suffix.
+  bool trailing(const SweepImpl& light,std::size_t prior,std::size_t slots,
+                std::size_t their_prior,std::size_t their_slots,double ratio) const
+  {
+    if(!tail_work() || !light.tail_work()) return false;
+    if(remaining.size()*2<=std::size_t(steps) || light.remaining.size()*2<=std::size_t(light.steps))
+      return false;
+    if(tail_work()>4*light.tail_work() && ratio>=0.75) return true;
+    return tail_work()>1.25*light.tail_work() && ratio>1 &&
+           current_states>1.5*prior && current_coefficients>1.5*slots &&
+           current_states>1.5*recent_states &&
+           light.current_states<=1.25*their_prior && light.current_coefficients<=1.5*their_slots;
+  }
+
+  static constexpr double trend_limit() { return 0.12; }
+
   double estimate(const std::vector<Crossing>& crossings,std::size_t transitions) const
   {
     const double left=remaining.size(),done=steps-left;
@@ -185,7 +206,7 @@ struct SweepImpl
                         std::log2((1+current_coefficients)/(1+recent_coefficients));
     const double trend=0.03*upcoming_width_change(crossings)+0.02*growth;
     return (transitions/done+current_states)*left*std::sqrt(work)*
-           (1+std::max(-0.12,std::min(0.12,trend)));
+           (1+std::max(-trend_limit(),std::min(trend_limit(),trend)));
   }
 
   // A short tail can still be expensive if every layer carries many long
@@ -276,7 +297,8 @@ inline SweepImpl<BoundaryKey>::SweepImpl(const std::vector<Crossing>& crossings,
   states.terms.emplace_back();
   states.terms[0].emplace_back(0,Laurent(1));
   steps=static_cast<long>(remaining.size());
-  ordered=order_crossings(crossings,remaining,cyclic,deadline,adaptive ? &work : nullptr);
+  ordered=order_crossings(crossings,remaining,cyclic,deadline,adaptive ? &work : nullptr,
+                          adaptive ? &remaining_cost : nullptr);
 }
 
 template<class BoundaryKey>
@@ -301,7 +323,6 @@ inline bool SweepImpl<BoundaryKey>::advance(const std::vector<Crossing>& crossin
         throw std::runtime_error("Decorated frontier: Timeout.");
 
       const std::size_t chosen=ordered ? remaining.size()-1 : frontier_next_crossing(crossings,remaining,active);
-
       const Crossing crossing=crossings[remaining[chosen]];
       remaining.erase(remaining.begin()+chosen);
       const int old_size=static_cast<int>(boundary.size());

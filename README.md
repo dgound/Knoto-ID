@@ -204,15 +204,25 @@ the ordinary result has at most 256 crossings, the selector can also try a
 late pass-only cleanup of that result. Subsequent projections always use the
 ordinary pipeline's final random-generator state.
 
+The random Reidemeister III stage checks for a triangular face by following
+the local arcs. It reuses the minimum and maximum arc labels until a
+reduction changes them. Parallel edges use the same tie order as the
+original search, and the planar exterior remains protected.
+
 For **spherical arrow, planar loop bracket and planar loop arrow** with
 `auto` or `frontier`, the CLI and Python can compare the actual polynomial
 calculations when all candidates have 16–256 crossings. The evaluator orders
 crossings using a cost estimate that accounts for fixed endpoint connections.
 It tries the lowest estimated cost first. For larger calculations it
 compares recent growth in states and coefficients with the frontier widths
-expected over the next four crossings. A clear leader can continue while
-other candidates wait. If its memory use grows rapidly, the evaluator can
-pause at a completed crossing and resume another candidate. In the final
+expected over the next four crossings. When several candidates still have
+more than half their crossings left, an intermediate checkpoint compares
+their growth and the estimated cost of the remaining cuts. The evaluator
+can defer a trailing candidate and retain its exact sums for reuse.
+The evaluator favors the earlier leader in a close comparison, with a
+wider margin if it has a similar or smaller number of live states. If
+memory use grows rapidly, it can pause at a completed crossing and
+resume another candidate. In the final
 third of the sweep, switching also requires a competing candidate with
 lower estimated work and fewer projected coefficient operations. Both
 endpoints and the planar exterior remain protected. The output diagram
@@ -228,7 +238,13 @@ The evaluator updates only the affected cuts when refining the crossing
 order. For diagrams with up to 256 crossings it can store each boundary
 port in four bytes. Larger diagrams retain full-width entries. Both paths
 check the full pairing, marked-arc parity and signed cusp words before
-combining states. Each thread can reuse up to 4 MiB of idle coefficient
+combining states. When two arcs enter and two leave a crossing, the new
+arcs reuse the vacated boundary slots. A smoothing skips the hash lookup
+when its outgoing connections uniquely determine its source or its full
+boundary matches the other smoothing's live row. Each row stores a single
+winding count inline and allocates a sorted list only if other counts occur.
+Paused candidates retain their exact sums and share temporary storage in turn.
+Each thread can reuse up to 4 MiB of idle coefficient
 buffers. The evaluator adds each group of Laurent coefficients directly
 to the exact result, avoiding repeated copies of the growing polynomial.
 
