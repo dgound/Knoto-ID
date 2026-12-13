@@ -208,10 +208,13 @@ For **spherical arrow, planar loop bracket and planar loop arrow** with
 `auto` or `frontier`, the CLI and Python can compare the actual polynomial
 calculations when all candidates have 16–256 crossings. The evaluator orders
 crossings using a cost estimate that accounts for fixed endpoint connections.
-It tries the lowest estimated cost first. If the calculation is still large,
-it samples state growth on distinct alternatives and resumes the most
-promising calculation. Both endpoints and the planar exterior remain protected.
-The output diagram is the one that produced the result.
+It tries the lowest estimated cost first. For larger calculations it
+compares recent growth in states and coefficients with the frontier widths
+expected over the next four crossings. A clear leader can continue while
+other candidates wait. If its memory use grows rapidly, the evaluator can
+pause at a completed crossing and resume another candidate. Both endpoints
+and the planar exterior remain protected. The output diagram is the one
+that produced the result.
 
 The polynomial timeout covers ordering, all probes, resumed work and any
 recursive fallback together. Projection and simplification precede this

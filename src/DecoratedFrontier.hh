@@ -5,6 +5,8 @@
 #include "DecoratedOrder.hh"
 
 #include <array>
+#include <cmath>
+#include <boost/container/small_vector.hpp>
 #include <map>
 #include <set>
 #include <unordered_map>
@@ -73,38 +75,6 @@ namespace decorated_frontier_detail
     return 0;
   }
 
-  struct HalfEdge
-  {
-    int to;
-    int edge;
-    int word;
-    int parity;
-  };
-
-  // Every transition vertex has degree one (exposed) or two (internal).
-  // Retain insertion order: it fixes path orientation and cusp-word reduction.
-  struct TransitionVertex
-  {
-    std::array<HalfEdge,2> edges;
-    unsigned char count=0;
-    void push_back(const HalfEdge& edge) {
-      if(count==2) throw std::logic_error("Invalid decorated-frontier graph degree");
-      edges[count++]=edge;
-    }
-    std::size_t size() const { return count; }
-    const HalfEdge& operator[](std::size_t i) const { return edges[i]; }
-  };
-
-  inline void add_edge(std::vector<TransitionVertex>& graph,int& edge_count,
-                       int from,int to,int word,int parity)
-  {
-    const int edge=edge_count++;
-    HalfEdge forward={to,edge,word,parity&1};
-    HalfEdge backward={from,edge,reverse_word(word),parity&1};
-    graph[from].push_back(forward);
-    graph[to].push_back(backward);
-  }
-
   inline int cusp_letter(const Crossing& crossing,int from,int to,bool arrow)
   {
     if(!arrow) return 0;
@@ -116,8 +86,44 @@ namespace decorated_frontier_detail
 
   // Two integers per boundary port: (2*partner + marked parity, cusp word).
   typedef std::vector<int> Key;
-  typedef std::map<int,IntegerLaurent> WindingTerms;
+  // Nearly every pairing has just one winding number. Keep that Laurent
+  // polynomial inline, growing to sorted storage only for additional terms.
+  using WindingTerms=boost::container::small_vector<std::pair<int,IntegerLaurent>,1>;
   typedef std::unordered_map<Key,WindingTerms,FrontierPairingHash> States;
+
+  // Ports 0..3 belong to this crossing. Higher indices refer to the next
+  // boundary, including both terminals. Each link is oriented away from its
+  // port. Everything disjoint from these four ports survives both smoothings.
+  struct Link { int to,word,parity; };
+  using Ports=std::array<Link,4>;
+
+  inline void connect(Ports& ports,Key& key,int from,int to,int word,int parity)
+  {
+    if(from<4) ports[from]={to,word,parity};
+    else if(to>=4)
+      {
+        key[2*(from-4)]=2*(to-4)+parity;
+        key[2*(from-4)+1]=word;
+      }
+  }
+
+  inline void smooth(Ports& ports,Key& key,int a,int b,int letter,
+                     int& contractible,int& essential)
+  {
+    const Link left=ports[a],right=ports[b];
+    if(left.to==b)
+      {
+        if(left.parity) ++essential;
+        else ++contractible;
+        return;
+      }
+    // Splice the two paths in traversal order. A remaining internal port
+    // stores the link until the second splice exposes it or closes a circle.
+    const int word=concatenate_words(concatenate_words(reverse_word(left.word),letter),right.word);
+    const int parity=left.parity^right.parity;
+    connect(ports,key,left.to,right.to,word,parity);
+    connect(ports,key,right.to,left.to,reverse_word(word),parity);
+  }
 
   // After k smoothings all A exponents e have parity k. Store only
   // (e+k)/2, so A and A^-1 shift by 1 and 0, respectively. In these
@@ -149,6 +155,36 @@ struct Sweep
   long steps=0;
   bool ordered=false;
   double work=0;
+  double recent_states=1,recent_coefficients=1;
+
+  // Estimate the mean cut change over the next four crossings. Toggling
+  // incidences handles self-loops and leaves the two terminals untouched.
+  double upcoming_width_change(const std::vector<Crossing>& crossings) const
+  {
+    if(!ordered || remaining.empty()) return 0;
+    auto cut=active;
+    const auto count=std::min<std::size_t>(4,remaining.size());
+    double change=0;
+    for(std::size_t i=0;i<count;++i)
+      {
+        const auto& c=crossings[remaining[remaining.size()-1-i]];
+        for(int p=0;p<4;++p)
+          if(!cut.erase(c.get_arc(p))) cut.insert(c.get_arc(p));
+        change+=double(cut.size())-active.size();
+      }
+    return change/count;
+  }
+
+  double estimate(const std::vector<Crossing>& crossings,std::size_t transitions) const
+  {
+    const double left=remaining.size(),done=steps-left;
+    // Bound the influence of fluctuating short-term measurements.
+    const double growth=std::log2((1+current_states)/(1+recent_states))+
+                        std::log2((1+current_coefficients)/(1+recent_coefficients));
+    const double trend=0.03*upcoming_width_change(crossings)+0.02*growth;
+    return (transitions/done+current_states)*left*std::sqrt(work)*
+           (1+std::max(-0.12,std::min(0.12,trend)));
+  }
 
   Sweep(const std::vector<Crossing>& crossings,bool cyclic,
         const PolynomialDeadline& deadline,bool adaptive=false);
@@ -217,7 +253,7 @@ inline Sweep::Sweep(const std::vector<Crossing>& crossings,bool cyclic,
         initial[2*arc_index]=2*terminal_index;
       }
 
-  states[initial][0]=IntegerLaurent(1);
+  states[initial].emplace_back(0,IntegerLaurent(1));
   steps=static_cast<long>(remaining.size());
   ordered=order_crossings(crossings,remaining,cyclic,deadline,adaptive ? &work : nullptr);
 }
@@ -228,9 +264,8 @@ inline bool Sweep::advance(const std::vector<Crossing>& crossings,bool arrow,
                            FrontierStatistics& statistics,std::size_t stop_after)
 {
   // Invocation-local scratch survives states, smoothings and crossing steps.
-  std::vector<TransitionVertex> graph;
-  std::vector<int> node_to_exposed;
-  std::vector<char> visited;
+  std::vector<int> remap,marked;
+  IntegerLaurent scratch;
   Key new_key;
   while(!remaining.empty())
     {
@@ -245,7 +280,7 @@ inline bool Sweep::advance(const std::vector<Crossing>& crossings,bool arrow,
       std::map<int,int> old_index;
       for(int i=0;i<old_size;++i) old_index[boundary[i]]=i;
 
-      struct Connection { int first,second,arc,parity; };
+      struct Connection { int first,second,arc; };
       std::vector<Connection> fixed_connections;
       for(int k=0;k<4;++k)
         {
@@ -253,7 +288,7 @@ inline bool Sweep::advance(const std::vector<Crossing>& crossings,bool arrow,
           std::map<int,int>::const_iterator old=old_index.find(arc);
           if(old!=old_index.end())
             {
-              Connection edge={old->second,old_size+k,arc,0};
+              Connection edge={old->second,old_size+k,arc};
               fixed_connections.push_back(edge);
             }
           bool local=false;
@@ -263,7 +298,7 @@ inline bool Sweep::advance(const std::vector<Crossing>& crossings,bool arrow,
                 local=true;
                 if(j<k)
                   {
-                    Connection edge={old_size+j,old_size+k,arc,0};
+                    Connection edge={old_size+j,old_size+k,arc};
                     fixed_connections.push_back(edge);
                   }
               }
@@ -297,189 +332,109 @@ inline bool Sweep::advance(const std::vector<Crossing>& crossings,bool arrow,
       next.reserve(std::min(max_states,states.size()*2));
       std::size_t next_coefficients=0,next_states=0;
 
-      const int node_count=old_size+4;
-      graph.resize(node_count); visited.resize(node_count);
+      // Precompute the index permutation and the parity contribution of
+      // each disappearing arc just once per crossing.
+      Ports fixed{};
+      remap.assign(old_size,-1);
+      marked.assign(old_size,0);
       new_key.resize(exposed.size()*2);
-      node_to_exposed.assign(node_count,-1);
       for(std::size_t i=0;i<exposed.size();++i)
         {
-          if(exposed[i]<0||exposed[i]>=node_count||node_to_exposed[exposed[i]]>=0)
-            throw std::logic_error("Invalid decorated-frontier exposed node");
-          node_to_exposed[exposed[i]]=static_cast<int>(i);
+          const int node=exposed[i],out=4+static_cast<int>(i);
+          if(node<old_size) remap[node]=out;
+          else fixed[node-old_size]={out,0,0};
         }
-      for(Connection& connection:fixed_connections)
-        connection.parity=marked_arcs.count(connection.arc)&1;
+      for(const Connection& edge:fixed_connections)
+        {
+          const int port=edge.second-old_size;
+          const int parity=marked_arcs.count(edge.arc)&1;
+          if(edge.first<old_size)
+            {
+              remap[edge.first]=port;
+              marked[edge.first]=parity;
+            }
+          else
+            {
+              const int other=edge.first-old_size;
+              fixed[other]={port,0,parity};
+              fixed[port]={other,0,parity};
+            }
+        }
+      if(std::find(remap.begin(),remap.end(),-1)!=remap.end())
+        throw std::logic_error("Missing decorated-frontier connection");
       const int smoothing_words[2][2]={
         {cusp_letter(crossing,0,1,arrow),cusp_letter(crossing,2,3,arrow)},
         {cusp_letter(crossing,0,3,arrow),cusp_letter(crossing,1,2,arrow)}};
 
-      for(States::const_iterator state=states.begin();state!=states.end();++state)
-        for(int smoothing=0;smoothing<2;++smoothing)
-          {
-            ++statistics.transitions;
-            if((statistics.transitions&1023)==0&&deadline.expired())
-              throw std::runtime_error("Decorated frontier: Timeout.");
+      for(auto& state:states)
+        {
+          const Key& key=state.first;
+          if(key.size()!=static_cast<std::size_t>(2*old_size))
+            throw std::logic_error("Invalid decorated-frontier key size");
+          Ports base=fixed;
+          for(int i=0;i<old_size;++i)
+            {
+              const int partner=key[2*i]/2;
+              if(partner<0 || partner>=old_size || key[2*partner]/2!=i ||
+                 key[2*partner+1]!=reverse_word(key[2*i+1]) ||
+                 ((key[2*partner]^key[2*i])&1))
+                throw std::logic_error("Invalid decorated-frontier pairing");
+              connect(base,new_key,remap[i],remap[partner],key[2*i+1],
+                      (key[2*i]&1)^marked[i]^marked[partner]);
+            }
+          for(int smoothing=0;smoothing<2;++smoothing)
+            {
+              ++statistics.transitions;
+              if((statistics.transitions&1023)==0 && deadline.expired())
+                throw std::runtime_error("Decorated frontier: Timeout.");
+              int contractible=0,essential=0;
+              Ports ports=base;
+              smooth(ports,new_key,0,smoothing?3:1,smoothing_words[smoothing][0],contractible,essential);
+              smooth(ports,new_key,smoothing?1:2,smoothing?2:3,smoothing_words[smoothing][1],contractible,essential);
 
-            for(TransitionVertex& vertex:graph) vertex.count=0;
-            int edge_count=0;
-            const Key& old_key=state->first;
-            if(old_key.size()!=static_cast<std::size_t>(2*old_size))
-              throw std::logic_error("Invalid decorated-frontier key size");
-            for(int i=0;i<old_size;++i)
-              {
-                const int partner=old_key[2*i]/2;
-                if(partner<0||partner>=old_size||old_key[2*partner]/2!=i)
-                  throw std::logic_error("Invalid decorated-frontier pairing");
-                if(i<partner)
-                  {
-                    const int word=old_key[2*i+1];
-                    if(old_key[2*partner+1]!=reverse_word(word)||
-                       (old_key[2*i]&1)!=(old_key[2*partner]&1))
-                      throw std::logic_error("Inconsistent decorated-frontier path data");
-                    add_edge(graph,edge_count,i,partner,word,old_key[2*i]&1);
-                  }
-              }
-            for(std::size_t i=0;i<fixed_connections.size();++i)
-              add_edge(graph,edge_count,fixed_connections[i].first,
-                       fixed_connections[i].second,0,
-                       fixed_connections[i].parity);
-
-            if(smoothing==0)
-              {
-                add_edge(graph,edge_count,old_size,old_size+1,
-                         smoothing_words[0][0],0);
-                add_edge(graph,edge_count,old_size+2,old_size+3,
-                         smoothing_words[0][1],0);
-              }
-            else
-              {
-                add_edge(graph,edge_count,old_size,old_size+3,
-                         smoothing_words[1][0],0);
-                add_edge(graph,edge_count,old_size+1,old_size+2,
-                         smoothing_words[1][1],0);
-              }
-
-            for(int node=0;node<node_count;++node)
-              {
-                const std::size_t expected=node_to_exposed[node]>=0 ? 1u : 2u;
-                if(graph[node].size()!=expected)
-                  throw std::logic_error("Invalid decorated-frontier graph degree");
-              }
-
-            std::fill(visited.begin(),visited.end(),false);
-            int contractible=0,essential=0;
-            for(std::size_t start_index=0;start_index<exposed.size();++start_index)
-              {
-                const int start=exposed[start_index];
-                if(visited[start]) continue;
-                int current=start,previous_edge=-1,word=0,parity=0;
-                visited[current]=true;
-                int finish_index=-1;
-                while(true)
-                  {
-                    int chosen_half=-1;
-                    for(std::size_t h=0;h<graph[current].size();++h)
-                      if(graph[current][h].edge!=previous_edge)
-                        { chosen_half=static_cast<int>(h); break; }
-                    if(chosen_half<0)
-                      throw std::logic_error("Broken decorated-frontier path");
-                    const HalfEdge edge=graph[current][chosen_half];
-                    word=concatenate_words(word,edge.word);
-                    parity^=edge.parity;
-                    previous_edge=edge.edge;
-                    current=edge.to;
-                    if(node_to_exposed[current]>=0)
-                      {
-                        finish_index=node_to_exposed[current];
-                        if(current==start||visited[current])
-                          throw std::logic_error("Decorated-frontier path returned to an exposed node");
-                        visited[current]=true;
-                        break;
-                      }
-                    if(visited[current])
-                      throw std::logic_error("Decorated-frontier path entered a visited component");
-                    visited[current]=true;
-                  }
-                if(finish_index<0||finish_index==static_cast<int>(start_index))
-                  throw std::logic_error("Invalid decorated-frontier exposed path");
-                new_key[2*start_index]=2*finish_index+parity;
-                new_key[2*start_index+1]=word;
-                new_key[2*finish_index]=2*static_cast<int>(start_index)+parity;
-                new_key[2*finish_index+1]=reverse_word(word);
-              }
-
-            for(int start=0;start<node_count;++start)
-              if(!visited[start])
+              const int shift=1-smoothing;
+              auto destination=next.find(new_key);
+              if(destination==next.end())
+                destination=next.emplace(new_key,WindingTerms()).first;
+              auto& terms=destination->second;
+              for(auto& source:state.second)
                 {
-                  int current=start,previous_edge=-1,parity=0;
-                  visited[current]=true;
-                  bool closed=false;
-                  while(true)
+                  const int winding=source.first+essential;
+                  auto target=std::lower_bound(terms.begin(),terms.end(),winding,
+                    [](const WindingTerms::value_type& term,int value){return term.first<value;});
+                  if(target==terms.end() || target->first!=winding)
                     {
-                      int chosen_half=-1;
-                      for(std::size_t h=0;h<graph[current].size();++h)
-                        if(graph[current][h].edge!=previous_edge)
-                          { chosen_half=static_cast<int>(h); break; }
-                      if(chosen_half<0)
-                        throw std::logic_error("Broken decorated-frontier circle");
-                      const HalfEdge edge=graph[current][chosen_half];
-                      parity^=edge.parity;
-                      previous_edge=edge.edge;
-                      current=edge.to;
-                      if(current==start) { closed=true; break; }
-                      if(visited[current])
-                        throw std::logic_error("Decorated-frontier cycle joined an existing component");
-                      visited[current]=true;
+                      if(next_states>=max_states)
+                        throw FrontierLimit("Decorated frontier state budget exceeded");
+                      statistics.peak_states=std::max(statistics.peak_states,++next_states);
+                      target=terms.emplace(target,winding,IntegerLaurent());
                     }
-                  if(!closed) throw std::logic_error("Unclosed decorated-frontier component");
-                  if(parity) ++essential;
-                  else ++contractible;
+                  auto& sum=target->second;
+                  next_coefficients-=sum.coefficients.size();
+                  // The second smoothing is the last use of this source.
+                  // Transfer its coefficient buffer or multiply in place.
+                  if(!smoothing && contractible) scratch=source.second;
+                  auto& value=(!smoothing && contractible) ? scratch : source.second;
+                  for(int circle=0;circle<contractible;++circle) value.multiply_delta(1);
+                  if(smoothing && sum.empty()) sum=std::move(value);
+                  else sum.add_shifted(value,shift);
+                  next_coefficients+=sum.coefficients.size();
+                  if(current_coefficients+next_coefficients>max_coefficients)
+                    throw FrontierLimit("Decorated frontier coefficient budget exceeded");
+                  if(sum.empty())
+                    {
+                      terms.erase(target);
+                      --next_states;
+                    }
                 }
-
-            const int smoothing_shift=smoothing==0 ? 1 : 0;
-            auto destination=next.find(new_key);
-            if(destination==next.end())
-              destination=next.emplace(new_key,WindingTerms()).first;
-            auto& terms=destination->second;
-            for(const auto& source:state->second)
-              {
-                auto target=terms.emplace(source.first+essential,IntegerLaurent());
-                if(target.second)
-                  {
-                    if(next_states>=max_states)
-                      throw FrontierLimit("Decorated frontier state budget exceeded");
-                    statistics.peak_states=std::max(statistics.peak_states,++next_states);
-                  }
-                IntegerLaurent& sum=target.first->second;
-                next_coefficients-=sum.coefficients.size();
-                if(!contractible)
-                  sum.add_shifted(source.second,smoothing_shift);
-                else
-                  {
-                    IntegerLaurent contribution=source.second;
-                    for(int circle=0;circle<contractible;++circle)
-                      contribution.multiply_delta(1);
-                    if(sum.empty())
-                      {
-                        contribution.shift(smoothing_shift);
-                        sum=std::move(contribution);
-                      }
-                    else sum.add_shifted(contribution,smoothing_shift);
-                  }
-                next_coefficients+=sum.coefficients.size();
-                if(current_coefficients+next_coefficients>max_coefficients)
-                  throw FrontierLimit("Decorated frontier coefficient budget exceeded");
-                if(sum.empty())
-                  {
-                    terms.erase(target.first);
-                    --next_states;
-                  }
-              }
-            if(terms.empty()) next.erase(destination);
-          }
+              if(terms.empty()) next.erase(destination);
+            }
+        }
 
       states.swap(next);
       boundary.swap(next_boundary);
+      recent_states=0.75*recent_states+0.25*current_states;
+      recent_coefficients=0.75*recent_coefficients+0.25*current_coefficients;
       current_coefficients=next_coefficients;
       current_states=next_states;
       if(statistics.transitions>=stop_after) break;

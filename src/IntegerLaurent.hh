@@ -70,10 +70,15 @@ public:
     if(power!=1 && power!=2) throw std::invalid_argument("Invalid delta power");
     long next_offset=checked_add(offset,-power);
     checked_add(highest(),power);
-    std::vector<Integer> next(coefficients.size()+2*power);
-    for(std::size_t i=0;i<coefficients.size();++i)
-      { next[i]-=coefficients[i]; next[i+2*power]-=coefficients[i]; }
-    coefficients.swap(next); offset=next_offset;
+    // Descending indices leave both inputs intact until their last use.
+    const std::size_t stride=2*power;
+    coefficients.resize(coefficients.size()+stride);
+    for(std::size_t i=coefficients.size();i-- > 0;)
+      {
+        coefficients[i]=-coefficients[i];
+        if(i>=stride) coefficients[i]-=coefficients[i-stride];
+      }
+    offset=next_offset;
   }
   // Divide exactly by delta=-(A^2+A^-2). The input is left untouched if
   // divisibility fails; a normalized quotient replaces it on success.
