@@ -3,6 +3,7 @@
 
 #include "FrontierJones.hh"
 #include "DecoratedOrder.hh"
+#include "DecoratedLaurent.hh"
 
 #include <array>
 #include <cmath>
@@ -88,7 +89,7 @@ namespace decorated_frontier_detail
   typedef std::vector<int> Key;
   // Nearly every pairing has just one winding number. Keep that Laurent
   // polynomial inline, growing to sorted storage only for additional terms.
-  using WindingTerms=boost::container::small_vector<std::pair<int,IntegerLaurent>,1>;
+  using WindingTerms=boost::container::small_vector<std::pair<int,Laurent>,1>;
   typedef std::unordered_map<Key,WindingTerms,FrontierPairingHash> States;
 
   // Ports 0..3 belong to this crossing. Higher indices refer to the next
@@ -186,6 +187,16 @@ struct Sweep
            (1+std::max(-0.12,std::min(0.12,trend)));
   }
 
+  // A short tail can still be expensive if every layer carries many long
+  // polynomials. Require both the ordering estimate and the projected
+  // coefficient traffic to favor a parked checkpoint before switching late.
+  bool cheaper_tail_than(const Sweep& leader,double priority,double leader_priority) const
+  {
+    return priority<leader_priority && work<leader.work &&
+           double(current_coefficients)*remaining.size() <
+           double(leader.current_coefficients)*leader.remaining.size();
+  }
+
   Sweep(const std::vector<Crossing>& crossings,bool cyclic,
         const PolynomialDeadline& deadline,bool adaptive=false);
   bool advance(const std::vector<Crossing>& crossings,bool arrow,
@@ -253,7 +264,7 @@ inline Sweep::Sweep(const std::vector<Crossing>& crossings,bool cyclic,
         initial[2*arc_index]=2*terminal_index;
       }
 
-  states[initial].emplace_back(0,IntegerLaurent(1));
+  states[initial].emplace_back(0,Laurent(1));
   steps=static_cast<long>(remaining.size());
   ordered=order_crossings(crossings,remaining,cyclic,deadline,adaptive ? &work : nullptr);
 }
@@ -265,7 +276,7 @@ inline bool Sweep::advance(const std::vector<Crossing>& crossings,bool arrow,
 {
   // Invocation-local scratch survives states, smoothings and crossing steps.
   std::vector<int> remap,marked;
-  IntegerLaurent scratch;
+  Laurent scratch;
   Key new_key;
   while(!remaining.empty())
     {
@@ -407,18 +418,18 @@ inline bool Sweep::advance(const std::vector<Crossing>& crossings,bool arrow,
                       if(next_states>=max_states)
                         throw FrontierLimit("Decorated frontier state budget exceeded");
                       statistics.peak_states=std::max(statistics.peak_states,++next_states);
-                      target=terms.emplace(target,winding,IntegerLaurent());
+                      target=terms.emplace(target,winding,Laurent());
                     }
                   auto& sum=target->second;
-                  next_coefficients-=sum.coefficients.size();
+                  next_coefficients-=sum.size();
                   // The second smoothing is the last use of this source.
                   // Transfer its coefficient buffer or multiply in place.
                   if(!smoothing && contractible) scratch=source.second;
                   auto& value=(!smoothing && contractible) ? scratch : source.second;
-                  for(int circle=0;circle<contractible;++circle) value.multiply_delta(1);
+                  for(int circle=0;circle<contractible;++circle) value.multiply_delta();
                   if(smoothing && sum.empty()) sum=std::move(value);
                   else sum.add_shifted(value,shift);
-                  next_coefficients+=sum.coefficients.size();
+                  next_coefficients+=sum.size();
                   if(current_coefficients+next_coefficients>max_coefficients)
                     throw FrontierLimit("Decorated frontier coefficient budget exceeded");
                   if(sum.empty())
@@ -466,7 +477,7 @@ inline Sweep::Result Sweep::finish(bool cyclic) const
           cusp_word=state->first[1];
         }
       for(WindingTerms::const_iterator q=state->second.begin();q!=state->second.end();++q)
-        result[std::make_pair(cusp_word,q->first)].add_shifted(expand_exponents(q->second,steps),0);
+        result[std::make_pair(cusp_word,q->first)].add_shifted(expand_exponents(q->second.dense(),steps),0);
     }
   return result;
 }
