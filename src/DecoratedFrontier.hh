@@ -135,16 +135,34 @@ namespace decorated_frontier_detail
   }
 }
 
-inline std::map<std::pair<int,int>,IntegerLaurent> decorated_frontier(
-    const std::vector<Crossing>& crossings,bool cyclic,bool arrow,
-    const std::set<int>& marked_arcs,std::size_t max_states,
-    std::size_t max_coefficients,const PolynomialDeadline& deadline,
-    FrontierStatistics& statistics)
+namespace decorated_frontier_detail
 {
-  using namespace decorated_frontier_detail;
-  typedef std::map<std::pair<int,int>,IntegerLaurent> Result;
+// A checkpoint contains only the exact boundary after a complete crossing.
+// Transition scratch is never shared between diagrams or saved on a pause.
+struct Sweep
+{
+  using Result=std::map<std::pair<int,int>,IntegerLaurent>;
+  std::vector<int> remaining,boundary;
+  std::set<int> active;
+  States states;
+  std::size_t current_coefficients=1,current_states=1;
+  long steps=0;
+  bool ordered=false;
+  double work=0;
 
-  std::vector<int> remaining,endpoints;
+  Sweep(const std::vector<Crossing>& crossings,bool cyclic,
+        const PolynomialDeadline& deadline,bool adaptive=false);
+  bool advance(const std::vector<Crossing>& crossings,bool arrow,
+               const std::set<int>& marked_arcs,std::size_t max_states,
+               std::size_t max_coefficients,const PolynomialDeadline& deadline,
+               FrontierStatistics& statistics,std::size_t stop_after);
+  Result finish(bool cyclic) const;
+};
+
+inline Sweep::Sweep(const std::vector<Crossing>& crossings,bool cyclic,
+                    const PolynomialDeadline& deadline,bool adaptive)
+{
+  std::vector<int> endpoints;
   std::map<int,int> incidence;
   for(std::size_t c=0;c<crossings.size();++c)
     {
@@ -171,14 +189,7 @@ inline std::map<std::pair<int,int>,IntegerLaurent> decorated_frontier(
   for(std::map<int,int>::const_iterator it=incidence.begin();it!=incidence.end();++it)
     if(it->second!=2)
       throw std::invalid_argument("Invalid arc incidence for decorated frontier");
-  if(remaining.empty())
-    {
-      Result result;
-      result[std::make_pair(0,0)]=IntegerLaurent(1);
-      statistics=FrontierStatistics();
-      statistics.peak_states=1;
-      return result;
-    }
+  if(remaining.empty()) return;
 
   std::sort(endpoints.begin(),endpoints.end());
   if(!cyclic&&endpoints[0]!=0)
@@ -186,7 +197,6 @@ inline std::map<std::pair<int,int>,IntegerLaurent> decorated_frontier(
 
   // -2 is the tail terminal and -1 is the head terminal. Since the boundary
   // is sorted, the final open cusp word is read from boundary vertex 0 to 1.
-  std::set<int> active;
   if(!cyclic)
     {
       active.insert(-2);
@@ -194,7 +204,7 @@ inline std::map<std::pair<int,int>,IntegerLaurent> decorated_frontier(
       active.insert(endpoints[0]);
       active.insert(endpoints[1]);
     }
-  std::vector<int> boundary(active.begin(),active.end());
+  boundary.assign(active.begin(),active.end());
   Key initial(boundary.size()*2,0);
   if(!cyclic)
     for(int i=0;i<2;++i)
@@ -207,14 +217,16 @@ inline std::map<std::pair<int,int>,IntegerLaurent> decorated_frontier(
         initial[2*arc_index]=2*terminal_index;
       }
 
-  States states;
   states[initial][0]=IntegerLaurent(1);
-  statistics=FrontierStatistics();
-  statistics.peak_states=1;
-  std::size_t current_coefficients=1;
-  const long steps=static_cast<long>(remaining.size());
-  const bool ordered=order_crossings(crossings,remaining,cyclic,deadline);
+  steps=static_cast<long>(remaining.size());
+  ordered=order_crossings(crossings,remaining,cyclic,deadline,adaptive ? &work : nullptr);
+}
 
+inline bool Sweep::advance(const std::vector<Crossing>& crossings,bool arrow,
+                           const std::set<int>& marked_arcs,std::size_t max_states,
+                           std::size_t max_coefficients,const PolynomialDeadline& deadline,
+                           FrontierStatistics& statistics,std::size_t stop_after)
+{
   // Invocation-local scratch survives states, smoothings and crossing steps.
   std::vector<TransitionVertex> graph;
   std::vector<int> node_to_exposed;
@@ -469,9 +481,21 @@ inline std::map<std::pair<int,int>,IntegerLaurent> decorated_frontier(
       states.swap(next);
       boundary.swap(next_boundary);
       current_coefficients=next_coefficients;
+      current_states=next_states;
+      if(statistics.transitions>=stop_after) break;
     }
+  return remaining.empty();
+}
 
+inline Sweep::Result Sweep::finish(bool cyclic) const
+{
+  if(!remaining.empty()) throw std::logic_error("Incomplete decorated frontier");
   Result result;
+  if(!steps)
+    {
+      result[std::make_pair(0,0)]=IntegerLaurent(1);
+      return result;
+    }
   for(States::const_iterator state=states.begin();state!=states.end();++state)
     {
       int cusp_word=0;
@@ -490,6 +514,21 @@ inline std::map<std::pair<int,int>,IntegerLaurent> decorated_frontier(
         result[std::make_pair(cusp_word,q->first)].add_shifted(expand_exponents(q->second,steps),0);
     }
   return result;
+}
+} // namespace decorated_frontier_detail
+
+inline std::map<std::pair<int,int>,IntegerLaurent> decorated_frontier(
+    const std::vector<Crossing>& crossings,bool cyclic,bool arrow,
+    const std::set<int>& marked_arcs,std::size_t max_states,
+    std::size_t max_coefficients,const PolynomialDeadline& deadline,
+    FrontierStatistics& statistics)
+{
+  decorated_frontier_detail::Sweep sweep(crossings,cyclic,deadline);
+  statistics=FrontierStatistics();
+  statistics.peak_states=1;
+  sweep.advance(crossings,arrow,marked_arcs,max_states,max_coefficients,deadline,
+                statistics,std::numeric_limits<std::size_t>::max());
+  return sweep.finish(cyclic);
 }
 
 #endif

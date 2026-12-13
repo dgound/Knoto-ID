@@ -17,7 +17,7 @@
 
 #include "main.h"
 
-#include "PassMoveSelection.hh"
+#include "PassMoveEvaluation.hh"
 
 using namespace std;
 
@@ -148,7 +148,9 @@ void display_usage(char **argv,bool flag_help_all=false){
   cerr<<"           This option is only relevant for open curves (--closure-method=open)."<<endl;
   cerr<<endl;
   cerr<<"      --pass-moves"<<endl;
-  cerr<<"           try over/under pass moves; keep them only when frontier width and work improve."<<endl;
+  cerr<<"           compare ordinary simplification and protected over/under pass moves."<<endl;
+  cerr<<"           auto and frontier can probe competing planar or arrow knotoid diagrams"<<endl;
+  cerr<<"           within a shared polynomial timeout."<<endl;
   cerr<<"           protect endpoints and the planar exterior."<<endl;
   cerr<<"           ignored with --no-diagram-simplification."<<endl;
   cerr<<"      --nb-moves-III=N"<<endl;  
@@ -1046,16 +1048,15 @@ string get_jones(Polygon & polygon,double & frequ,unsigned long nb_projections,s
       if(flag_valid_projection)
 	{
 	  diagram.set_debug(flag_debug);
+	  PassMoveEvaluation passes;
 	  if(flag_simplify_diagram)
             {
               if(flag_pass_moves)
                 {
-                  const PassMoveSelection choice=simplify_with_frontier_selection(
-                    diagram,max_nb_random_moves_III,max_nb_unsuccessfull_random_moves_III,
-                    diagram_frontier_complexity);
-                  if(flag_debug) cerr<<"Pass-move frontier selection: "
+                  const PassMoveSelection choice=passes.prepare(
+                    diagram,max_nb_random_moves_III,max_nb_unsuccessfull_random_moves_III,flag_arrow_polynomial,jones_method);
+                  if(flag_debug) cerr<<"Pass-move structural selection: "
                     <<choice<<endl;
-                  cerr<<"diagram has "<<diagram.get_nb_crossings(true)<<" crossings"<<endl;
                 }
               else
                 {
@@ -1069,39 +1070,46 @@ string get_jones(Polygon & polygon,double & frequ,unsigned long nb_projections,s
                 }
             }
 	  //////////evaluate jones//////////////
-	  PolynomialInvariant jones(diagram,flag_planar,flag_arrow_polynomial,flag_debug);
-	  jones.set_timeout(timeout);
 	  Polynomial jones_polynomial;      
 	  /////////////jone bgl
 	  try
 	    {
-	      if(jones_method=="simple")
-		jones_polynomial=jones.get_polynomial_simple();
-	      else if(jones_method=="auto"||jones_method=="frontier"||jones_method=="recursive-simplify")
-	        jones_polynomial=jones.get_polynomial_recursive(jones_method,true);
-	      else if(jones_method=="recursive-legacy"||jones_method=="recursive-verify")
-	        jones_polynomial=jones.get_polynomial_recursive(jones_method=="recursive-legacy" ? "legacy" : "verify",true);
-	      else if(jones_method=="recursive")
-		jones_polynomial=jones.get_polynomial_recursive("default",true);
-	      else if(jones_method=="recursive-crossing-order")
-		jones_polynomial=jones.get_polynomial_recursive("crossing_order",true);
-	      else if(jones_method=="recursive-arc-order")
-		jones_polynomial=jones.get_polynomial_recursive("arc_order",true);
-	      else if(jones_method=="recursive-region-order")
-		jones_polynomial=jones.get_polynomial_recursive("region_order",true);
+	      if(passes.pending())
+	        jones_polynomial=passes.evaluate(diagram,flag_arrow_polynomial,jones_method,timeout,flag_debug);
 	      else
-		{
-		  cerr<<"********************************************************"<<endl;	  
-		  cerr<<"ERROR: --polynomial-method="<<jones_method<<" not implemented"<<endl;
-		  cerr<<"********************************************************"<<endl;	  
-		  exit(1);
-		}
+                {
+                  PolynomialInvariant jones(diagram,flag_planar,flag_arrow_polynomial,flag_debug);
+                  jones.set_timeout(timeout);
+                  if(jones_method=="simple")
+                    jones_polynomial=jones.get_polynomial_simple();
+                  else if(jones_method=="auto"||jones_method=="frontier"||jones_method=="recursive-simplify")
+                    jones_polynomial=jones.get_polynomial_recursive(jones_method,true);
+                  else if(jones_method=="recursive-legacy"||jones_method=="recursive-verify")
+                    jones_polynomial=jones.get_polynomial_recursive(jones_method=="recursive-legacy" ? "legacy" : "verify",true);
+                  else if(jones_method=="recursive")
+                    jones_polynomial=jones.get_polynomial_recursive("default",true);
+                  else if(jones_method=="recursive-crossing-order")
+                    jones_polynomial=jones.get_polynomial_recursive("crossing_order",true);
+                  else if(jones_method=="recursive-arc-order")
+                    jones_polynomial=jones.get_polynomial_recursive("arc_order",true);
+                  else if(jones_method=="recursive-region-order")
+                    jones_polynomial=jones.get_polynomial_recursive("region_order",true);
+                  else
+                    {
+                      cerr<<"********************************************************"<<endl;
+                      cerr<<"ERROR: --polynomial-method="<<jones_method<<" not implemented"<<endl;
+                      cerr<<"********************************************************"<<endl;
+                      exit(1);
+                    }
+                }
 	      histogram_jones[jones_polynomial.to_string()]+=weight;
 	    }
 	  catch (exception& e)//timeout  
 	    {
 	      histogram_jones["TIMEOUT"]+=weight;
 	    }
+          if(flag_simplify_diagram && flag_pass_moves)
+            cerr<<"diagram has "<<diagram.get_nb_crossings(true)<<" crossings"<<endl;
 
 	}
       else//flag_valid_projection==false

@@ -11,7 +11,7 @@
 #include "PlanarDiagram.hh"
 #include "KnottedCore.hh"
 #include "DoubleBranchedCover.hh"
-#include "PassMoveSelection.hh"
+#include "PassMoveEvaluation.hh"
 
 namespace py = pybind11;
 
@@ -165,6 +165,19 @@ PYBIND11_MODULE(knotoID_cpp, m) {
     .def("close", &PlanarDiagram::close, py::arg("flag_overpass") = false, ostream_redirect())
     .def("simplify", &PlanarDiagram::simplify, ostream_redirect())
     .def("simplify_with_pass_moves", &PlanarDiagram::simplify_with_pass_moves, ostream_redirect())
+    .def("evaluate_with_pass_moves",
+         [](PlanarDiagram &diagram, long moves, long unsuccessful, bool arrow,
+            const std::string &method, time_t timeout, bool debug) {
+             if (moves < 0 || unsuccessful < 0 || timeout < 0)
+                 throw std::invalid_argument("Move limits and timeout must be non-negative");
+             if (method != "auto" && method != "frontier")
+                 throw std::invalid_argument("Expected auto or frontier");
+             PassMoveEvaluation passes;
+             passes.prepare(diagram, moves, unsuccessful, arrow, method);
+             return passes.evaluate(diagram, arrow, method, timeout, debug);
+         }, py::arg("moves"), py::arg("unsuccessful"), py::arg("arrow"),
+         py::arg("method") = "auto", py::arg("timeout") = 0, py::arg("debug") = false,
+         ostream_redirect())
     .def("simplify_with_frontier_selection",
          [](PlanarDiagram &diagram, long moves, long unsuccessful, bool dbc) {
              if (moves < 0 || unsuccessful < 0)

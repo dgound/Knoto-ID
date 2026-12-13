@@ -198,26 +198,32 @@ before, and again after, the existing random Reidemeister III stage. Every
 accepted pass move strictly decreases the crossing count; the default behavior
 without this flag is unchanged.
 
-The flag now retains the ordinary simplification result as a fallback. It runs
-both complete pipelines from the same random-generator state and accepts the
-pass-move result only if **both** its maximum frontier width and its estimated
-frontier work are strictly smaller. Equal-width or conflicting estimates keep
-the baseline. Work is estimated from the full greedy frontier-width profile,
-weighted for Laurent coefficient growth; it is not a measured state count or
-a guarantee of faster evaluation. The comparison uses the same crossing order
-as the frontier evaluators. For DBC, it scores the **actual lifted diagrams**.
-Both trials and scoring add preprocessing time. Subsequent projections use the
-baseline pipeline's final random-generator state for reproducibility. `--debug`
-prints the selection and costs. This policy applies with any polynomial method,
-but the estimate targets `--polynomial-method=frontier` (and its `auto` attempt).
+The ordinary pipeline and the early pass-move pipeline start from the same
+random-generator state. When random Reidemeister III moves are enabled and
+the ordinary result has at most 256 crossings, the selector can also try a
+late pass-only cleanup of that result. Subsequent projections always use the
+ordinary pipeline's final random-generator state.
 
-When RIII is enabled and the ordinary result has at most 256 crossings, selection
-also tries a pass-only cleanup of that result. This keeps the ordinary RIII
-trajectory available without repeating RIII or restoring the second path search.
-The extra candidate replaces an accepted pass result only if both frontier
-estimates improve further. Larger residual diagrams and calls without RIII skip
-this bounded refinement. The raw pass simplifier is unchanged. This policy is
-shared by the CLI and Python; see the [regression-fix benchmarks](tests/PASS_SELECTION_REFINEMENT.md).
+For **spherical arrow, planar loop bracket and planar loop arrow** with
+`auto` or `frontier`, the CLI and Python can compare the actual polynomial
+calculations when all candidates have 16–256 crossings. The evaluator orders
+crossings using a cost estimate that accounts for fixed endpoint connections.
+It tries the lowest estimated cost first. If the calculation is still large,
+it samples state growth on distinct alternatives and resumes the most
+promising calculation. Both endpoints and the planar exterior remain protected.
+The output diagram is the one that produced the result.
+
+The polynomial timeout covers ordering, all probes, resumed work and any
+recursive fallback together. Projection and simplification precede this
+timer. For example, `--timeout=1` gives each projection one second of
+polynomial evaluation across all candidates.
+
+Diagram-only simplification, other polynomial methods and diagrams outside
+this range use the structural comparison. A candidate must improve both
+maximum frontier width and estimated work to replace the incumbent. The
+estimate uses a greedy width profile weighted for Laurent coefficient growth.
+DBC scores the actual lifted diagrams. Use `--debug` to inspect the structural
+choice and candidate progress.
 
 ```sh
 polynomial_invariant --pass-moves --polynomial-method=frontier chain.xyz
@@ -239,8 +245,8 @@ The option implies `--simplify-diagram` in `convert_diagram`.
 regardless of argument order. The Python `PlanarDiagram` binding exposes
 `diagram.simplify_with_pass_moves()`, returning the number of accepted pass
 moves (not the number of removed crossings). This low-level Python/C++ method
-remains an unconditional crossing reducer; the frontier selection policy is
-applied by the CLI pipelines.
+always runs the crossing reducer directly. Use `pass_moves=True` in
+`analyze_curve` or `knotted_core` for the same selection policy as the CLI.
 
 For DBC, simplification acts on the **planar knotoid before the lift**. The
 lifted knot is evaluated with its solid-torus boundary data intact; it is not

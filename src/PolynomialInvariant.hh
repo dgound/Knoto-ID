@@ -71,6 +71,8 @@ public:
 
 
 private:
+  friend class PassMoveEvaluation;
+  Polynomial evaluate_recursive(std::string method,bool silent,const PolynomialDeadline& limit);
   PolynomialInvariant(const std::vector<Crossing>& annular_crossings,int writhe,int outside,int inside);
   void initialize_region_graph();
   bool protected_region(int region) const;
