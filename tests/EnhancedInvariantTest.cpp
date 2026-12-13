@@ -134,6 +134,49 @@ void check_local_pairings()
       }
 }
 
+void check_state_index()
+{
+  using namespace decorated_frontier_detail;
+  States layer;
+  StateIndex index;
+  // Force every key into the same bucket, varying partners, marked parity
+  // and signed cusp words independently. Cross several storage blocks.
+  index.reset(layer,4,1);
+  std::vector<Key> keys;
+  for(int i=0;i<200;++i)
+    {
+      keys.push_back({2+i%2,i/2-50,i%2,reverse_word(i/2-50)});
+      const auto row=index.find_or_insert(layer,keys.back());
+      require(row==std::size_t(i),"Distinct decorated keys merged");
+      layer.terms[row].emplace_back(i,Laurent(1));
+    }
+  for(int i:{199,63,0})
+    {
+      layer.terms[i].clear();
+      index.erase_empty(keys[i],i);
+    }
+  for(int i:{0,63,199})
+    {
+      keys[i][1]+=500;
+      keys[i][3]=reverse_word(keys[i][1]);
+      const auto row=index.find_or_insert(layer,keys[i]);
+      require(row==std::size_t(i) && layer.terms[row].empty(),"Cancelled row not reused");
+      layer.terms[row].emplace_back(i,Laurent(-1));
+    }
+  for(std::size_t i=0;i<keys.size();++i)
+    {
+      const auto row=index.find_or_insert(layer,keys[i]);
+      require(row==i && layer.terms[row].front().first==int(i),"Collision chain lost a state");
+    }
+  index.reset(layer,0,0);
+  require(index.find_or_insert(layer,{})==0 && index.find_or_insert(layer,{})==0 &&
+          layer.terms.size()==1,"Empty cyclic key did not merge");
+  index.reset(layer,8,2);
+  const Key wider={2,1,0,-1,6,0,4,0};
+  require(index.find_or_insert(layer,wider)==0 &&
+          std::equal(wider.begin(),wider.end(),layer.key(0)),"Layer retained a stale key width");
+}
+
 void check_decorated_arithmetic()
 {
   using decorated_frontier_detail::Laurent;
@@ -223,6 +266,27 @@ void check_exact_arithmetic()
   Polynomial alias=p; alias.add(alias);
   IntegerLaurent doubled=large; doubled.add_shifted(large,0);
   equal(alias,Polynomial::from_integer_laurent(doubled),"Exact self-addition");
+  const std::vector<std::string> names={"v","A","m1"};
+  IntegerLaurent group=large;
+  group.offset=-2;
+  group.coefficients.insert(group.coefficients.end(),{0,5,-7});
+  Polynomial grouped=Polynomial::from_integer_laurent(group,names,{3,-1,2});
+  Polynomial direct(names);
+  direct.add(0.5);
+  direct.add_integer_laurent(group,{-1,2,3});
+  grouped.add(0.5);
+  equal(direct,grouped,"Sorted variable indices for direct Laurent accumulation");
+  group.negate();
+  direct.add_integer_laurent(group,{-1,2,3});
+  Polynomial half(names);
+  half.add(0.5);
+  equal(direct,half,"Cancellation left spurious exact Laurent terms");
+  grouped.add(Polynomial::from_integer_laurent(group,names,{3,-1,2}));
+  equal(grouped,half,"Exact polynomial addition did not cancel");
+  bool overflow=false;
+  try { direct.add_integer_laurent(group,{std::numeric_limits<long>::max(),0,0}); }
+  catch(const std::overflow_error&) { overflow=true; }
+  require(overflow && direct==half,"Overflow partially changed Laurent accumulator");
   for(int shift=-7;shift<=7;++shift)
     {
       IntegerLaurent value(1); value.offset=-3;
@@ -265,6 +329,7 @@ int main(int argc,char** argv)
       check_local_pairings();
       check_exact_arithmetic();
       check_decorated_arithmetic();
+      check_state_index();
       check_cusp_word_algebra();
       const char* families[]={"closed","open_sphere","open_plane"};
       for(int family=0;family<3;++family)
