@@ -510,6 +510,185 @@ class InPlacePassEngine {
     for(int v:new_moving) schedule(v/2);
     reduce_local();
   }
+  // The complement of a disk containing the proposed support must contain
+  // both endpoints and (in the plane) infinity. Flood from those punctures
+  // without crossing the support. Only the other components may be filled.
+  // Run the ordinary disk proof again, including its single-boundary check.
+  // The filler faces participate in the proof only, never in detach().
+  bool certify(const std::vector<int>& support) {
+    if(disk(support)) return true;
+    std::vector<unsigned char> marked(face_head.size(),0);
+    for(int f:support) {
+      if(forbidden(f)) return false;
+      marked[f]=1;
+    }
+    std::vector<int> pending;
+    auto mark=[&](int f) {
+      if(!marked[f]) { marked[f]=1; pending.push_back(f); }
+    };
+    mark(left(tail)); mark(left(head));
+    if(planar) mark(exterior());
+    while(!pending.empty()) {
+      int f=pending.back(); pending.pop_back();
+      for(int d:boundary(f)) mark(face[twin[d]]);
+    }
+    auto filled=support;
+    for(int f=0;f<static_cast<int>(face_head.size());++f)
+      if(face_size[f] && !marked[f]) filled.push_back(f);
+    return filled.size()>support.size() && disk(filled);
+  }
+
+  // Move the exterior witness off every crossing about to change. A corner
+  // outside the moving disk remains on the same side of the new strand.
+  template<class Affected>
+  bool anchor_exterior(Affected affected) {
+    if(!planar || !affected(outside/4)) return true;
+    for(int d:boundary(exterior())) if(!affected(d/4)) { outside=d; return true; }
+    return false;
+  }
+
+  void add_path(const std::vector<Step>& path,std::vector<int>& support) {
+    for(const Step& step:path) { add_support(step.from,support); add_support(step.to,support); }
+    order_support(support);
+  }
+
+  // A pass can lie on the boundary of a safe disk even if its other side
+  // meets an endpoint face. Search the uncontracted dual on the chosen side,
+  // forbidding crossings of the old strand. Every old edge must remain on
+  // the boundary of the certified disk, even after filling holes.
+  bool side_pass(const std::vector<int>& run,bool use_left) {
+    auto side=[&](int v) { return use_left?left(v):right(v); };
+    const int finish=next[run.back()];
+    prepare_search(); ++epoch; ++stats.searches;
+    for(int v:run) hidden[v]=epoch;
+    hidden[finish]=epoch;
+    int source=root(side(run.front())),target=root(side(finish));
+    std::vector<Step> path;
+    if(source!=target && !bidirectional(source,target,run.size(),path)) return false;
+    std::vector<int> support; begin_support();
+    for(int v:run) add_support(side(v),support);
+    add_support(side(finish),support);
+    add_path(path,support);
+    if(!certify(support)) return false;
+    auto internal=[&](int v) { return face_index[use_left?right(v):left(v)]>=0; };
+    if(internal(finish) || std::any_of(run.begin(),run.end(),internal)) return false;
+    if(!anchor_exterior([&](int c) {
+      return std::find(run.begin(),run.end(),2*c+run.front()%2)!=run.end();
+    })) return false;
+    if(cert_faces.size()>support.size()) ++stats.filled_disks;
+    // Retire all changed face records, including the stationary side. These
+    // bookkeeping faces need not belong to the swept disk.
+    for(int v:run) corners(v/2,support);
+    order_support(support);
+    apply(run,path,support); ++stats.side_passes;
+    return true;
+  }
+
+  bool retry_pass(const std::vector<int>& run,bool subpass) {
+    std::vector<Step> path;
+    if(!shortest(run,path)) return false;
+    std::vector<int> support; begin_support();
+    for(int v:run) corners(v/2,support);
+    add_path(path,support);
+    if(certify(support)) {
+      if(cert_faces.size()>support.size()) ++stats.filled_disks;
+      apply(run,path,support);
+      if(subpass) ++stats.subpasses;
+      return true;
+    }
+    if(subpass) return false;
+    // If the route simply recrosses a stationary strand at either end,
+    // leave that crossing in place and recompute the smaller route/proof.
+    auto unchanged=[&](int v,int a) { return (v^1)==a || next[v^1]==a; };
+    size_t lo=0,hi=path.size();
+    while(lo<hi && unchanged(run[lo],path[lo].arc)) ++lo;
+    while(hi>lo && unchanged(run[run.size()-path.size()+hi-1],path[hi-1].arc)) --hi;
+    const size_t trim=lo+path.size()-hi;
+    if(trim>0 && run.size()-trim>=2 &&
+       retry_pass(std::vector<int>(run.begin()+lo,run.end()-(path.size()-hi)),true)) return true;
+    // A shorter subroute also shortens the full contracted route (follow
+    // the omitted ends at unit cost). Only enumerate windows after a failed
+    // disk proof, never when the full shortest-path search found no saving.
+    for(size_t omit=1;omit<=3 && omit+2<=run.size();++omit)
+      for(size_t begin=0;begin<=omit;++begin) {
+        if(omit==trim && begin==lo) continue;
+        std::vector<int> window(run.begin()+begin,run.end()-(omit-begin));
+        if(retry_pass(window,true)) return true;
+      }
+    return false;
+  }
+
+  // Try the maximal eligible section in each of three domains (both sides,
+  // left only, right only). Limit the number of additional searches per run.
+  bool section(int start,int domain) {
+    auto eligible=[&](int v) {
+      if(endpoint(v) || v%2!=start%2 || prev[v]==tail || next[v]==head) return false;
+      if(!domain) return allowed(v/2);
+      auto side=[&](int a){ return domain==1?left(a):right(a); };
+      return !forbidden(side(v)) && !forbidden(side(next[v]));
+    };
+    if(!eligible(start) || eligible(prev[start]) || !eligible(next[start])) return false;
+    std::vector<int> run;
+    for(int v=start;eligible(v);v=next[v]) run.push_back(v);
+    if(domain) return side_pass(run,domain==1);
+    return retry_pass(run,false);
+  }
+
+  // A triangular RIII swaps three disjoint adjacent pairs of visits, with
+  // signs and cyclic port orders unchanged. Only perform it when the new
+  // wiring proves an immediate legal RII, so no neutral walk or RNG is needed.
+  bool triangle(int f) {
+    if(face_size[f]!=3 || forbidden(f)) return false;
+    const int a=face_head[f],b=successor(a),c=successor(b);
+    if(a/4==b/4 || a/4==c/4 || b/4==c/4) return false;
+    auto inside=[&](int n){ return n==a/4 || n==b/4 || n==c/4; };
+    auto cw=[](int d){ return 4*(d/4)+(d%4+3)%4; };
+    bool over=false,under=false,cancel=false;
+    for(int d:{a,b,c}) {
+      const int e=twin[d];
+      if(inside(twin[d^2]/4) || inside(twin[e^2]/4)) return false;
+      if(d%2==e%2) {
+        if(d%2) over=true; else under=true;
+      }
+      // After the flip the internal ports d,p face the old external
+      // neighbors of their opposite ends. The surviving corner v must
+      // bound the new empty bigon and must not contain infinity.
+      const int p=cw(d),u=twin[e^2],v=twin[twin[p]^2];
+      if(!nodes[v/4].endpoint && cw(v)==u && !forbidden(face[v]) &&
+         d%2==u%2 && p%2==v%2) cancel=true;
+    }
+    if(!over || !under || !cancel || !anchor_exterior(inside)) return false;
+    std::vector<int> support; begin_support();
+    for(int d:{a,b,c}) corners(d/4,support);
+    order_support(support); detach(support);
+    for(int d:{a,b,c}) {
+      int e=twin[d],x=2*(d/4)+d%2,y=2*(e/4)+e%2;
+      if(out(x)!=d) std::swap(x,y);
+      int before=prev[x],after=next[y];
+      if(first==x) first=y;
+      std::swap(order[x],order[y]);
+      next[before]=y; prev[y]=before; connect(before,y);
+      next[y]=x; prev[x]=y; connect(y,x);
+      next[x]=after; prev[after]=x; connect(x,after);
+    }
+    retrace(); ++stats.passes; ++stats.triangle_reductions;
+    int old_count=count;
+    for(int d:{a,b,c}) schedule(d/4);
+    reduce_local();
+    if(count>=old_count) throw std::logic_error("In-place pass: RIII did not unlock reduction");
+    return true;
+  }
+
+  bool improve_open() {
+    // Retry only after the ordinary cached queue stalls. Filled supports
+    // depend on remote complementary faces, so do not cache these failures.
+    for(int v=first;v!=head;v=next[v]) {
+      if(section(v,0) || section(v,1) || section(v,2)) return true;
+      for(int d:{in(v),out(v)}) if(face_head[face[d]]==d && triangle(face[d])) return true;
+    }
+    return false;
+  }
+
   bool try_candidate(int start) {
     if(!nodes[start/2].alive || endpoint(start)) return false;
     if(allowed(start/2)) {
@@ -563,8 +742,7 @@ class InPlacePassEngine {
       if(shortest(run,path)) {
         std::vector<int> support; begin_support();
         for(int u:run) corners(u/2,support);
-        for(const Step& step:path) { add_support(step.from,support); add_support(step.to,support); }
-        order_support(support);
+        add_path(path,support);
         if((cyclic && !planar) || disk(support)) {
           apply(run,path,support); return true;
         }
@@ -575,7 +753,11 @@ class InPlacePassEngine {
   }
 
 public:
-  struct Statistics { std::uint64_t initial_darts=0,retraced_darts=0,order_relabels=0,passes=0,local_reductions=0,loop_collapses=0,blocked_loops=0,searches=0,candidates=0,queue_pops=0,full_sweeps=0; } stats;
+  struct Statistics {
+    std::uint64_t initial_darts=0,retraced_darts=0,order_relabels=0,passes=0,local_reductions=0,
+      loop_collapses=0,blocked_loops=0,searches=0,candidates=0,queue_pops=0,full_sweeps=0,
+      filled_disks=0,subpasses=0,side_passes=0,triangle_reductions=0;
+  } stats;
   InPlacePassEngine(const std::vector<Crossing>& cr,bool is_cyclic,bool is_planar,bool audit_moves=false,bool use_cache=true,std::size_t dependency_multiplier=32)
     :cyclic(is_cyclic),planar(is_planar),debug(audit_moves),cache_enabled(use_cache) {
     const int capacity=2*cr.size()+4,fcap=capacity+4;
@@ -670,6 +852,11 @@ public:
     if(nv!=2*count || (planar && nd>0 && !live_dart(outside))) throw std::logic_error("In-place audit: count/marker mismatch");
   }
   int simplify() {
+    do { drain(); } while(!cyclic && count>1 && improve_open());
+    return stats.passes;
+  }
+private:
+  void drain() {
     if(!cache_enabled) {
       // Exhaustive reference scheduler for differential fixed-point tests.
       while(count>1) {
@@ -682,7 +869,7 @@ public:
         } while(v!=first && v!=head);
         if(!changed) break;
       }
-      return stats.passes;
+      return;
     }
     std::uint64_t sweep_changes=stats.passes+stats.local_reductions;
     while(count>1) {
@@ -699,8 +886,8 @@ public:
       if(!queued[v] || item.second!=queue_ticket[v] || !nodes[v/2].alive) continue;
       queued[v]=false; try_candidate(v);
     }
-    return stats.passes;
   }
+public:
   int finish_exhaustively() {
     cache_enabled=false; scheduling_active=false;
     const int before=stats.passes;
