@@ -2,7 +2,7 @@
 // C++ port of double_branched_cover/two_fold_py3.py. See DoubleBranchedCover.hh.
 
 #include "DoubleBranchedCover.hh"
-#include "PlanarFrontier.hh"
+#include "AnnularFrontier.hh"
 #include "PolynomialInvariant.hh"
 
 #include <algorithm>
@@ -560,6 +560,51 @@ DBCLift double_branched_cover_lift(const vector<int> &gauss,
 }
 
 //----------------------------------------------------------------------------
+namespace {
+// Revalidate both ordered boundary walks for every lift. The ordinary
+// evaluator and the resumable retry path use identical face assignments.
+struct LiftGeometry {
+  PD pd;
+  vector<Crossing4> crs_reg;
+  int writhe,outside_region,inside_region;
+
+  explicit LiftGeometry(const DBCLift& lift) {
+    pd = build_cover_pd(lift.gauss, lift.signs);
+    RegionList regions_list = regions(pd, &crs_reg);
+    if ((int)regions_list.size() != (int)pd.size() + 2)
+      dbc_error("double_branched_cover: lift is not a connected planar knot diagram");
+    writhe = writhe_2(pd);
+    outside_region = lift.outside_region;
+    inside_region = lift.inside_region;
+    if (outside_region < -1 || outside_region >= (int)regions_list.size() ||
+        inside_region < -1 || inside_region >= (int)regions_list.size())
+      dbc_error("double_branched_cover: lift boundary region index is out of range");
+    if (outside_region < 0) outside_region = find_region_by_labels(lift.outside, regions_list);
+    if (inside_region < 0) inside_region = find_region_by_labels(lift.inside, regions_list);
+    if (outside_region < 0 || inside_region < 0)
+      dbc_error("double_branched_cover: lift boundary region not found");
+    if (region_boundary_labels(regions_list, outside_region) != lift.outside ||
+        region_boundary_labels(regions_list, inside_region) != lift.inside)
+      dbc_error("double_branched_cover: lift boundary labels disagree with explicit region IDs");
+  }
+
+  vector<Crossing> crossings() const {
+    vector<Crossing> frontier_crossings;
+    frontier_crossings.reserve(pd.size());
+    for (std::size_t i = 0; i < pd.size(); ++i)
+      {
+        Crossing crossing(pd[i][0], pd[i][1], pd[i][2], pd[i][3]);
+        crossing.set_region(0, 1, crs_reg[i][0]);
+        crossing.set_region(1, 2, crs_reg[i][1]);
+        crossing.set_region(2, 3, crs_reg[i][2]);
+        crossing.set_region(3, 0, crs_reg[i][3]);
+        frontier_crossings.push_back(crossing);
+      }
+    return frontier_crossings;
+  }
+};
+}
+
 // Jones polynomial of a knot in a solid torus (jones_poly_st).
 static Polynomial evaluate_lift(const DBCLift &lift,time_t timeout,const std::string &method,
                                 RecursiveStatistics* statistics,FrontierRecovery recovery,
@@ -580,41 +625,17 @@ static Polynomial evaluate_lift(const DBCLift &lift,time_t timeout,const std::st
       const long v_exponent = lift.outside_region == lift.inside_region ? 0 : 1;
       return Polynomial::from_integer_laurent(IntegerLaurent(1), vars, {0, v_exponent});
     }
-  PD pd = build_cover_pd(lift.gauss, lift.signs);
-  vector<Crossing4> crs_reg;
-  RegionList regions_list = regions(pd, &crs_reg);
-  if ((int)regions_list.size() != (int)pd.size() + 2)
-    dbc_error("double_branched_cover: lift is not a connected planar knot diagram");
-  int writhe = writhe_2(pd);
-  int outside_region = lift.outside_region;
-  int inside_region = lift.inside_region;
-  if (outside_region < -1 || outside_region >= (int)regions_list.size() ||
-      inside_region < -1 || inside_region >= (int)regions_list.size())
-    dbc_error("double_branched_cover: lift boundary region index is out of range");
-  if (outside_region < 0) outside_region = find_region_by_labels(lift.outside, regions_list);
-  if (inside_region < 0) inside_region = find_region_by_labels(lift.inside, regions_list);
-  if (outside_region < 0 || inside_region < 0)
-    dbc_error("double_branched_cover: lift boundary region not found");
-  if (region_boundary_labels(regions_list, outside_region) != lift.outside ||
-      region_boundary_labels(regions_list, inside_region) != lift.inside)
-    dbc_error("double_branched_cover: lift boundary labels disagree with explicit region IDs");
-  int n = (int)pd.size();
+  const LiftGeometry geometry(lift);
+  const auto& crs_reg=geometry.crs_reg;
+  const int outside_region=geometry.outside_region,inside_region=geometry.inside_region;
+  const int writhe=geometry.writhe;
+  int n=static_cast<int>(crs_reg.size());
 
   if (method == "frontier" || method == "auto" || method == "recursive-simplify")
     {
       try
         {
-          vector<Crossing> frontier_crossings;
-          frontier_crossings.reserve(pd.size());
-          for (std::size_t i = 0; i < pd.size(); ++i)
-            {
-              Crossing crossing(pd[i][0], pd[i][1], pd[i][2], pd[i][3]);
-              crossing.set_region(0, 1, crs_reg[i][0]);
-              crossing.set_region(1, 2, crs_reg[i][1]);
-              crossing.set_region(2, 3, crs_reg[i][2]);
-              crossing.set_region(3, 0, crs_reg[i][3]);
-              frontier_crossings.push_back(crossing);
-            }
+          const auto frontier_crossings=geometry.crossings();
           if(method=="recursive-simplify")
             return PolynomialInvariant::annular_polynomial_recursive(frontier_crossings,writhe,
               outside_region,inside_region,timeout,statistics);
@@ -624,7 +645,7 @@ static Polynomial evaluate_lift(const DBCLift &lift,time_t timeout,const std::st
           constexpr std::size_t states=65536, slots=4194304;
           try
             {
-              auto terms=decorated_frontier(frontier_crossings,true,false,marked_arcs,
+              auto terms=decorated_frontier<annular_detail::compact>(frontier_crossings,true,false,marked_arcs,
                                             states,slots,deadline,statistics);
               auto result=assemble_decorated_frontier(terms,vars,true,true,false,writhe);
               if(deadline.expired()) throw std::runtime_error("DoubleBranchedCover: Timeout.");
@@ -828,12 +849,30 @@ Polynomial DBCPassEvaluation::evaluate(PlanarDiagram& diagram,time_t timeout,
                                                 const std::pair<const Entry*,size_t>& b) {
     return a.first->cost.log_work<b.first->cost.log_work;
   });
+  vector<annular_detail::Input> inputs;
+  auto append=[&](const DBCLift& lift,size_t index,bool tried) {
+    if(limit.expired()) throw std::runtime_error("DoubleBranchedCover: Timeout.");
+    const LiftGeometry geometry(lift);
+    auto crossings=geometry.crossings();
+    auto marked=frontier_marked_arcs(crossings,geometry.outside_region,geometry.inside_region);
+    inputs.push_back({std::move(crossings),std::move(marked),geometry.writhe,
+                      index,tried,&lift.gauss});
+  };
   for(const auto& choice:queue) {
-    try {
-      auto result=evaluate_lift(choice.first->lift,timeout,"frontier",nullptr,nullptr,limit);
+    const auto& lift=choice.first->lift;
+    if(lift.gauss.empty()) {
+      auto result=evaluate_lift(lift,timeout,"frontier",nullptr,nullptr,limit);
       diagram=candidates[choice.second];
       return result;
-    } catch(const FrontierLimit&) {}
+    }
+    append(lift,choice.second,false);
+  }
+  if(annular_detail::more_orders) append(primary,candidates.size(),true);
+  size_t winner=candidates.size();
+  Polynomial result;
+  if(annular_detail::retry(inputs,limit,result,winner)) {
+    if(winner<candidates.size()) diagram=candidates[winner];
+    return result;
   }
   if(method=="frontier") throw FrontierLimit("All marked lifts exceeded frontier limits");
   return evaluate_lift(primary,timeout,"default",nullptr,nullptr,limit);
