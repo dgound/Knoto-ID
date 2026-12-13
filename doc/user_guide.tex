@@ -121,6 +121,71 @@ $^3$ Center for Integrative Genomics, University of Lausanne, Switzerland.\\
 \tableofcontents
 \newpage
 
+\section*{Performance compared with version 1.4.0}
+\addcontentsline{toc}{section}{Performance compared with version 1.4.0}
+
+With a one-second deadline per polynomial, the optimized build returned
+\textbf{1,294 of 1,308 answers (98.9\%)}. Version 1.4.0 returned \textbf{326 (24.9\%)}.
+Total pipeline time fell from 693.86~s to 48.80~s, a \textbf{$14.2\times$ speedup} across all attempts.
+
+\medskip
+The benchmark compared \href{https://github.com/dgound/Knoto-ID/commit/7582c69}{version 1.4.0}
+using its original evaluators with the \href{https://github.com/dgound/Knoto-ID/commit/ed205ad}{optimized build}
+using \lstinline{--pass-moves} and \lstinline{--polynomial-method=auto}.
+Both builds used randomized Reidemeister III moves. Each evaluated three invariants on the same
+436 projections, with two directions per curve for the 120-curve panel and 48 additional curves,
+plus 100 directions for \texttt{chr1190}.
+
+\subsection*{All attempts}
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\hline
+\textbf{Invariant} & \multicolumn{2}{c}{\textbf{Answers returned}} & \multicolumn{2}{c}{\textbf{Pipeline time (s)}} \\
+\cline{2-3}\cline{4-5}
+& \textbf{1.4.0} & \textbf{Optimized} & \textbf{1.4.0} & \textbf{Optimized} \\
+\hline
+Planar loop arrow & 137 / 436 & 435 / 436 & 312.73 & 8.29 \\
+Spherical arrow & 145 / 436 & 435 / 436 & 304.33 & 6.02 \\
+Double branched cover (DBC) & 44 / 436 & 424 / 436 & 76.79 & 34.49 \\
+\hline
+\textbf{Total} & \textbf{326 / 1,308} & \textbf{1,294 / 1,308} & \textbf{693.86} & \textbf{48.80} \\
+\hline
+\end{tabular*}
+\end{center}
+Pipeline time includes 3D reduction, projection, diagram preparation and polynomial evaluation.
+Each timeout counts as one second of polynomial time. The benchmark assigned zero polynomial
+time to 296 DBC cases beyond the state-count capacity of version 1.4.0 and 28 other DBC failures
+in that version.
+
+\subsection*{Cases completed by both builds}
+All 326 polynomials returned by version 1.4.0 matched the optimized results. On those cases,
+total polynomial time fell from 21.75~s to 35.25~ms and total pipeline time fell from 22.06~s
+to 242.82~ms.
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\hline
+\textbf{Invariant} & \textbf{Matched} & \multicolumn{2}{c}{\textbf{Speedup from total times}} & \multicolumn{2}{c}{\textbf{Median speedup}} \\
+\cline{3-4}\cline{5-6}
+& \textbf{cases} & \textbf{Polynomial} & \textbf{Pipeline} & \textbf{Polynomial} & \textbf{Pipeline} \\
+\hline
+Planar loop arrow & 137 & $578.31\times$ & $84.96\times$ & $4.45\times$ & $1.48\times$ \\
+Spherical arrow & 145 & $508.87\times$ & $79.14\times$ & $3.35\times$ & $1.43\times$ \\
+DBC & 44 & $1{,}563.92\times$ & $173.91\times$ & $27.73\times$ & $3.89\times$ \\
+\hline
+\textbf{Combined} & \textbf{326} & \textbf{617.04}$\times$ & \textbf{90.85}$\times$ & \textbf{5.93}$\times$ & \textbf{1.61}$\times$ \\
+\hline
+\end{tabular*}
+\end{center}
+The first two speedup columns compare summed times, so expensive cases have more influence.
+The medians give each case equal weight. Polynomial timing starts after diagram selection,
+which can include constructing DBC lifts in the optimized build. These single-run measurements
+on Apple silicon reflect the combined changes since 1.4.0. Results vary with the input.
+
 \section*{What's new in version 2.1.1}
 \addcontentsline{toc}{section}{What's new in version 2.1.1}
 
