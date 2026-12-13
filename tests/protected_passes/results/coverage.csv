@@ -1,0 +1,8 @@
+group,mode,n,solved_by_0,solved_by_1,solved_by_2,solved_by_3,solved_by_4
+panel,planar,1248,7,6,25,67,1143
+panel,sphere,1248,4,7,25,67,1145
+panel,dbc,240,13,6,8,30,183
+panel,rays,240,9,0,6,0,225
+chr1190,planar,100,0,0,1,20,79
+chr1190,sphere,100,0,0,1,19,80
+chr1190,dbc,100,9,3,14,60,14

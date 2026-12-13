@@ -15,7 +15,7 @@ void equal(const Polynomial& a,const Polynomial& b)
   if(!(a==b))
     { std::cerr<<a<<"\n"<<b<<"\n"; require(false,"invariant changed"); }
 }
-void check(PlanarDiagram before,int family)
+void check(PlanarDiagram before,int family,int expected=-1)
 {
   before.simplify();
   PlanarDiagram after=before;
@@ -26,11 +26,17 @@ void check(PlanarDiagram before,int family)
   require(moves==0 || after.get_nb_crossings(true)<before.get_nb_crossings(true),"move did not reduce");
   require(after.simplify_with_pass_moves()==0,"not at fixed point");
   ++checked;
+  if(expected>=0) require(moves>0,"protected reduction did not fire");
   if(!moves) return;
   if(before.get_nb_crossings(true)>1) {
     before.create_regions();
     pass_moves_detail::InPlacePassEngine traced(before.get_crossings(),family==0,family==2,true);
     traced.simplify();
+    if(expected>=0) {
+      const auto& s=traced.stats;
+      const bool exercised[]={s.filled_disks>0,s.subpasses>0,s.side_passes>0,s.triangle_reductions>0};
+      require(exercised[expected],"expected protected reduction missing");
+    }
     if(traced.stats.loop_collapses) ++loop_cases[family];
   }
   ++changed[family];
@@ -44,7 +50,7 @@ void check(PlanarDiagram before,int family)
       if(!arrow && before.get_nb_crossings(true)<=12)
         equal(first.get_polynomial_simple(),second.get_polynomial_simple());
     }
-  if(planar && before.get_nb_crossings(true)<=8)
+  if(planar && (expected>=0 || before.get_nb_crossings(true)<=8))
     equal(double_branched_cover_polynomial(before,20,"frontier"),
           double_branched_cover_polynomial(after,20,"frontier"));
 }
@@ -106,6 +112,22 @@ int main(int argc,char** argv)
                   double_branched_cover_polynomial(reduced,20,"frontier"));
           }
         }
+      }
+      // Small synthetic projections covering, respectively, a filled disk,
+      // a shortened section, a one-sided pass and a reducing RIII. Exercise
+      // the raw move in both surfaces, including the marked planar lift.
+      const char* codes[]={
+        "-1 -2 3 4 -5 6 -4 7 2 5 -6 -3 -7 1 -+++++-",
+        "-1 -2 -3 -4 -5 -6 -7 -8 -9 -10 -11 1 -12 13 11 2 12 -13 7 -14 5 -15 -16 17 "
+        "-18 6 14 8 10 3 16 -17 18 15 4 9 ---+-++--++----+++",
+        "1 2 3 -4 -1 -5 -3 6 4 5 -2 -6 +---++",
+        "1 2 -3 -1 -4 3 -2 4 ---+"};
+      const char* exterior[]={" 0 1 8 13 14"," 0 11 12 14 17"," 3 6 9"," 0 3 4 5 8"};
+      for(int k=0;k<4;++k) for(int family=1;family<=2;++family) {
+        context="protected fixture "+std::to_string(k)+" family "+std::to_string(family);
+        PlanarDiagram diagram(family==2);
+        diagram.load_from_string_extended_gauss_code(std::string(codes[k])+(family==2?exterior[k]:""),false);
+        check(diagram,family,k);
       }
       const char* families[]={"closed","open_sphere","open_plane"};
       for(int f=0;f<3;++f) for(int fixture=0;fixture<3;++fixture)

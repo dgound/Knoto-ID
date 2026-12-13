@@ -129,6 +129,7 @@ int main(int argc,char** argv)
     std::mt19937 rng(820513);
     std::uniform_real_distribution<double> value(-1,1);
     std::uint64_t passes=0,reductions=0,darts=0,loops[3]={0,0,0},searches=0,pops=0;
+    std::uint64_t improved[3][4]={};
     std::uint64_t fingerprint=14695981039346656037ULL;
     const auto hash_integer=[&](int value) {
       const auto bits=static_cast<std::uint32_t>(value);
@@ -178,6 +179,10 @@ int main(int argc,char** argv)
           auto proof=bounded;
           if(proof.finish_exhaustively()!=0) throw std::logic_error("bounded scheduler missed a move");
         }
+        improved[family][0]+=engine.stats.filled_disks;
+        improved[family][1]+=engine.stats.subpasses;
+        improved[family][2]+=engine.stats.side_passes;
+        improved[family][3]+=engine.stats.triangle_reductions;
         loops[family]+=engine.stats.loop_collapses;
         searches+=engine.stats.searches; pops+=engine.stats.queue_pops;
         if(!result.check() || result.simplify_with_pass_moves()!=0)
@@ -191,9 +196,16 @@ int main(int argc,char** argv)
              <<loops[0]<<"/"<<loops[1]<<"/"<<loops[2]<<"; "<<searches<<" searches; "<<pops<<" queue pops\n";
     for(int family=0;family<3;++family) if(!loops[family]) throw std::logic_error("loop shortcuts untested in a mode");
     std::cout<<"Diagram fingerprint: "<<std::hex<<fingerprint<<std::dec<<'\n';
-    // Recorded with the frozen pre-bookkeeping engine at 1f4603e. This guards
-    // route/schedule compatibility, which also preserves polynomial frontier
-    // choices; equality of the invariant alone would not catch a regression.
-    if(fingerprint!=0x3308c4199b2bf3b0ULL) throw std::logic_error("pass route/schedule changed from baseline");
+    for(int family=0;family<3;++family) {
+      std::cout<<"family "<<family<<" filled/subpass/side/triangle";
+      for(auto n:improved[family]) {
+        std::cout<<" "<<n;
+        if((n>0)!=(family!=0)) throw std::logic_error("protected pass coverage");
+      }
+      std::cout<<"\n";
+    }
+    // Open diagrams now include certified reductions after the queue stalls.
+    // Pin the resulting schedule as well as the fixed point and topology.
+    if(fingerprint!=0xbb8b5f7d95ca9af2ULL) throw std::logic_error("pass route/schedule changed from baseline");
   } catch(const std::exception& e) { std::cerr<<e.what()<<'\n'; return 1; }
 }
