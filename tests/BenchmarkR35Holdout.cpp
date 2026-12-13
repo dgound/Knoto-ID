@@ -21,7 +21,7 @@ int main(int argc,char** argv)
   const bool arrow=mode=="planar" || mode=="sphere";
   if(!planar && !closed && !arrow) return 2;
   random_generator.seed(std::stoul(argv[4]));
-  Polygon original(argv[1],false,false);
+  Polygon original(argv[1],closed,false);
   std::ifstream directions(argv[2]);
   std::cout<<"direction\tstatus\tadaptive\tcrossings\tprepare_s\tpoly_s\tpolynomial\tgauss\n"
            <<std::setprecision(10);
@@ -35,6 +35,8 @@ int main(int argc,char** argv)
       curve.set_closure(x,y,z,closed?"rays":"open");
       curve.simplify_polygon(x,y,z);
       auto diagram=curve.get_planar_diagram(x,y,z,planar);
+      if(diagram.is_cyclic()!=closed || diagram.is_planar()!=planar)
+        throw std::logic_error("Projected diagram has the wrong closure or surface");
       PassMoveEvaluation passes;
       if(screen)
         simplify_diagram_pipeline(diagram,false,100000,2000);

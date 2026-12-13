@@ -62,10 +62,11 @@ The 72 distinct curves and 2,688 fresh uniform spherical directions
 were disjoint from the tuning sample. The same directions were reused
 across builds and modes. Each broad curve used 40 directions for planar
 loop arrow and spherical arrow, the first 20 for ray-closure Jones and
-the first four for planar DBC. Stress curves used 24, 12 and two,
+the first four for planar DBC. Stress curves used 24, 10 and two,
 respectively. We used one timed observation per build per projection.
-The build order rotated through all permutations by curve within each
-panel. The measurement used macOS ARM64 Release builds and isolated
+For open and DBC runs the build order rotated through all permutations
+by curve within each panel. The corrected ray runs alternated build order
+by curve. The measurement used macOS ARM64 Release builds and isolated
 input copies. Background workload and small timing differences can
 affect which side of the deadline a projection lands on.
 
@@ -92,11 +93,16 @@ failures. Storage counts are reported separately below.
 | Broad | Planar loop arrow | 2400 | 36.423 | 36.401 | 36.324 | 28 | 28 |
 | Broad | Spherical arrow | 2400 | 32.368 | 32.022 | 30.791 | 24 | 22 |
 | Broad | Planar DBC | 240 | 2.541 | – | 2.475 | 17 | 17 |
-| Broad | Ray closure | 1200 | 103.142 | – | 103.616 | 73 | 73 |
+| Broad | Ray closure | 1200 | 28.609 | – | 28.633 | 22 | 22 |
 | Stress | Planar loop arrow | 288 | 37.507 | 37.268 | 36.248 | 25 | 24 |
 | Stress | Spherical arrow | 288 | 36.162 | 35.833 | 35.484 | 24 | 24 |
 | Stress | Planar DBC | 24 | 1.668 | – | 1.617 | 22 | 22 |
-| Stress | Ray closure | 120 | 111.436 | – | 111.393 | 101 | 101 |
+| Stress | Ray closure | 120 | 36.608 | – | 36.434 | 14 | 14 |
+
+The ray rows replace an earlier run that left the input polygon open.
+Both builds were rerun with cyclic polygons. The replay now checks
+the closure and surface before simplification. The open and DBC rows
+are unchanged.
 
 ### Runtime on the same solved projections
 
@@ -110,11 +116,11 @@ Quantiles of a tiny solved subset do not characterize the full tail.
 | Broad | Planar loop arrow | 2372 | 0.235 → 0.237 | 9.651 → 9.479 | 44.381 → 41.752 | 863.571 → 921.333 |
 | Broad | Spherical arrow | 2376 | 0.220 → 0.225 | 7.806 → 7.826 | 49.515 → 46.517 | 774.631 → 791.634 |
 | Broad | Planar DBC | 223 | 0.335 → 0.336 | 38.639 → 37.120 | 150.377 → 141.368 | 504.511 → 476.462 |
-| Broad | Ray closure | 1127 | 0.429 → 0.438 | 136.463 → 138.219 | 593.495 → 593.252 | 952.220 → 981.393 |
+| Broad | Ray closure | 1178 | 0.127 → 0.125 | 16.902 → 17.294 | 117.443 → 121.137 | 773.257 → 780.565 |
 | Stress | Planar loop arrow | 263 | 22.823 → 21.801 | 183.148 → 165.736 | 371.561 → 359.908 | 596.868 → 588.179 |
 | Stress | Spherical arrow | 264 | 21.992 → 20.821 | 168.257 → 164.147 | 329.306 → 260.581 | 613.783 → 597.860 |
 | Stress | Planar DBC | 2 | 25.940 → 25.519 | 75.688 → 72.767 | 75.688 → 72.767 | 75.688 → 72.767 |
-| Stress | Ray closure | 19 | 523.301 → 510.651 | 954.976 → 978.810 | 954.976 → 978.810 | 954.976 → 978.810 |
+| Stress | Ray closure | 106 | 138.015 → 137.414 | 653.619 → 669.484 | 972.768 → 944.026 | 975.660 → 965.736 |
 
 ### Isolating the scheduler
 
@@ -135,7 +141,7 @@ These are exploratory comparisons.
 ## Invariant checks and retries
 
 The 6,960 mode and direction pairs include 5,376 open evaluations,
-1,320 ray closures and 264 DBC evaluations. All 6,646 results solved
+1,320 ray closures and 264 DBC evaluations. All 6,784 results solved
 by both baseline and full matched exactly. We found no mismatch with
 the storage build on any common open result. The three extra solves
 came from the scheduler. Storage alone had the same timeout set as
