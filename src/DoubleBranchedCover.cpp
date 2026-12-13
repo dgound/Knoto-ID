@@ -562,8 +562,10 @@ DBCLift double_branched_cover_lift(const vector<int> &gauss,
 //----------------------------------------------------------------------------
 // Jones polynomial of a knot in a solid torus (jones_poly_st).
 static Polynomial evaluate_lift(const DBCLift &lift,time_t timeout,const std::string &method,
-                                RecursiveStatistics* statistics,FrontierRecovery recovery)
+                                RecursiveStatistics* statistics,FrontierRecovery recovery,
+                                const PolynomialDeadline& deadline)
 {
+  if(deadline.expired()) throw std::runtime_error("DoubleBranchedCover: Timeout.");
   if(statistics) *statistics=RecursiveStatistics();
   const vector<std::string> vars = {"A", "v"};
   if (method != "default" && method != "simple" && method != "recursive" &&
@@ -598,7 +600,6 @@ static Polynomial evaluate_lift(const DBCLift &lift,time_t timeout,const std::st
     dbc_error("double_branched_cover: lift boundary labels disagree with explicit region IDs");
   int n = (int)pd.size();
 
-  const PolynomialDeadline deadline(timeout);
   if (method == "frontier" || method == "auto" || method == "recursive-simplify")
     {
       try
@@ -625,7 +626,9 @@ static Polynomial evaluate_lift(const DBCLift &lift,time_t timeout,const std::st
             {
               auto terms=decorated_frontier(frontier_crossings,true,false,marked_arcs,
                                             states,slots,deadline,statistics);
-              return assemble_decorated_frontier(terms,vars,true,true,false,writhe);
+              auto result=assemble_decorated_frontier(terms,vars,true,true,false,writhe);
+              if(deadline.expired()) throw std::runtime_error("DoubleBranchedCover: Timeout.");
+              return result;
             }
           catch(const FrontierLimit&)
             {
@@ -688,7 +691,7 @@ static Polynomial evaluate_lift(const DBCLift &lift,time_t timeout,const std::st
 //----------------------------------------------------------------------------
 Polynomial solid_torus_jones_polynomial(const DBCLift& lift,time_t timeout,
     const std::string& method,RecursiveStatistics* statistics)
-{ return evaluate_lift(lift,timeout,method,statistics,nullptr); }
+{ return evaluate_lift(lift,timeout,method,statistics,nullptr,PolynomialDeadline(timeout)); }
 
 Polynomial double_branched_cover_polynomial(const vector<int> &gauss,
                                             const vector<int> &signs,
@@ -780,7 +783,7 @@ PassMoveSelection DBCPassEvaluation::prepare(PlanarDiagram& diagram,long moves,l
     scored.emplace(code,Entry{std::move(lift),cost});
     return cost;
   };
-  return simplify_with_frontier_selection(diagram,moves,unsuccessful,score);
+  return simplify_with_frontier_selection(diagram,moves,unsuccessful,score,&alternatives,&seeds);
 }
 
 Polynomial DBCPassEvaluation::evaluate(PlanarDiagram& diagram,time_t timeout,
@@ -788,8 +791,50 @@ Polynomial DBCPassEvaluation::evaluate(PlanarDiagram& diagram,time_t timeout,
 {
   // Revalidate the domain and match the entire oriented code, including
   // signs and exterior arcs. The caller can edit the diagram after prepare.
+  const PolynomialDeadline limit(timeout);
   const auto code=diagram_code(diagram);
   const auto found=scored.find(code);
-  if(found==scored.end()) return evaluate_lift(lift_code(code),timeout,method,nullptr,recovery);
-  return evaluate_lift(found->second.lift,timeout,method,nullptr,recovery);
+  if(found==scored.end())
+    return evaluate_lift(lift_code(code),timeout,method,nullptr,recovery,limit);
+  const auto& primary=found->second.lift;
+  if((method!="frontier" && method!="auto") || (!seeds.ready && alternatives.empty()))
+    return evaluate_lift(primary,timeout,method,nullptr,recovery,limit);
+
+  // Start with the chosen marked lift. Only a storage failure justifies
+  // more work. The exhaustive fallback, if requested, runs once at the end.
+  try { return evaluate_lift(primary,timeout,"frontier",nullptr,recovery,limit); }
+  catch(const FrontierLimit&) {}
+  auto candidates=alternatives;
+  seeds.expand(candidates,limit);
+  std::set<std::string> seen{code};
+  std::map<std::string,Entry> extra;
+  std::vector<std::pair<const Entry*,size_t>> queue;
+  for(size_t i=0;i<candidates.size();++i) {
+    if(limit.expired()) throw std::runtime_error("DoubleBranchedCover: Timeout.");
+    auto key=diagram_code(candidates[i]);
+    if(!seen.insert(key).second) continue;
+    auto cached=scored.find(key);
+    if(cached!=scored.end()) queue.emplace_back(&cached->second,i);
+    else {
+      // Simplification acts only on the planar knotoid. Recompute both
+      // annular markers from this candidate, never transfer face numbers.
+      auto lift=lift_code(key);
+      auto cost=lift_complexity(lift);
+      auto item=extra.emplace(key,Entry{std::move(lift),cost});
+      queue.emplace_back(&item.first->second,i);
+    }
+  }
+  std::stable_sort(queue.begin(),queue.end(),[](const std::pair<const Entry*,size_t>& a,
+                                                const std::pair<const Entry*,size_t>& b) {
+    return a.first->cost.log_work<b.first->cost.log_work;
+  });
+  for(const auto& choice:queue) {
+    try {
+      auto result=evaluate_lift(choice.first->lift,timeout,"frontier",nullptr,nullptr,limit);
+      diagram=candidates[choice.second];
+      return result;
+    } catch(const FrontierLimit&) {}
+  }
+  if(method=="frontier") throw FrontierLimit("All marked lifts exceeded frontier limits");
+  return evaluate_lift(primary,timeout,"default",nullptr,nullptr,limit);
 }

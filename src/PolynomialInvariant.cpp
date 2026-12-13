@@ -19,6 +19,7 @@
 #include "PolynomialInvariant.hh"
 #include "PlanarFrontier.hh"
 #include "PassMoveEvaluation.hh"
+#include <deque>
 #include <memory>
 #include <cmath>
 
@@ -1658,7 +1659,7 @@ Polynomial PassMoveEvaluation::evaluate(PlanarDiagram& diagram,bool arrow,const 
     bool deferred=false;
     size_t prior_states=0,prior_slots=0;
   };
-  vector<Trial> trials;
+  deque<Trial> trials; // stable addresses while adding speculative candidates
   // Skip identical ordered diagrams to avoid redundant retries. Compare
   // the actual ports and sector labels, including endpoint regions.
   auto same=[](const vector<Crossing>& a,const vector<Crossing>& b) {
@@ -1669,22 +1670,35 @@ Polynomial PassMoveEvaluation::evaluate(PlanarDiagram& diagram,bool arrow,const 
            a[i].get_region(p,(p+1)%4)!=b[i].get_region(p,(p+1)%4)) return false;
     return true;
   };
-  for(size_t i=0;i<alternatives.size();++i)
-    {
+  vector<PlanarDiagram> extra;
+  auto candidate=[&](size_t i)->PlanarDiagram& {
+    return i<alternatives.size() ? alternatives[i] : extra[i-alternatives.size()];
+  };
+  const auto add_trial=[&](size_t i) {
+      if(limit.expired()) throw runtime_error("PolynomialInvariant: Timeout.");
       Trial t;
       t.index=i;
-      t.engine.reset(new PolynomialInvariant(alternatives[i],diagram.is_planar(),arrow,debug));
+      t.engine.reset(new PolynomialInvariant(candidate(i),diagram.is_planar(),arrow,debug));
       auto& e=*t.engine;
       if(std::any_of(trials.begin(),trials.end(),[&](const Trial& other) {
            return same(other.engine->crossings,e.crossings);
-         })) continue;
+         })) return;
+      // A new sweep starts with one live state and coefficient. Never
+      // exceed the joint budget, including already parked layers.
+      size_t states=1,slots=1;
+      for(const auto& other:trials) if(other.sweep) {
+        states+=other.sweep->current_states;
+        slots+=other.sweep->current_coefficients;
+      }
+      if(states>e.frontier_max_states || slots>e.frontier_max_coefficients) return;
       if(e.flag_planar)
         t.marked=frontier_marked_arcs(e.crossings,1,e.region_endpoint2);
       t.sweep.reset(new Sweep(e.crossings,false,limit,true));
       t.priority=t.sweep->work;
       e.frontier_statistics.peak_states=1;
       trials.push_back(std::move(t));
-    }
+  };
+  for(size_t i=0;i<alternatives.size();++i) add_trial(i);
 
   // The ordering predicts cuts, while the bounded probes measure the
   // decorated states and coefficient storage that those cuts actually need.
@@ -1716,7 +1730,7 @@ Polynomial PassMoveEvaluation::evaluate(PlanarDiagram& diagram,bool arrow,const 
             result=assemble_decorated_frontier(s.finish(false),e.var_names,false,
                                                e.flag_planar,arrow,e.normalization_writhe);
             if(limit.expired()) throw runtime_error("PolynomialInvariant: Timeout.");
-            diagram=alternatives[t.index];
+            diagram=candidate(t.index);
             return true;
           }
         t.priority=s.estimate(e.crossings,stats.transitions);
@@ -1754,6 +1768,40 @@ Polynomial PassMoveEvaluation::evaluate(PlanarDiagram& diagram,bool arrow,const 
     }
 
   rank();
+  // With a single candidate there is no competing checkpoint. Let it
+  // finish an extended probe before exploring other protected diagrams.
+  // An existing portfolio gets its regular orders and separator retries
+  // first, so speculation cannot displace a successful primary sweep.
+  bool expanded=false;
+  const auto expand=[&]() {
+      expanded=true;
+      const size_t first=alternatives.size(),prior=trials.size();
+      seeds.expand(extra,limit);
+      for(size_t i=first;i<first+extra.size();++i) {
+        if(candidate(i).get_nb_crossings(true)<16) {
+          PolynomialInvariant small(candidate(i),diagram.is_planar(),arrow,debug);
+          result=small.evaluate_recursive(method,true,limit,recovery);
+          diagram=candidate(i);
+          return true;
+        }
+        add_trial(i);
+      }
+      for(size_t i=prior;i<trials.size();++i) {
+        auto& t=trials[i];
+        if(advance(t,short_probe)) return true;
+        if(t.sweep) queue.push_back(&t);
+      }
+      rank();
+      return false;
+  };
+  if(seeds.ready && trials.size()==1 && (queue.empty() ||
+     (decorated_frontier_detail::SeparatorOrder::eligible(queue.front()->sweep->steps) &&
+      (queue.front()->sweep->current_states>512 ||
+       2*queue.front()->sweep->remaining.size()>size_t(queue.front()->sweep->steps)))))
+    {
+      if(!queue.empty() && advance(*queue.front(),3*long_probe)) return result;
+      if(expand()) return result;
+    }
   if(!queue.empty())
     {
       auto* leader=queue.front();
@@ -1882,6 +1930,15 @@ Polynomial PassMoveEvaluation::evaluate(PlanarDiagram& diagram,bool arrow,const 
           if(advance(*t,unlimited)) return result;
         }
     }
+  if(seeds.ready && !expanded && !limit.expired()) {
+    queue.clear();
+    if(expand()) return result;
+    for(auto* t:queue)
+      if(advance(*t,long_probe)) return result;
+    rank();
+    for(auto* t:queue)
+      if(advance(*t,unlimited)) return result;
+  }
   // Retry only after the entire adaptive queue and both separator orders.
   // Report the actual candidate whose polynomial completed.
   if(recovery)
@@ -1889,7 +1946,7 @@ Polynomial PassMoveEvaluation::evaluate(PlanarDiagram& diagram,bool arrow,const 
       {
         try { result=t.engine->recover_frontier(recovery,limit); }
         catch(const FrontierLimit&) { continue; }
-        diagram=alternatives[t.index];
+        diagram=candidate(t.index);
         return result;
       }
   if(method=="frontier") throw FrontierLimit("All pass candidates exceeded frontier limits");
