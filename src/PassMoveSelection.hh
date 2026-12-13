@@ -42,9 +42,10 @@ inline void simplify_diagram_pipeline(PlanarDiagram& diagram,bool passes,
 namespace pass_selection_detail {
 constexpr int late_pass_crossing_limit=256;
 }
+template<typename Cost=FrontierComplexity (*)(PlanarDiagram&)>
 inline PassMoveSelection simplify_with_frontier_selection(
     PlanarDiagram& diagram,long moves_III,long unsuccessful_moves_III,
-    FrontierComplexity (*cost)(PlanarDiagram&)=diagram_frontier_complexity,
+    Cost cost=diagram_frontier_complexity,
     std::vector<PlanarDiagram>* alternatives=nullptr)
 {
   if(alternatives) alternatives->clear();

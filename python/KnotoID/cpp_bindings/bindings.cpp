@@ -184,8 +184,8 @@ PYBIND11_MODULE(knotoID_cpp, m) {
                  throw std::invalid_argument("Reidemeister III limits must be non-negative");
              if (dbc && (!diagram.is_planar() || diagram.is_cyclic()))
                  throw std::invalid_argument("DBC requires an open planar knotoid");
-             return simplify_with_frontier_selection(diagram, moves, unsuccessful,
-                 dbc ? double_branched_cover_frontier_complexity : diagram_frontier_complexity);
+             if (dbc) return DBCPassEvaluation().prepare(diagram, moves, unsuccessful);
+             return simplify_with_frontier_selection(diagram, moves, unsuccessful);
          }, py::arg("max_nb_random_moves_III") = 100000,
          py::arg("max_nb_unsuccessfull_random_moves_III") = 2000,
          py::arg("double_branched_cover") = false, ostream_redirect(),
@@ -316,8 +316,9 @@ py::class_<KnottedCore>(m, "KnottedCore")
               for (int a : outer) code << ' ' << a;
               PlanarDiagram diagram(true);
               diagram.load_from_string_extended_gauss_code(code.str(), false);
-              simplify_with_frontier_selection(diagram, 0, 0, double_branched_cover_frontier_complexity);
-              return double_branched_cover_polynomial(diagram, timeout, method);
+              DBCPassEvaluation cover;
+              cover.prepare(diagram, 0, 0);
+              return cover.evaluate(diagram, timeout, method);
           },
           py::arg("gauss"), py::arg("signs"), py::arg("outer"), py::arg("timeout") = 0,
           py::arg("method") = "default", py::arg("pass_moves") = false, ostream_redirect(),
@@ -330,8 +331,9 @@ py::class_<KnottedCore>(m, "KnottedCore")
                   throw std::invalid_argument("DBC requires an open planar knotoid");
               if (!passes) return double_branched_cover_polynomial(input, timeout, method);
               PlanarDiagram diagram = input;
-              simplify_with_frontier_selection(diagram, 0, 0, double_branched_cover_frontier_complexity);
-              return double_branched_cover_polynomial(diagram, timeout, method);
+              DBCPassEvaluation cover;
+              cover.prepare(diagram, 0, 0);
+              return cover.evaluate(diagram, timeout, method);
           },
           py::arg("diagram"), py::arg("timeout") = 0, py::arg("method") = "default",
           py::arg("pass_moves") = false, ostream_redirect(),

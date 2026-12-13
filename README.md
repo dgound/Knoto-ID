@@ -235,7 +235,7 @@ operation could overflow, the affected Laurent polynomial switches to
 arbitrary precision without restarting the sweep.
 
 The evaluator updates only the affected cuts when refining the crossing
-order. For diagrams with up to 256 crossings it can store each boundary
+order. For diagrams with up to 1,024 crossings it can store each boundary
 port in four bytes. Larger diagrams retain full-width entries. Both paths
 check the full pairing, marked-arc parity and signed cusp words before
 combining states. When two arcs enter and two leave a crossing, the new
@@ -247,6 +247,23 @@ Paused candidates retain their exact sums and share temporary storage in turn.
 Each thread can reuse up to 4 MiB of idle coefficient
 buffers. The evaluator adds each group of Laurent coefficients directly
 to the exact result, avoiding repeated copies of the growing polynomial.
+
+If the decorated frontier exhausts its state or coefficient budget on
+every candidate, it can retry with a different crossing order. For diagrams
+with 64–512 crossings, the search keeps up to 32 ways to divide processed
+and unprocessed crossings, favoring cuts with fewer connecting arcs.
+If all of these retries also run out of storage, the adaptive open
+knotoid evaluator tries up to 128 choices at each step and skips any
+order it already attempted. Only the evaluation order changes.
+The diagram, endpoints, planar exterior and exact arithmetic stay the
+same. For DBC the size bound applies to the lifted diagram. The 32-way
+retry can recover a polynomial where DBC would have stopped early, at
+the cost of a longer attempt.
+
+With pass moves enabled, DBC reuses a lift computed during diagram
+selection when the full oriented Gauss code, signs and exterior arcs
+match. This preserves both marked faces of the annulus. Reuse is limited
+to one projection.
 
 The polynomial timeout covers ordering, all probes, resumed work and any
 recursive fallback together. Projection and simplification precede this

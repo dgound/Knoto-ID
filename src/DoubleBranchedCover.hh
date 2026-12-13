@@ -15,6 +15,8 @@
 #define DOUBLEBRANCHEDCOVER_HH
 
 #include <ctime>
+#include <map>
+#include "PassMoveSelection.hh"
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -72,5 +74,16 @@ Polynomial double_branched_cover_polynomial(PlanarDiagram &diagram,time_t timeou
 
 // Structural frontier cost of the actual lifted diagram (no polynomial work).
 FrontierComplexity double_branched_cover_frontier_complexity(PlanarDiagram& diagram);
+
+// One projection only. Keep the exact lifts scored during structural
+// selection, including both distinguished face IDs, until evaluation.
+class DBCPassEvaluation
+{
+  struct Entry { DBCLift lift; FrontierComplexity cost; };
+  std::map<std::string,Entry> scored;
+public:
+  PassMoveSelection prepare(PlanarDiagram& diagram,long moves,long unsuccessful);
+  Polynomial evaluate(PlanarDiagram& diagram,time_t timeout,const std::string& method) const;
+};
 
 #endif
