@@ -120,6 +120,18 @@ void check_adaptive(const std::string& path,bool planar)
   const auto unlimited=std::numeric_limits<std::size_t>::max();
   require(full.advance(cr,true,marked,65536,4194304,limit,a,unlimited),"incomplete sweep");
   require(!paused.advance(cr,true,marked,65536,4194304,limit,b,8),"fixture did not pause");
+  const auto boundary=paused.boundary;
+  const auto forecast=paused.upcoming_width_change(cr);
+  require(paused.boundary==boundary && std::isfinite(paused.estimate(cr,b.transitions)),
+          "Invalid lookahead or mutation of checkpoint");
+  double measured=0;
+  for(int i=0;i<4;++i)
+    {
+      require(!paused.advance(cr,true,marked,65536,4194304,limit,b,b.transitions+1),
+              "Fixture too short to test lookahead");
+      measured+=double(paused.boundary.size())-boundary.size();
+    }
+  require(forecast==measured/4,"Lookahead disagrees with actual frontier widths");
   const auto before=b.transitions;
   const PolynomialDeadline expired(1,PolynomialDeadline::Clock::now()-std::chrono::seconds(2));
   bool caught=false;

@@ -97,10 +97,59 @@ void check_cusp_word_algebra()
     }
 }
 
+void check_local_pairings()
+{
+  using namespace decorated_frontier_detail;
+  // Join two exposed ends via an internal path. Trace the signed cusp
+  // letters explicitly, including reversal, independently of the splice.
+  for(int w=-3;w<=3;++w) for(int first:{-1,0,1}) for(int second:{-1,0,1})
+    for(int mask=0;mask<8;++mask)
+      {
+        const int a=mask&1,b=(mask>>1)&1,c=(mask>>2)&1;
+        Ports ports={{{4,1,a},{2,w,b},{1,reverse_word(w),b},{5,2,c}}};
+        Key key(4,-1);
+        int ordinary=0,essential=0;
+        smooth(ports,key,0,1,first,ordinary,essential);
+        smooth(ports,key,2,3,second,ordinary,essential);
+        std::vector<int> path={-1};
+        if(first) path.push_back(first);
+        for(int letter:decode_word(w)) path.push_back(letter);
+        if(second) path.push_back(second);
+        path.insert(path.end(),{1,-1});
+        const int word=encode_word(reduce_word(path)),parity=a^b^c;
+        require(key==Key{2+parity,word,parity,reverse_word(word)} &&
+                !ordinary && !essential,"Local path splice changed cusp word or parity");
+
+        // Same four ports, entirely internal. The two smoothings yield
+        // either two circles or one joined circle with XOR parity.
+        Ports loops={{{1,0,a},{0,0,a},{3,0,b},{2,0,b}}};
+        Ports joined=loops;
+        smooth(loops,key,0,1,first,ordinary,essential);
+        smooth(loops,key,2,3,second,ordinary,essential);
+        require(essential==a+b && ordinary==2-a-b,"Separate circle parity");
+        ordinary=essential=0;
+        smooth(joined,key,0,3,first,ordinary,essential);
+        smooth(joined,key,1,2,second,ordinary,essential);
+        require(essential==(a^b) && ordinary==1-essential,"Joined circle parity");
+      }
+}
+
 void check_exact_arithmetic()
 {
   IntegerLaurent large(1);
   large.coefficients[0]<<=100;
+  for(int power:{1,2})
+    {
+      IntegerLaurent value=large;
+      value.coefficients.insert(value.coefficients.end(),{0,-3,5,2,0,1});
+      auto expected=value;
+      expected.shift(-power);
+      expected.add_shifted(value,power);
+      expected.negate();
+      value.multiply_delta(power);
+      require(value.offset==expected.offset && value.coefficients==expected.coefficients,
+              "Overlapping loop-factor terms lost exact coefficients");
+    }
   Polynomial p=Polynomial::from_integer_laurent(large);
   require(p.to_string()==" + 1267650600228229401496703205376","Large coefficient serialization");
   equal(p,Polynomial(p.to_string(),std::vector<std::string>(1,"A")),"Large coefficient round-trip");
@@ -150,6 +199,9 @@ int main(int argc,char** argv)
       require(expired.expired(),"Expired polynomial deadline");
       require(!PolynomialDeadline(0,start-std::chrono::seconds(2)).expired(),"Unlimited deadline");
       require(!PolynomialDeadline(1).expired(),"Fresh one-second deadline");
+      require(expired.used_fraction()>=1 && PolynomialDeadline(0).used_fraction()==0,
+              "Incorrect scheduler deadline fraction");
+      check_local_pairings();
       check_exact_arithmetic();
       check_cusp_word_algebra();
       const char* families[]={"closed","open_sphere","open_plane"};
