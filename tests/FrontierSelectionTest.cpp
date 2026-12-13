@@ -2,12 +2,45 @@
 #include "PolynomialInvariant.hh"
 #include "DoubleBranchedCover.hh"
 #include "PassMoveSelection.hh"
+#include "DecoratedOrder.hh"
 
 namespace {
 void require(bool ok,const std::string& message)
 { if(!ok) throw std::runtime_error(message); }
 std::string code(PlanarDiagram& diagram)
 { std::ostringstream out; diagram.save_to_file_extended_gauss_code(out,true); return out.str(); }
+// Pass selection still scores the original greedy traversal. Measure the
+// decorated evaluator's chosen cut independently by toggling arc incidences.
+void check_width(PlanarDiagram& diagram,bool planar,std::size_t estimate,std::size_t observed)
+{
+  require(estimate==diagram_frontier_complexity(diagram).max_boundary,"selection estimate drift");
+  std::size_t expected=estimate;
+  if(planar)
+    {
+      const auto crossings=diagram.get_crossings();
+      std::vector<int> order;
+      std::set<int> cut={-2,-1};
+      for(std::size_t c=0;c<crossings.size();++c)
+        if(crossings[c].arc1>=0) order.push_back(c);
+        else if(crossings[c].arc0>=0) cut.insert(crossings[c].arc0);
+      if(decorated_frontier_detail::order_crossings(crossings,order,false,PolynomialDeadline()))
+        {
+          expected=cut.size();
+          for(auto it=order.rbegin();it!=order.rend();++it)
+            {
+              for(int port=0;port<4;++port)
+                {
+                  const int arc=crossings[*it].get_arc(port);
+                  if(!cut.erase(arc)) cut.insert(arc);
+                }
+              expected=std::max(expected,cut.size());
+            }
+          require(cut.size()==2,"incomplete smoothing order");
+          require(expected<=estimate,"decorated ordering increased peak width");
+        }
+    }
+  require(observed==expected,"unexpected evaluator width");
+}
 void check(const std::string& path,bool planar,bool dbc,bool normal,bool expect_candidate,
            bool cyclic=false,std::size_t max_selected_width=0)
 {
@@ -40,8 +73,8 @@ void check(const std::string& path,bool planar,bool dbc,bool normal,bool expect_
       PolynomialInvariant first(baseline,planar),second(selected,planar);
       first.set_timeout(20); second.set_timeout(20);
       require(first.get_polynomial_recursive("frontier",true)==second.get_polynomial_recursive("frontier",true),"invariant changed");
-      require(first.get_frontier_statistics().max_boundary==choice.baseline.max_boundary,"baseline frontier order drift");
-      require(second.get_frontier_statistics().max_boundary==cost(selected).max_boundary,"selected frontier order drift");
+      check_width(baseline,planar,choice.baseline.max_boundary,first.get_frontier_statistics().max_boundary);
+      check_width(selected,planar,cost(selected).max_boundary,second.get_frontier_statistics().max_boundary);
     }
 }
 int cost_calls=0,throw_on_call=0;

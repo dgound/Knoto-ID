@@ -144,6 +144,12 @@ int main(int argc,char** argv)
       components.rollback(a);
       require(components.find(0)==components.find(1)&&components.find(0)!=components.find(2),"Outer rollback");
 
+      using Clock=PolynomialDeadline::Clock;
+      const auto start=Clock::now();
+      const PolynomialDeadline expired(1,start-std::chrono::seconds(2));
+      require(expired.expired(),"Expired polynomial deadline");
+      require(!PolynomialDeadline(0,start-std::chrono::seconds(2)).expired(),"Unlimited deadline");
+      require(!PolynomialDeadline(1).expired(),"Fresh one-second deadline");
       check_exact_arithmetic();
       check_cusp_word_algebra();
       const char* families[]={"closed","open_sphere","open_plane"};
@@ -194,7 +200,7 @@ int main(int argc,char** argv)
         try
           {
             decorated_frontier(diagram.get_crossings(),false,true,std::set<int>(),
-              65536,4194304,1,time(NULL)-2,expired_statistics);
+              65536,4194304,expired,expired_statistics);
           }
         catch(const std::runtime_error&) { timed_out=true; }
         require(timed_out,"Expired decorated-frontier deadline did not trigger");
@@ -220,6 +226,31 @@ int main(int argc,char** argv)
             }
         }
 
+      // Exercise the bounded ordering search above its 16-crossing cutoff
+      // against independent recursion on unsimplified, realizable diagrams.
+      int ordered=0;
+      for(int trial=0;trial<100 && ordered<3;++trial)
+        {
+          std::vector<double> x(14),y(14),z(14);
+          for(int i=0;i<14;++i) { x[i]=coordinate(random); y[i]=coordinate(random); z[i]=coordinate(random); }
+          Polygon polygon(x,y,z,false,false);
+          for(bool planar:{true,false})
+            {
+              auto diagram=polygon.get_planar_diagram(0.23,0.47,1,planar);
+              const int n=diagram.get_nb_crossings(true);
+              if(n<16 || n>19) continue;
+              for(bool arrow:{true,false})
+                {
+                  PolynomialInvariant engine(diagram,planar,arrow);
+                  engine.set_timeout(10);
+                  const auto reference=engine.get_polynomial_recursive("recursive-simplify",true);
+                  equal(reference,engine.get_polynomial_recursive("frontier",true),"Reordered smoothing sum");
+                }
+              if(planar) ++ordered;
+            }
+        }
+      require(ordered==3,"Missing medium-sized ordering cases");
+
       for(int crossings=10;crossings<=20;crossings+=10)
         {
           context="Weaving braid "+std::to_string(crossings);
@@ -230,7 +261,7 @@ int main(int argc,char** argv)
           for(std::size_t c=0;c<mirrored.size();++c) std::swap(mirrored[c].arc1,mirrored[c].arc3);
           PlanarDiagram mirror(mirrored,false);
           FrontierStatistics statistics;
-          IntegerLaurent original=frontier_jones(diagram.get_crossings(),true,diagram.get_writhe(),65536,4194304,10,time(NULL),statistics);
+          IntegerLaurent original=frontier_jones(diagram.get_crossings(),true,diagram.get_writhe(),65536,4194304,PolynomialDeadline(10),statistics);
           long inverse_offset=-original.highest();
           std::reverse(original.coefficients.begin(),original.coefficients.end()); original.offset=inverse_offset;
           PolynomialInvariant mirror_engine(mirror,false);
@@ -265,7 +296,7 @@ int main(int argc,char** argv)
       const std::vector<std::string> annular_variables={"A","v"};
       FrontierStatistics annular_statistics;
       std::map<std::pair<int,int>,IntegerLaurent> ordinary_decorated=decorated_frontier(
-        composite.get_crossings(),true,false,std::set<int>(),65536,4194304,10,time(NULL),annular_statistics);
+        composite.get_crossings(),true,false,std::set<int>(),65536,4194304,PolynomialDeadline(10),annular_statistics);
       Polynomial ordinary_annular=assemble_decorated_frontier(
         ordinary_decorated,annular_variables,true,true,false,composite.get_writhe());
       Polynomial expected_annular(composite_result.to_string(),annular_variables);
@@ -274,7 +305,7 @@ int main(int argc,char** argv)
       std::set<int> one_marked_arc; one_marked_arc.insert(0);
       FrontierStatistics marked_statistics;
       std::map<std::pair<int,int>,IntegerLaurent> marked_decorated=decorated_frontier(
-        composite.get_crossings(),true,false,one_marked_arc,65536,4194304,10,time(NULL),marked_statistics);
+        composite.get_crossings(),true,false,one_marked_arc,65536,4194304,PolynomialDeadline(10),marked_statistics);
       Polynomial marked_annular=assemble_decorated_frontier(
         marked_decorated,annular_variables,true,true,false,composite.get_writhe());
       Polynomial expected_marked=expected_annular;
@@ -297,7 +328,7 @@ int main(int argc,char** argv)
       equal(reference,engine.get_polynomial_recursive("frontier",true),"Reuse after budget exhaustion");
       FrontierStatistics statistics;
       bool timed_out=false;
-      try { frontier_jones(trefoil.get_crossings(),true,trefoil.get_writhe(),65536,4194304,1,time(NULL)-2,statistics); }
+      try { frontier_jones(trefoil.get_crossings(),true,trefoil.get_writhe(),65536,4194304,expired,statistics); }
       catch(const std::runtime_error&) { timed_out=true; }
       require(timed_out,"Frontier timeout did not trigger");
 

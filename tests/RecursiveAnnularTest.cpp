@@ -29,7 +29,7 @@ int main()
             {
               FrontierStatistics fs;
               auto terms=decorated_frontier(crossings,true,false,
-                frontier_marked_arcs(crossings,outside,inside),65536,4194304,10,time(NULL),fs);
+                frontier_marked_arcs(crossings,outside,inside),65536,4194304,PolynomialDeadline(10),fs);
               auto expected=assemble_decorated_frontier(terms,{"A","v"},true,true,false,diagram.get_writhe());
               RecursiveStatistics rs;
               auto actual=PolynomialInvariant::annular_polynomial_recursive(crossings,diagram.get_writhe(),outside,inside,10,&rs);

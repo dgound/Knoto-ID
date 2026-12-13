@@ -14,6 +14,10 @@ add_executable(pass_search_test PassSearchTest.cpp)
 add_test(NAME pass_search_shortest_paths COMMAND pass_search_test)
 
 if(NOT "${CMAKE_VERSION}" VERSION_LESS "2.8.8")
+  add_executable(name_table_test NameTableTest.cpp
+    $<TARGET_OBJECTS:polynomial_objects> $<TARGET_OBJECTS:knotoidnames_objects>)
+  target_link_libraries(name_table_test ${Boost_LIBRARIES})
+  add_test(NAME internal_name_tables COMMAND name_table_test ${PROJECT_SOURCE_DIR}/examples)
   set(invariant_test_objects
     $<TARGET_OBJECTS:planardiagram_objects>
     $<TARGET_OBJECTS:planargraph_objects>
@@ -24,6 +28,9 @@ if(NOT "${CMAKE_VERSION}" VERSION_LESS "2.8.8")
   target_link_libraries(invariant_arithmetic_test ${Boost_LIBRARIES})
   add_test(NAME invariant_recursive_vs_brute_force
     COMMAND invariant_arithmetic_test ${CMAKE_CURRENT_SOURCE_DIR})
+  add_executable(benchmark_r35_polynomial EXCLUDE_FROM_ALL BenchmarkR35Polynomial.cpp
+    ${invariant_test_objects} $<TARGET_OBJECTS:polygon_objects>)
+  target_link_libraries(benchmark_r35_polynomial ${Boost_LIBRARIES})
   add_executable(enhanced_invariant_test EnhancedInvariantTest.cpp ${invariant_test_objects} $<TARGET_OBJECTS:polygon_objects>)
   target_link_libraries(enhanced_invariant_test ${Boost_LIBRARIES})
   add_test(NAME enhanced_invariant_engines COMMAND enhanced_invariant_test ${CMAKE_CURRENT_SOURCE_DIR})
