@@ -447,6 +447,10 @@ inline bool SweepImpl<BoundaryKey>::advance(const std::vector<Crossing>& crossin
               connect(base,new_key,remap[i],remap[partner],key[2*i+1],
                       (key[2*i]&1)^marked[i]^marked[partner]);
             }
+          // A circle closure can give both smoothings the same boundary.
+          // Reuse only a live indexed row, after exact key comparison.
+          const auto none=std::numeric_limits<std::size_t>::max();
+          auto sibling=none;
           for(int smoothing=0;smoothing<2;++smoothing)
             {
               ++statistics.transitions;
@@ -465,27 +469,22 @@ inline bool SweepImpl<BoundaryKey>::advance(const std::vector<Crossing>& crossin
               // parities. Such a row cannot merge or cancel in this layer.
               const bool unique=fresh ||
                 (outgoing>=0 && new_key[2*outgoing]/2!=other_outgoing);
-              const auto destination=unique ? index.append_unique(next,new_key)
-                                            : index.find_or_insert(next,new_key);
+              std::size_t destination;
+              if(unique) destination=index.append_unique(next,new_key);
+              else if(sibling!=none &&
+                      (new_key.empty() || std::equal(new_key.begin(),new_key.end(),next.key(sibling))))
+                destination=sibling;
+              else destination=index.find_or_insert(next,new_key);
               auto& terms=next.terms[destination];
               for(auto& source:sources)
                 {
                   const int winding=source.first+essential;
-                  auto target=terms.begin();
-                  if(!terms.empty() && target->first!=winding)
-                    target=std::lower_bound(target,terms.end(),winding,
-                      [](const WindingTerms::value_type& term,int value){return term.first<value;});
-                  if(target==terms.end() || target->first!=winding)
+                  auto* target=terms.find_or_insert(winding);
+                  if(target->second.empty())
                     {
                       if(next_states>=max_states)
                         throw FrontierLimit("Decorated frontier state budget exceeded");
                       statistics.peak_states=std::max(statistics.peak_states,++next_states);
-                      if(terms.empty())
-                        {
-                          terms.emplace_back(winding,Laurent());
-                          target=terms.begin();
-                        }
-                      else target=terms.emplace(target,winding,Laurent());
                       // This is a fresh sum. Multiply directly in the target
                       // instead of constructing and copying a temporary.
                       if(smoothing) target->second=std::move(source.second);
@@ -511,12 +510,14 @@ inline bool SweepImpl<BoundaryKey>::advance(const std::vector<Crossing>& crossin
                     }
                 }
               if(terms.empty()) index.erase_empty(new_key,destination);
+              else if(!unique) sibling=destination;
             }
           // Release the last untransferred buffers now, while the
           // following rows can still reuse them.
           sources.clear();
         }
 
+      states.terms.finish_consumed();
       std::swap(states,next);
       boundary.swap(next_boundary);
       recent_states=0.75*recent_states+0.25*current_states;

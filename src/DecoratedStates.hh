@@ -2,7 +2,6 @@
 #define KNOTOID_DECORATED_STATES_HH
 
 #include "DecoratedLaurent.hh"
-#include <boost/container/small_vector.hpp>
 #include <algorithm>
 #include <cstdint>
 #include <cstring>
@@ -23,7 +22,79 @@ namespace decorated_frontier_detail
   constexpr std::size_t packed_crossing_limit=256;
   static_assert(4*packed_crossing_limit+5<=std::numeric_limits<std::int16_t>::max(),
                 "Packed boundary entries must fit in signed 16 bits");
-  using WindingTerms=boost::container::small_vector<std::pair<int,Laurent>,1>;
+  // Winding counts are nonnegative. A single term needs no iterator
+  // metadata, and only rows with distinct winding counts need a vector.
+  class WindingTerms
+  {
+  public:
+    using Term=std::pair<int,Laurent>;
+  private:
+    Term single{-1,Laurent()};
+    std::unique_ptr<std::vector<Term>> many;
+
+    Term* insert_other(int winding)
+    {
+      if(!many)
+        {
+          many=std::make_unique<std::vector<Term>>();
+          many->reserve(2);
+          many->push_back(std::move(single));
+          single.first=-1;
+        }
+      auto at=std::lower_bound(many->begin(),many->end(),winding,
+        [](const Term& t,int w){return t.first<w;});
+      if(at==many->end() || at->first!=winding)
+        at=many->emplace(at,winding,Laurent());
+      return &*at;
+    }
+
+  public:
+    bool empty() const { return single.first<0 && !many; }
+    Term* begin() { return many ? many->data() : &single; }
+    Term* end() { return many ? many->data()+many->size() : &single+(single.first>=0); }
+    const Term* begin() const { return many ? many->data() : &single; }
+    const Term* end() const { return many ? many->data()+many->size() : &single+(single.first>=0); }
+    const Term& front() const { return *begin(); }
+
+    void emplace_back(int winding,Laurent value)
+    {
+      if(!empty()) throw std::logic_error("Expected empty winding row");
+      single.first=winding;
+      single.second=std::move(value);
+    }
+
+    Term* find_or_insert(int winding)
+    {
+      if(single.first==winding) return &single;
+      if(empty()) { single.first=winding; return &single; }
+      return insert_other(winding);
+    }
+
+    void erase(Term* term)
+    {
+      if(!many) { clear(); return; }
+      many->erase(many->begin()+(term-many->data()));
+      if(many->size()==1)
+        {
+          single=std::move(many->front());
+          many.reset();
+        }
+    }
+
+    void clear()
+    {
+      if(single.first>=0)
+        {
+          single.first=-1;
+          single.second=Laurent();
+        }
+      else if(many)
+        {
+          many.reset();
+          single.second=Laurent();
+        }
+    }
+  };
 
   // clear() on a deque can return almost every page to the allocator
   // between two equally large layers. Keep pages for the current advance,
@@ -48,6 +119,8 @@ namespace decorated_frontier_detail
       for(std::size_t i=0;i<count;++i) (*this)[i].clear();
       count=0;
     }
+    // Every nonempty row was cleared as it was consumed.
+    void finish_consumed() { count=0; }
     void trim() { pages.resize((count+page_size-1)/page_size); }
   };
 
@@ -138,6 +211,15 @@ namespace decorated_frontier_detail
       return h^(h>>32);
     }
 
+    std::size_t bucket(const BoundaryKey& key) const
+    {
+      // Map a mixed 32-bit hash to the table by multiply-high. Keep the
+      // ordinary reduction for tables wider than 32 bits.
+      auto h=hash(key);
+      if(heads.size()>std::numeric_limits<std::uint32_t>::max()) return h%heads.size();
+      return (std::uint64_t(std::uint32_t(h)*0x9e3779b9u)*heads.size())>>32;
+    }
+
   public:
     void reset(Layer& layer,std::size_t width,std::size_t expected)
     {
@@ -159,7 +241,7 @@ namespace decorated_frontier_detail
     std::size_t find_or_insert(Layer& layer,const BoundaryKey& key)
     {
       if(key.size()!=layer.width) throw std::logic_error("Invalid decorated-frontier key size");
-      auto& head=heads[hash(key)%heads.size()];
+      auto& head=heads[bucket(key)];
       for(auto row=head;row!=none();row=links[row])
         if(key.empty() || std::equal(key.begin(),key.end(),layer.key(row))) return row;
       const auto row=insert(layer,key,head);
@@ -190,7 +272,7 @@ namespace decorated_frontier_detail
     // Only called when the last winding term has cancelled.
     void erase_empty(const BoundaryKey& key,std::size_t row)
     {
-      auto* link=&heads[hash(key)%heads.size()];
+      auto* link=&heads[bucket(key)];
       while(*link!=row)
         {
           if(*link==none()) throw std::logic_error("Missing decorated-frontier row");
