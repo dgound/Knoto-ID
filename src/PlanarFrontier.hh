@@ -155,7 +155,7 @@ inline Polynomial assemble_decorated_frontier(
 inline Polynomial decorated_planar_polynomial(
   const std::vector<Crossing>& crossings,const std::vector<std::string>& variables,
   bool cyclic,bool planar,bool arrow,int target_region,int writhe,
-  std::size_t max_states,std::size_t max_coefficients,time_t timeout,time_t started,
+  std::size_t max_states,std::size_t max_coefficients,const PolynomialDeadline& deadline,
   FrontierStatistics& statistics)
 {
   if(crossings.empty())
@@ -165,7 +165,7 @@ inline Polynomial decorated_planar_polynomial(
   if(planar&&!cyclic)
     marked_arcs=frontier_marked_arcs(crossings,1,target_region);
   const std::map<std::pair<int,int>,IntegerLaurent> terms=decorated_frontier(
-    crossings,cyclic,arrow,marked_arcs,max_states,max_coefficients,timeout,started,statistics);
+    crossings,cyclic,arrow,marked_arcs,max_states,max_coefficients,deadline,statistics);
   return assemble_decorated_frontier(terms,variables,cyclic,planar,arrow,writhe);
 }
 

@@ -430,6 +430,7 @@ Polynomial PolynomialInvariant::get_polynomial_simple()
   vector<int> crossing_type(crossings.size());
   combination_first(crossing_type);
 
+  deadline=PolynomialDeadline(timeout);
   t0=time(NULL);
   t1=time(NULL);
   count_real=0;
@@ -437,13 +438,10 @@ Polynomial PolynomialInvariant::get_polynomial_simple()
   do
     {
       count_real+=1;
+      if(deadline.expired()) throw runtime_error("PolynomialInvariant: Timeout.");
       if(!flag_debug&&time(NULL)-t1>=2)
 	{
 	  time_t t_tot=time(NULL)-t0;
-	  if(timeout>0&&t_tot>timeout)
-	    {
-	      throw runtime_error("PolynomialInvariant: Timeout.");
-	    }
 	  if(flag_cyclic)
 	    cerr<<"\r"<<"Polynomial "<<int(0.5+100*count_real*100.0/pow(2.0,(double)crossing_type.size()))/100.0<<" %"<<" elapsed time: "<<t_tot<<" s, remaining time: "<<lround(t_tot*pow(2.0,(double)crossing_type.size())/(double)count_real-t_tot)<<" s          ";
 	  else
@@ -593,6 +591,7 @@ Polynomial PolynomialInvariant::get_polynomial_simple()
 
 Polynomial PolynomialInvariant::get_polynomial_recursive(string method,bool flag_silent)
 {
+  deadline=PolynomialDeadline(timeout);
   t0=time(NULL);
   frontier_statistics=FrontierStatistics();
   recursive_statistics=RecursiveStatistics();
@@ -605,15 +604,16 @@ Polynomial PolynomialInvariant::get_polynomial_recursive(string method,bool flag
         {
           if(classical_frontier)
             return Polynomial::from_integer_laurent(frontier_jones(crossings,flag_cyclic,normalization_writhe,
-              frontier_max_states,frontier_max_coefficients,timeout,t0,frontier_statistics));
+              frontier_max_states,frontier_max_coefficients,deadline,frontier_statistics));
           return decorated_planar_polynomial(crossings,var_names,flag_cyclic,flag_planar,
             flag_arrow_polynomial,region_endpoint2,normalization_writhe,frontier_max_states,
-            frontier_max_coefficients,timeout,t0,frontier_statistics);
+            frontier_max_coefficients,deadline,frontier_statistics);
         }
       catch(const FrontierLimit&)
         { if(method=="frontier") throw; }
       method="default"; // Auto falls back to recursive arithmetic if a frontier budget is exceeded.
     }
+  if(deadline.expired()) throw runtime_error("PolynomialInvariant: Timeout.");
   use_region_cache=method!="legacy";
   verify_region_cache=method=="verify";
   if(method=="legacy"||method=="verify") method="default";
@@ -745,15 +745,11 @@ Polynomial PolynomialInvariant::jones_recursive(string method,vector<int> & cros
 {
   UnionFindScope restore_components(region_components);
   ++recursive_statistics.nodes;
-  if(exact_recursive && timeout>0 && time(NULL)-t0>=timeout)
+  if(deadline.expired())
     throw runtime_error("PolynomialInvariant: Timeout.");
   if(!flag_debug&&time(NULL)-t1>=2)
     {
       time_t t_tot=time(NULL)-t0;
-      if(timeout>0&&t_tot>timeout)
-	{
-	  throw runtime_error("PolynomialInvariant: Timeout.");
-	}
       
       if(flag_cyclic)
 	cerr<<"\r"<<"Polynomial "<<int(0.5+100*count_max*100.0/pow(2.0,(double)crossing_type.size()))/100.0<<" %"<<" elapsed time: "<<t_tot<<" s          "; //, remaining time: "<<lround(t_tot*pow(2.0,(double)crossing_type.size())/(double)count_max-t_tot)<<" s          "; 

@@ -631,7 +631,7 @@ Polynomial solid_torus_jones_polynomial(const DBCLift &lift, time_t timeout,
     dbc_error("double_branched_cover: lift boundary labels disagree with explicit region IDs");
   int n = (int)pd.size();
 
-  time_t t0 = time(NULL);
+  const PolynomialDeadline deadline(timeout);
   if (method == "frontier" || method == "auto" || method == "recursive-simplify")
     {
       try
@@ -655,7 +655,7 @@ Polynomial solid_torus_jones_polynomial(const DBCLift &lift, time_t timeout,
           FrontierStatistics statistics;
           const std::map<std::pair<int,int>,IntegerLaurent> terms = decorated_frontier(
               frontier_crossings, true, false, marked_arcs, 65536, 4194304,
-              timeout, t0, statistics);
+              deadline, statistics);
           return assemble_decorated_frontier(terms, vars, true, true, false, writhe);
         }
       catch (const FrontierLimit &)
@@ -676,7 +676,7 @@ Polynomial solid_torus_jones_polynomial(const DBCLift &lift, time_t timeout,
   const unsigned long state_count = 1UL << n;
   for (unsigned long mask = 0; mask < state_count; mask++)
     {
-      if (timeout > 0 && time(NULL) - t0 >= timeout)
+      if (deadline.expired())
         throw std::runtime_error("DoubleBranchedCover: Timeout.");
       vector<int> bits(n);
       int ones = 0;

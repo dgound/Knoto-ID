@@ -535,40 +535,16 @@ int main(int argc, char **argv)
   ///////////////////////////
   //Loading names data base
   ////////////////////////////
+  const NameTable* catalog=names_db_filename=="internal"
+    ? &internal_names(flag_cyclic,flag_planar,flag_arrow_polynomial) : nullptr;
   map<string,string> map_jones_to_name;
-  if(names_db_filename!="")
+  if(!catalog && names_db_filename!="")
     {
       cerr<<"Loading names data base"<<endl;
       istream filein(cin.rdbuf());
       ifstream filein_tmp;
       map<string,string>::iterator it_map;
-      if(names_db_filename=="internal")
-	{
-	  if(flag_cyclic)
-	    {
-	      filein.rdbuf(knot_names.rdbuf());
-	    }
-	  else
-	    {
-	      if(flag_planar==true&&flag_arrow_polynomial==true)
-		{
-		  filein.rdbuf(knotoid_names_planar_arrow.rdbuf());
-		}
-	      else if(flag_planar==true&&flag_arrow_polynomial==false)
-		{
-		  filein.rdbuf(knotoid_names_planar.rdbuf());
-		}
-	      else if(flag_planar==false&&flag_arrow_polynomial==true)
-		{
-		  filein.rdbuf(knotoid_names_sphere_arrow.rdbuf());
-		}
-	      else if(flag_planar==false&&flag_arrow_polynomial==false)
-		{
-		  filein.rdbuf(knotoid_names_sphere.rdbuf());
-		}
-	    }
-	}
-      else if(names_db_filename!="stdin"&&names_db_filename!="-")
+      if(names_db_filename!="stdin"&&names_db_filename!="-")
 	{
 	  filein_tmp.open(names_db_filename.c_str());
 	  filein.rdbuf(filein_tmp.rdbuf());
@@ -940,10 +916,7 @@ int main(int argc, char **argv)
 		  if(flag_debug)cerr<<"polynomial: time "<<time(NULL)-t0<<" s"<<endl;
 		  if(flag_debug)cerr<<"polynomial: time_clock "<<((float)(clock() - clock_t0))/CLOCKS_PER_SEC<<" s "<<endl;
 
-		  string name="UNKNOWN";	      
-		  map<string,string>::iterator it_name=map_jones_to_name.find(jones_polynomial.to_string());
-		  if (it_name != map_jones_to_name.end())
-		    name=it_name->second;
+		  string name=lookup_name(catalog,map_jones_to_name,jones_polynomial.to_string());
 		  if(output_filename_jones=="stdout"||output_filename_jones=="-")
 		    {
 		      if(names_db_filename!="")
@@ -1171,7 +1144,8 @@ int main(int argc, char **argv)
 		    {      
 		      std::unique_ptr<PolynomialInvariant> jones;
 		      if(!flag_double_branched_cover){jones.reset(new PolynomialInvariant(diagram,flag_planar,flag_arrow_polynomial,flag_debug));jones->set_timeout(timeout);}
-		      Polynomial jones_polynomial;      
+		      Polynomial jones_polynomial;
+		      string polynomial_text="0";
 		      /////////////jone bgl
 		      try
 			{
@@ -1200,7 +1174,8 @@ int main(int argc, char **argv)
 			    }
       
 			  
-			  histogram_jones[jones_polynomial.to_string()]+=weight;
+			  polynomial_text=jones_polynomial.to_string();
+			  histogram_jones[polynomial_text]+=weight;
 			}
 		      catch (exception& e)//timeout  
 			{
@@ -1213,9 +1188,7 @@ int main(int argc, char **argv)
 			  string name="UNKNOWN";
 			  if(names_db_filename!="")
 			    {
-			      map<string,string>::iterator it_name=map_jones_to_name.find(jones_polynomial.to_string());
-			      if (it_name != map_jones_to_name.end())
-				name=it_name->second;
+			      name=lookup_name(catalog,map_jones_to_name,polynomial_text);
 			    }
 			  stringstream ss;
 			  if(output_diagram_format=="pd")
@@ -1224,7 +1197,7 @@ int main(int argc, char **argv)
 			    diagram.save_to_file_extended_gauss_code(ss,true);
 			  file<<dx<<"\t"<<dy<<"\t"<<dz;
 			  if(names_db_filename!="")file<<"\t"<<name;
-			  file<<"\t"<<jones_polynomial<<"\t"<<ss.str()<<endl;
+			  file<<"\t"<<polynomial_text<<"\t"<<ss.str()<<endl;
 			}
 		    }
 		}
@@ -1281,10 +1254,7 @@ int main(int argc, char **argv)
 	      file<<histogram_jones_ordered[i].first;
 	      if(names_db_filename!="")
 		{
-		  string name="UNKNOWN";		  
-		  map<string,string>::iterator it_name=map_jones_to_name.find(histogram_jones_ordered[i].second);
-		  if (it_name != map_jones_to_name.end())
-		    name=it_name->second;
+		  string name=lookup_name(catalog,map_jones_to_name,histogram_jones_ordered[i].second);
 		  file<<"\t"<<name;
 		}
 	      file<<"\t"<<histogram_jones_ordered[i].second<<endl;
@@ -1466,10 +1436,7 @@ int main(int argc, char **argv)
 		  if(flag_debug)cerr<<"polynomial: time "<<time(NULL)-t0<<" s"<<endl;
 		  if(flag_debug)cerr<<"polynomial: time_clock "<<((float)(clock() - clock_t0))/CLOCKS_PER_SEC<<" s "<<endl;
 		  
-		  string name="UNKNOWN";	      
-		  map<string,string>::iterator it_name=map_jones_to_name.find(jones_polynomial.to_string());
-		  if (it_name != map_jones_to_name.end())
-		    name=it_name->second;
+		  string name=lookup_name(catalog,map_jones_to_name,jones_polynomial.to_string());
 		  if(output_filename_jones=="stdout"||output_filename_jones=="-")
 		    {
 		      if(names_db_filename!="")

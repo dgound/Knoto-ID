@@ -2,6 +2,7 @@
 #define KNOTOID_DECORATED_FRONTIER_HH
 
 #include "FrontierJones.hh"
+#include "DecoratedOrder.hh"
 
 #include <array>
 #include <map>
@@ -113,32 +114,31 @@ namespace decorated_frontier_detail
     return to==(from+1)%4 ? -1 : 1;
   }
 
+  // Two integers per boundary port: (2*partner + marked parity, cusp word).
   typedef std::vector<int> Key;
   typedef std::map<int,IntegerLaurent> WindingTerms;
   typedef std::unordered_map<Key,WindingTerms,FrontierPairingHash> States;
 
-  inline std::size_t count_states(const States& states)
+  // After k smoothings all A exponents e have parity k. Store only
+  // (e+k)/2, so A and A^-1 shift by 1 and 0, respectively. In these
+  // coordinates delta shifts by +/-1. Charge only stored coefficient slots
+  // to the frontier budget and expand once at the output boundary.
+  inline IntegerLaurent expand_exponents(const IntegerLaurent& p,long steps)
   {
-    std::size_t count=0;
-    for(States::const_iterator it=states.begin();it!=states.end();++it)
-      count+=it->second.size();
-    return count;
-  }
-
-  inline std::size_t count_coefficients(const States& states)
-  {
-    std::size_t count=0;
-    for(States::const_iterator it=states.begin();it!=states.end();++it)
-      for(WindingTerms::const_iterator q=it->second.begin();q!=it->second.end();++q)
-        count+=q->second.coefficients.size();
-    return count;
+    IntegerLaurent result;
+    if(p.empty()) return result;
+    result.offset=IntegerLaurent::checked_add(IntegerLaurent::checked_add(p.offset,p.offset),-steps);
+    result.coefficients.resize(2*p.coefficients.size()-1);
+    for(std::size_t i=0;i<p.coefficients.size();++i)
+      result.coefficients[2*i]=p.coefficients[i];
+    return result;
   }
 }
 
 inline std::map<std::pair<int,int>,IntegerLaurent> decorated_frontier(
     const std::vector<Crossing>& crossings,bool cyclic,bool arrow,
     const std::set<int>& marked_arcs,std::size_t max_states,
-    std::size_t max_coefficients,time_t timeout,time_t started,
+    std::size_t max_coefficients,const PolynomialDeadline& deadline,
     FrontierStatistics& statistics)
 {
   using namespace decorated_frontier_detail;
@@ -195,7 +195,7 @@ inline std::map<std::pair<int,int>,IntegerLaurent> decorated_frontier(
       active.insert(endpoints[1]);
     }
   std::vector<int> boundary(active.begin(),active.end());
-  Key initial(boundary.size()*3,0);
+  Key initial(boundary.size()*2,0);
   if(!cyclic)
     for(int i=0;i<2;++i)
       {
@@ -203,8 +203,8 @@ inline std::map<std::pair<int,int>,IntegerLaurent> decorated_frontier(
         const int terminal=i==0 ? -2 : -1;
         const int terminal_index=static_cast<int>(std::lower_bound(boundary.begin(),boundary.end(),terminal)-boundary.begin());
         const int arc_index=static_cast<int>(std::lower_bound(boundary.begin(),boundary.end(),terminal_arc)-boundary.begin());
-        initial[3*terminal_index]=arc_index;
-        initial[3*arc_index]=terminal_index;
+        initial[2*terminal_index]=2*arc_index;
+        initial[2*arc_index]=2*terminal_index;
       }
 
   States states;
@@ -212,7 +212,8 @@ inline std::map<std::pair<int,int>,IntegerLaurent> decorated_frontier(
   statistics=FrontierStatistics();
   statistics.peak_states=1;
   std::size_t current_coefficients=1;
-  std::size_t current_states=1;
+  const long steps=static_cast<long>(remaining.size());
+  const bool ordered=order_crossings(crossings,remaining,cyclic,deadline);
 
   // Invocation-local scratch survives states, smoothings and crossing steps.
   std::vector<TransitionVertex> graph;
@@ -221,10 +222,10 @@ inline std::map<std::pair<int,int>,IntegerLaurent> decorated_frontier(
   Key new_key;
   while(!remaining.empty())
     {
-      if(timeout>0&&time(NULL)-started>=timeout)
+      if(deadline.expired())
         throw std::runtime_error("Decorated frontier: Timeout.");
 
-      const std::size_t chosen=frontier_next_crossing(crossings,remaining,active);
+      const std::size_t chosen=ordered ? remaining.size()-1 : frontier_next_crossing(crossings,remaining,active);
 
       const Crossing crossing=crossings[remaining[chosen]];
       remaining.erase(remaining.begin()+chosen);
@@ -281,11 +282,12 @@ inline std::map<std::pair<int,int>,IntegerLaurent> decorated_frontier(
       statistics.max_boundary=std::max(statistics.max_boundary,
           std::max(boundary.size(),next_boundary.size()));
       States next;
+      next.reserve(std::min(max_states,states.size()*2));
       std::size_t next_coefficients=0,next_states=0;
 
       const int node_count=old_size+4;
       graph.resize(node_count); visited.resize(node_count);
-      new_key.resize(exposed.size()*3);
+      new_key.resize(exposed.size()*2);
       node_to_exposed.assign(node_count,-1);
       for(std::size_t i=0;i<exposed.size();++i)
         {
@@ -303,26 +305,26 @@ inline std::map<std::pair<int,int>,IntegerLaurent> decorated_frontier(
         for(int smoothing=0;smoothing<2;++smoothing)
           {
             ++statistics.transitions;
-            if((statistics.transitions&1023)==0&&timeout>0&&time(NULL)-started>=timeout)
+            if((statistics.transitions&1023)==0&&deadline.expired())
               throw std::runtime_error("Decorated frontier: Timeout.");
 
             for(TransitionVertex& vertex:graph) vertex.count=0;
             int edge_count=0;
             const Key& old_key=state->first;
-            if(old_key.size()!=static_cast<std::size_t>(3*old_size))
+            if(old_key.size()!=static_cast<std::size_t>(2*old_size))
               throw std::logic_error("Invalid decorated-frontier key size");
             for(int i=0;i<old_size;++i)
               {
-                const int partner=old_key[3*i];
-                if(partner<0||partner>=old_size||old_key[3*partner]!=i)
+                const int partner=old_key[2*i]/2;
+                if(partner<0||partner>=old_size||old_key[2*partner]/2!=i)
                   throw std::logic_error("Invalid decorated-frontier pairing");
                 if(i<partner)
                   {
-                    const int word=old_key[3*i+1];
-                    if(old_key[3*partner+1]!=reverse_word(word)||
-                       old_key[3*i+2]!=old_key[3*partner+2])
+                    const int word=old_key[2*i+1];
+                    if(old_key[2*partner+1]!=reverse_word(word)||
+                       (old_key[2*i]&1)!=(old_key[2*partner]&1))
                       throw std::logic_error("Inconsistent decorated-frontier path data");
-                    add_edge(graph,edge_count,i,partner,word,old_key[3*i+2]);
+                    add_edge(graph,edge_count,i,partner,word,old_key[2*i]&1);
                   }
               }
             for(std::size_t i=0;i<fixed_connections.size();++i)
@@ -352,7 +354,6 @@ inline std::map<std::pair<int,int>,IntegerLaurent> decorated_frontier(
                   throw std::logic_error("Invalid decorated-frontier graph degree");
               }
 
-            std::fill(new_key.begin(),new_key.end(),0);
             std::fill(visited.begin(),visited.end(),false);
             int contractible=0,essential=0;
             for(std::size_t start_index=0;start_index<exposed.size();++start_index)
@@ -389,12 +390,10 @@ inline std::map<std::pair<int,int>,IntegerLaurent> decorated_frontier(
                   }
                 if(finish_index<0||finish_index==static_cast<int>(start_index))
                   throw std::logic_error("Invalid decorated-frontier exposed path");
-                new_key[3*start_index]=finish_index;
-                new_key[3*start_index+1]=word;
-                new_key[3*start_index+2]=parity;
-                new_key[3*finish_index]=static_cast<int>(start_index);
-                new_key[3*finish_index+1]=reverse_word(word);
-                new_key[3*finish_index+2]=parity;
+                new_key[2*start_index]=2*finish_index+parity;
+                new_key[2*start_index+1]=word;
+                new_key[2*finish_index]=2*static_cast<int>(start_index)+parity;
+                new_key[2*finish_index+1]=reverse_word(word);
               }
 
             for(int start=0;start<node_count;++start)
@@ -425,51 +424,51 @@ inline std::map<std::pair<int,int>,IntegerLaurent> decorated_frontier(
                   else ++contractible;
                 }
 
-            const int smoothing_shift=smoothing==0 ? 1 : -1;
-            for(WindingTerms::const_iterator source=state->second.begin();
-                source!=state->second.end();++source)
+            const int smoothing_shift=smoothing==0 ? 1 : 0;
+            auto destination=next.find(new_key);
+            if(destination==next.end())
+              destination=next.emplace(new_key,WindingTerms()).first;
+            auto& terms=destination->second;
+            for(const auto& source:state->second)
               {
-                IntegerLaurent contribution=source->second;
-                for(int circle=0;circle<contractible;++circle)
-                  contribution.multiply_delta();
-                contribution.shift(smoothing_shift);
-                const int next_winding=source->first+essential;
-                typename States::iterator destination=next.find(new_key);
-                if(destination==next.end())
+                auto target=terms.emplace(source.first+essential,IntegerLaurent());
+                if(target.second)
                   {
                     if(next_states>=max_states)
                       throw FrontierLimit("Decorated frontier state budget exceeded");
-                    destination=next.emplace(new_key,WindingTerms()).first;
+                    statistics.peak_states=std::max(statistics.peak_states,++next_states);
                   }
-                WindingTerms::iterator target=destination->second.find(next_winding);
-                if(target==destination->second.end())
+                IntegerLaurent& sum=target.first->second;
+                next_coefficients-=sum.coefficients.size();
+                if(!contractible)
+                  sum.add_shifted(source.second,smoothing_shift);
+                else
                   {
-                    if(next_states>=max_states)
-                      throw FrontierLimit("Decorated frontier state budget exceeded");
-                    target=destination->second.emplace(next_winding,IntegerLaurent()).first;
-                    ++next_states;
-                    statistics.peak_states=std::max(statistics.peak_states,next_states);
+                    IntegerLaurent contribution=source.second;
+                    for(int circle=0;circle<contractible;++circle)
+                      contribution.multiply_delta(1);
+                    if(sum.empty())
+                      {
+                        contribution.shift(smoothing_shift);
+                        sum=std::move(contribution);
+                      }
+                    else sum.add_shifted(contribution,smoothing_shift);
                   }
-                next_coefficients-=target->second.coefficients.size();
-                target->second.add_shifted(contribution,0);
-                next_coefficients+=target->second.coefficients.size();
+                next_coefficients+=sum.coefficients.size();
                 if(current_coefficients+next_coefficients>max_coefficients)
                   throw FrontierLimit("Decorated frontier coefficient budget exceeded");
-                if(target->second.empty())
+                if(sum.empty())
                   {
-                    destination->second.erase(target);
+                    terms.erase(target.first);
                     --next_states;
-                    if(destination->second.empty()) next.erase(destination);
                   }
               }
+            if(terms.empty()) next.erase(destination);
           }
 
       states.swap(next);
       boundary.swap(next_boundary);
-      current_coefficients=count_coefficients(states);
-      current_states=count_states(states);
-      if(current_coefficients>max_coefficients||current_states>max_states)
-        throw FrontierLimit("Decorated frontier budget exceeded");
+      current_coefficients=next_coefficients;
     }
 
   Result result;
@@ -483,12 +482,12 @@ inline std::map<std::pair<int,int>,IntegerLaurent> decorated_frontier(
         }
       else
         {
-          if(state->first.size()!=6||state->first[0]!=1||state->first[3]!=0)
+          if(state->first.size()!=4||state->first[0]/2!=1||state->first[2]/2!=0)
             throw std::logic_error("Unexpected decorated frontier boundary for open diagram");
           cusp_word=state->first[1];
         }
       for(WindingTerms::const_iterator q=state->second.begin();q!=state->second.end();++q)
-        result[std::make_pair(cusp_word,q->first)].add_shifted(q->second,0);
+        result[std::make_pair(cusp_word,q->first)].add_shifted(expand_exponents(q->second,steps),0);
     }
   return result;
 }
