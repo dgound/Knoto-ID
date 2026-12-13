@@ -212,9 +212,17 @@ It tries the lowest estimated cost first. For larger calculations it
 compares recent growth in states and coefficients with the frontier widths
 expected over the next four crossings. A clear leader can continue while
 other candidates wait. If its memory use grows rapidly, the evaluator can
-pause at a completed crossing and resume another candidate. Both endpoints
-and the planar exterior remain protected. The output diagram is the one
-that produced the result.
+pause at a completed crossing and resume another candidate. In the final
+third of the sweep, switching also requires a competing candidate with
+lower estimated work and fewer projected coefficient operations. Both
+endpoints and the planar exterior remain protected. The output diagram
+is the one that produced the result.
+
+The decorated frontier stores every other coefficient when the exponents
+allow it and expands the representation if both parities occur. It uses
+64-bit integers while a bound guarantees exact arithmetic. Before an
+operation could overflow, the affected Laurent polynomial switches to
+arbitrary precision without restarting the sweep.
 
 The polynomial timeout covers ordering, all probes, resumed work and any
 recursive fallback together. Projection and simplification precede this

@@ -1756,18 +1756,23 @@ Polynomial PassMoveEvaluation::evaluate(PlanarDiagram& diagram,bool arrow,const 
   if(queue.size()>1 && !queue[1]->deferred)
     {
       auto& lead=*queue[0];
+      const auto& rival=*queue[1];
       const auto& engine=*lead.engine;
-      for(size_t stop=2*long_probe;stop<unlimited/2;stop*=2)
+      // Fixed intervals keep a late surge visible even after a long sweep.
+      constexpr size_t interval=2*long_probe;
+      for(size_t stop=interval;stop<=unlimited-interval;stop+=interval)
         {
           const auto states=lead.sweep->current_states,slots=lead.sweep->current_coefficients;
           if(advance(lead,stop)) return result;
           if(!lead.sweep || limit.used_fraction()>=0.50) break;
           const auto& s=*lead.sweep;
-          if(3*s.remaining.size()<=size_t(s.steps)) break;
+          const bool tail=3*s.remaining.size()<=size_t(s.steps);
+          if(tail && !rival.sweep->cheaper_tail_than(s,rival.priority,lead.priority))
+            continue;
           // Demand stronger evidence for displacing an established sweep.
           // A rising layer near a predicted contraction can be short-lived.
-          const bool first=stop==2*long_probe;
-          const size_t divisor=first ? 6 : 3;
+          const bool first=stop==interval && !tail;
+          const size_t divisor=(first || tail) ? 6 : 3;
           const bool pressure=s.current_states>engine.frontier_max_states/divisor ||
                               s.current_coefficients>engine.frontier_max_coefficients/divisor;
           if(pressure && s.current_states>3*states && s.current_coefficients>3*slots &&
