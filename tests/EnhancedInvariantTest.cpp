@@ -134,18 +134,20 @@ void check_local_pairings()
       }
 }
 
+template<class BoundaryKey>
 void check_state_index()
 {
   using namespace decorated_frontier_detail;
-  States layer;
-  StateIndex index;
+  StateLayer<BoundaryKey> layer;
+  LayerIndex<BoundaryKey> index;
   // Force every key into the same bucket, varying partners, marked parity
   // and signed cusp words independently. Cross several storage blocks.
   index.reset(layer,4,1);
-  std::vector<Key> keys;
+  std::vector<BoundaryKey> keys;
   for(int i=0;i<200;++i)
     {
-      keys.push_back({2+i%2,i/2-50,i%2,reverse_word(i/2-50)});
+      const Key fields={2+i%2,i/2-50,i%2,reverse_word(i/2-50)};
+      keys.emplace_back(fields.begin(),fields.end());
       const auto row=index.find_or_insert(layer,keys.back());
       require(row==std::size_t(i),"Distinct decorated keys merged");
       layer.terms[row].emplace_back(i,Laurent(1));
@@ -172,9 +174,43 @@ void check_state_index()
   require(index.find_or_insert(layer,{})==0 && index.find_or_insert(layer,{})==0 &&
           layer.terms.size()==1,"Empty cyclic key did not merge");
   index.reset(layer,8,2);
-  const Key wider={2,1,0,-1,6,0,4,0};
+  const BoundaryKey wider={2,1,0,-1,6,0,4,0};
   require(index.find_or_insert(layer,wider)==0 &&
           std::equal(wider.begin(),wider.end(),layer.key(0)),"Layer retained a stale key width");
+}
+
+void check_key_width_boundary()
+{
+  using namespace decorated_frontier_detail;
+  // A chain of curls keeps these long sweeps small on both sides of the
+  // dispatch threshold. Compare with the full-width sweep directly.
+  for(int n:{256,257})
+    {
+      std::vector<Crossing> cr={Crossing(0)};
+      for(int i=0;i<n;++i) cr.emplace_back(2*i,2*i+1,2*i+1,2*i+2);
+      cr.emplace_back(2*n);
+      const PolynomialDeadline limit(10);
+      FrontierStatistics a,b;
+      Sweep wide(cr,false,limit);
+      require(wide.advance(cr,true,{},65536,4194304,limit,a,std::numeric_limits<std::size_t>::max()),
+              "Incomplete full-width reference sweep");
+      const auto reference=wide.finish(false);
+      const auto actual=decorated_frontier(cr,false,true,{},65536,4194304,limit,b);
+      require(!reference.empty() && actual.size()==reference.size() && a.transitions==b.transitions,
+              "Frontier dispatch changed support or transition count");
+      for(const auto& term:reference)
+        {
+          const auto& other=actual.at(term.first);
+          require(other.offset==term.second.offset && other.coefficients==term.second.coefficients,
+                  "Frontier dispatch changed coefficients");
+        }
+    }
+  StateLayer<PackedKey> layer;
+  LayerIndex<PackedKey> index;
+  index.reset(layer,6,1);
+  const PackedKey a={1029,-512,0,0,3,512},b={1029,-512,0,0,3,-512};
+  require(index.find_or_insert(layer,a)==0 && index.find_or_insert(layer,b)==1 &&
+          index.find_or_insert(layer,a)==0,"Packed key lost its last signed word");
 }
 
 void check_decorated_arithmetic()
@@ -185,6 +221,21 @@ void check_decorated_arithmetic()
     require(dense.offset==expected.offset && dense.coefficients==expected.coefficients,
             "Decorated coefficients differ from dense arbitrary precision");
   };
+  // Grow a coefficient buffer, cancel the low terms, then reuse the
+  // spare capacity with overlapping left shifts and zero-filled gaps.
+  Laurent growing(1);
+  IntegerLaurent dense_growing(1);
+  for(int shift:{-20,0,-6,-10,-2})
+    {
+      growing.add_shifted(Laurent(1),shift);
+      dense_growing.add_shifted(IntegerLaurent(1),shift);
+      if(shift==-20)
+        {
+          growing.add_shifted(Laurent(-1),shift);
+          dense_growing.add_shifted(IntegerLaurent(-1),shift);
+        }
+      check(growing,dense_growing);
+    }
   Laurent compact(1);
   IntegerLaurent reference(1);
   compact.add_shifted(Laurent(-2),-4);
@@ -329,7 +380,9 @@ int main(int argc,char** argv)
       check_local_pairings();
       check_exact_arithmetic();
       check_decorated_arithmetic();
-      check_state_index();
+      check_state_index<decorated_frontier_detail::Key>();
+      check_state_index<decorated_frontier_detail::PackedKey>();
+      check_key_width_boundary();
       check_cusp_word_algebra();
       const char* families[]={"closed","open_sphere","open_plane"};
       for(int family=0;family<3;++family)

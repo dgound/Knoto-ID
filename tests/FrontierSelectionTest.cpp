@@ -78,6 +78,25 @@ void check(const std::string& path,bool planar,bool dbc,bool normal,bool expect_
       check_width(selected,planar,cost(selected).max_boundary,second.get_frontier_statistics().max_boundary);
     }
 }
+void check_crossing_queue()
+{
+  decorated_frontier_detail::CrossingQueue queue;
+  for(int i=0;i<256;++i) queue.insert(i,4,0);
+  for(int lo=0,hi=255;lo<hi;++lo,--hi)
+    {
+      require(queue.best(false)==lo && queue.best(true)==hi,"Greedy tie order drifted");
+      queue.erase(lo,4,0);
+      queue.erase(hi,4,0);
+    }
+  queue.insert(200,4,0);
+  queue.insert(129,4,4);
+  queue.insert(63,2,1);
+  queue.insert(0,0,0);
+  for(bool reverse:{false,true}) require(queue.best(reverse)==129,"Wrong minimum bucket");
+  queue.erase(129,4,4);
+  require(queue.best(false)==63,"Wrong priority after deleting a bucket");
+}
+
 void check_adaptive(const std::string& path,bool planar)
 {
   Polygon polygon(path,false,false);
@@ -112,7 +131,7 @@ void check_adaptive(const std::string& path,bool planar)
   int head=-1;
   for(const auto& c:cr) if(c.arc0>0 && c.arc1<0) head=c.region01;
   const auto marked=planar ? frontier_marked_arcs(cr,1,head) : std::set<int>();
-  using decorated_frontier_detail::Sweep;
+  using Sweep=decorated_frontier_detail::PackedSweep;
   const PolynomialDeadline limit(10);
   Sweep full(cr,false,limit,true),paused(cr,false,limit,true);
   require(full.work>0 && full.work==paused.work,"missing endpoint-aware work score");
@@ -209,6 +228,7 @@ int main(int argc,char** argv)
   if(argc!=2) return 2;
   try
     {
+      check_crossing_queue();
       const std::string inputs=std::string(argv[1])+"/pass_runtime_inputs/";
       for(bool planar:{false,true})
         {
