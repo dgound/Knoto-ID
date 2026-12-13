@@ -134,6 +134,67 @@ void check_local_pairings()
       }
 }
 
+void check_decorated_arithmetic()
+{
+  using decorated_frontier_detail::Laurent;
+  auto check=[](const Laurent& actual,const IntegerLaurent& expected) {
+    const auto dense=actual.dense();
+    require(dense.offset==expected.offset && dense.coefficients==expected.coefficients,
+            "Decorated coefficients differ from dense arbitrary precision");
+  };
+  Laurent compact(1);
+  IntegerLaurent reference(1);
+  compact.add_shifted(Laurent(-2),-4);
+  reference.add_shifted(IntegerLaurent(-2),-4);
+  compact.multiply_delta();
+  reference.multiply_delta(1);
+  check(compact,reference);
+  require(compact.size()==4,"Expected every other coefficient to be stored");
+  compact.add_shifted(Laurent(3),0);
+  reference.add_shifted(IntegerLaurent(3),0);
+  require(compact.size()==7,"Mixed parity did not widen the stride");
+  check(compact,reference);
+  // A dense source, a compressed source and negative offsets in one sum.
+  Laurent sum(-1);
+  IntegerLaurent expected(-1);
+  sum.add_shifted(compact,-3);
+  expected.add_shifted(reference,-3);
+  for(int i=0;i<110;++i)
+    {
+      sum.multiply_delta();
+      expected.multiply_delta(1);
+      sum.add_shifted(Laurent(i%5-2),i%13-6);
+      expected.add_shifted(IntegerLaurent(i%5-2),i%13-6);
+      check(sum,expected);
+    }
+  for(int sign:{-1,1})
+    {
+      Laurent value(sign);
+      IntegerLaurent big(sign);
+      for(int i=0;i<100;++i)
+        {
+          value.add_shifted(value,0);
+          big.add_shifted(big,0);
+          check(value,big);
+        }
+      Laurent copy=value;
+      copy.add_shifted(sum,-7);
+      IntegerLaurent added=big;
+      added.add_shifted(expected,-7);
+      check(copy,added);
+      check(value,big);
+      Laurent cancelled(-sign);
+      for(int i=0;i<100;++i) cancelled.add_shifted(cancelled,0);
+      cancelled.add_shifted(value,0);
+      require(cancelled.empty(),"Promoted coefficients failed to cancel");
+      Laurent small(2);
+      small.add_shifted(value,3);
+      IntegerLaurent mixed(2);
+      mixed.add_shifted(big,3);
+      check(small,mixed);
+    }
+}
+
 void check_exact_arithmetic()
 {
   IntegerLaurent large(1);
@@ -203,6 +264,7 @@ int main(int argc,char** argv)
               "Incorrect scheduler deadline fraction");
       check_local_pairings();
       check_exact_arithmetic();
+      check_decorated_arithmetic();
       check_cusp_word_algebra();
       const char* families[]={"closed","open_sphere","open_plane"};
       for(int family=0;family<3;++family)

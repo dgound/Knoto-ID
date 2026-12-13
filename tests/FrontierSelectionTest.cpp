@@ -149,6 +149,22 @@ void check_adaptive(const std::string& path,bool planar)
       require(term.second.offset==other.offset && term.second.coefficients==other.coefficients,
               "resume changed Laurent coefficients");
     }
+
+  // Synthetic checkpoint summaries. A short but expensive tail can lose to
+  // a longer sweep only if both the order and remaining traffic favor it.
+  full.remaining.resize(10);
+  full.current_coefficients=10000;
+  full.work=100;
+  paused.remaining.resize(30);
+  paused.current_coefficients=2000;
+  paused.work=80;
+  require(paused.cheaper_tail_than(full,90,100),"missed cheaper long alternative");
+  require(!paused.cheaper_tail_than(full,110,100),"ignored checkpoint priority");
+  paused.current_coefficients=4000;
+  require(!paused.cheaper_tail_than(full,90,100),"ignored remaining coefficient traffic");
+  paused.current_coefficients=2000;
+  paused.work=120;
+  require(!paused.cheaper_tail_than(full,90,100),"ignored predicted order cost");
 }
 int cost_calls=0,throw_on_call=0;
 FrontierComplexity counted_cost(PlanarDiagram& diagram)
