@@ -572,19 +572,6 @@ void PlanarDiagram::load_from_string_KnotTheory(string str)
 	  crossings.push_back(Crossing(maxarc));
 	}
     }
-  //for the very special case (ill defined): crossing X[1,0,0,1] => replace by X[0,1,1,0]
-  if(crossings.size()==1)
-    {
-      if(crossings[0].arc0==1&&crossings[0].arc1==0&&crossings[0].arc2==0&&crossings[0].arc3==1)
-	{
-	  cerr<<"WARNING: PD[X[1,0,0,1]] is not valid. Replacing by PD[X[0,1,1,0]]"<<endl;
-	  crossings[0].arc0=0;
-	  crossings[0].arc1=1;
-	  crossings[0].arc2=1;
-	  crossings[0].arc3=0;
-	}
-    }
-
   if(flag_planar&&exterior_arcs.size()==0&&crossings.size()>0)
     {
       cerr<<"ERROR for planar knot(oid) diagrams, at least one arc must be on the exterior (r[])."<<endl;
@@ -2186,6 +2173,19 @@ void PlanarDiagram::simplify_with_random_reidemeister_moves_III( long maxiterati
 
 void PlanarDiagram::initialize()
 {
+  // A closed one-crossing curve has only arcs 0 and 1. If the overpass
+  // was visited first, the underpass wraps from 1 to 0. Rotate both
+  // strands and their sectors together before building adjacency. This
+  // covers projections, PD and Gauss input for either crossing sign.
+  if(crossings.size()==1 && crossings[0].arc0==1 && crossings[0].arc2==0)
+    {
+      Crossing& c=crossings[0];
+      std::swap(c.arc0,c.arc2);
+      std::swap(c.arc1,c.arc3);
+      std::swap(c.region01,c.region23);
+      std::swap(c.region12,c.region30);
+    }
+
   //find max arc index
   int maxarcindexe=0;
   for(int n=0;n<crossings.size();n++)

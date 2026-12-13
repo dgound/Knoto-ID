@@ -314,6 +314,7 @@ static void save_diagram(PlanarDiagram& diagram)
 }
 
 int main(int argc, char **argv)
+try
 {
 
   
@@ -796,6 +797,9 @@ int main(int argc, char **argv)
 	      exit(1);
 	    }
 	  flag_cyclic=diagram.is_cyclic();
+          // PD input supplies its own topology, independently of the CLI flags.
+          if(flag_double_branched_cover && (flag_cyclic || !diagram.is_planar()))
+            throw DBCInputError("DBC requires an open planar knotoid");
 	  if(flag_cyclic)
 	    cerr<<"diagram is cyclic"<<endl;
 	  else
@@ -946,7 +950,8 @@ int main(int argc, char **argv)
 		      file<<"Polynomial: "<<jones_polynomial<<endl;	
 		    }
 		}
-	      catch (exception& e)//timeout  
+	      catch (const DBCInputError&) { throw; }
+	      catch (exception& e)//timeout
 		{
 		  if(passes.pending()) save_diagram(diagram);
 		  if(flag_debug)cerr<<"polynomial: time "<<time(NULL)-t0<<" s"<<endl;
@@ -1186,7 +1191,8 @@ int main(int argc, char **argv)
 			  polynomial_text=jones_polynomial.to_string();
 			  histogram_jones[polynomial_text]+=weight;
 			}
-		      catch (exception& e)//timeout  
+		      catch (const DBCInputError&) { throw; }
+		      catch (exception& e)//timeout
 			{
 			  histogram_jones["TIMEOUT"]+=weight;
 			}
@@ -1468,7 +1474,8 @@ int main(int argc, char **argv)
 		      
 		    }
 		}
-	      catch (exception& e)//timeout  
+	      catch (const DBCInputError&) { throw; }
+	      catch (exception& e)//timeout
 		{
 		  if(passes.pending()) save_diagram(diagram);
 		  if(flag_debug)cerr<<"polynomial: time "<<time(NULL)-t0<<" s"<<endl;
@@ -1514,7 +1521,12 @@ int main(int argc, char **argv)
 	    }
 	}
     }//xyz format
-};
+}
+catch(const DBCInputError& e)
+{
+  cerr<<"ERROR: "<<e.what()<<endl;
+  return 1;
+}
 
 
 ///////////////////////////////////////////////////////////////

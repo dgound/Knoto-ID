@@ -15,12 +15,19 @@
 #define DOUBLEBRANCHEDCOVER_HH
 
 #include <ctime>
+#include <stdexcept>
 #include <string>
 #include <vector>
 #include <Polynomial.hh>
 #include <PlanarDiagram.hh>
 #include "FrontierComplexity.hh"
 #include "RecursiveStatistics.hh"
+
+class DBCInputError : public std::runtime_error
+{
+public:
+  using std::runtime_error::runtime_error;
+};
 
 // The double branched cover of a planar knotoid: a knot in a solid torus,
 // described by its Gauss code plus the arcs bounding the two distinguished
