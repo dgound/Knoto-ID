@@ -117,7 +117,8 @@ namespace decorated_frontier_detail
           {
             if(deadline.expired()) throw std::runtime_error("Decorated frontier: Timeout.");
             bool changed=false;
-            measure();
+            // The initial measurement and each accepted move already
+            // maintain every position and cut width.
             for(int k=0;k<n;++k)
               {
                 const int i=pass%2 ? n-1-k : k;
@@ -138,7 +139,12 @@ namespace decorated_frontier_detail
                 double gain=0,total=0;
                 for(int j=i-1;j>=0;--j)
                   {
-                    const int w=width[j]+local_delta(j);
+                    const int change=local_delta(j);
+                    // Moving farther left can only increase this delta.
+                    // No crossing adds more than four ports, so once it
+                    // reaches four no later gain can beat the incumbent.
+                    if(change==4) break;
+                    const int w=width[j]+change;
                     if(w>peak_cap) break;
                     total+=(j+2)*(cost[width[j+1]]-cost[w]);
                     if(total>gain) { gain=total; to=j; }
@@ -146,7 +152,9 @@ namespace decorated_frontier_detail
                 total=0;
                 for(int j=i+1;j<n;++j)
                   {
-                    const int w=width[j+1]-local_delta(j+1);
+                    const int change=local_delta(j+1);
+                    if(change==-4) break;
+                    const int w=width[j+1]-change;
                     if(w>peak_cap) break;
                     total+=(j+1)*(cost[width[j]]-cost[w]);
                     if(total>gain) { gain=total; to=j; }
@@ -212,7 +220,7 @@ namespace decorated_frontier_detail
 
     order=best;
     if(effective) *score=best_work;
-    else refine(best_peak);
+    else if(best_peak>10) { measure(); refine(best_peak); }
     // The evaluator consumes this vector from the back.
     const auto original=remaining;
     for(int i=0;i<n;++i) remaining[n-1-i]=original[order[i]];

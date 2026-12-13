@@ -6,7 +6,7 @@
 #include <algorithm>
 #include <cstdint>
 #include <cstring>
-#include <deque>
+#include <memory>
 #include <limits>
 #include <stdexcept>
 #include <utility>
@@ -25,16 +25,42 @@ namespace decorated_frontier_detail
                 "Packed boundary entries must fit in signed 16 bits");
   using WindingTerms=boost::container::small_vector<std::pair<int,Laurent>,1>;
 
+  // clear() on a deque can return almost every page to the allocator
+  // between two equally large layers. Keep pages for the current advance,
+  // destroy all live coefficients on reset and trim at a checkpoint.
+  class TermRows
+  {
+    static constexpr std::size_t page_size=64;
+    std::vector<std::unique_ptr<WindingTerms[]>> pages;
+    std::size_t count=0;
+  public:
+    std::size_t size() const { return count; }
+    WindingTerms& operator[](std::size_t i) { return pages[i/page_size][i%page_size]; }
+    const WindingTerms& operator[](std::size_t i) const { return pages[i/page_size][i%page_size]; }
+    void emplace_back()
+    {
+      if(count==pages.size()*page_size)
+        pages.push_back(std::make_unique<WindingTerms[]>(page_size));
+      ++count;
+    }
+    void clear()
+    {
+      for(std::size_t i=0;i<count;++i) (*this)[i].clear();
+      count=0;
+    }
+    void trim() { pages.resize((count+page_size-1)/page_size); }
+  };
+
   // All keys in one layer have the same width. Grow in reusable blocks and
   // store the common single winding term inline. A paused sweep needs only
-  // the layer. The lookup index lives only during advance().
+  // the layer. The lookup index belongs to the reusable workspace.
   template<class BoundaryKey>
   struct StateLayer
   {
     std::size_t width=0;
-    static constexpr std::size_t block_size=16;
+    static constexpr std::size_t block_size=64;
     std::vector<BoundaryKey> blocks;
-    std::deque<WindingTerms> terms;
+    TermRows terms;
 
     const typename BoundaryKey::value_type* key(std::size_t row) const
     {
@@ -55,6 +81,7 @@ namespace decorated_frontier_detail
 
     void trim()
     {
+      terms.trim();
       if(width) blocks.resize((terms.size()+block_size-1)/block_size);
       else blocks.clear();
     }
@@ -68,7 +95,7 @@ namespace decorated_frontier_detail
     }
   };
 
-  // One index per advance(), reused for every output layer. Bucket heads
+  // One index per workspace, reset for every output layer. Bucket heads
   // and collision links are row indices, so no pointers into growing arrays
   // survive an insertion. Cancelled rows can be reused immediately.
   template<class BoundaryKey>
@@ -121,12 +148,28 @@ namespace decorated_frontier_detail
       free_row=none();
     }
 
+    // Unindexed outputs occupy rows like any other state. Use the same
+    // free list to preserve row order, cancellation and peak budgets.
+    std::size_t append_unique(Layer& layer,const BoundaryKey& key)
+    {
+      if(key.size()!=layer.width) throw std::logic_error("Invalid decorated-frontier key size");
+      return insert(layer,key,none());
+    }
+
     std::size_t find_or_insert(Layer& layer,const BoundaryKey& key)
     {
       if(key.size()!=layer.width) throw std::logic_error("Invalid decorated-frontier key size");
       auto& head=heads[hash(key)%heads.size()];
       for(auto row=head;row!=none();row=links[row])
         if(key.empty() || std::equal(key.begin(),key.end(),layer.key(row))) return row;
+      const auto row=insert(layer,key,head);
+      head=row;
+      return row;
+    }
+
+  private:
+    std::size_t insert(Layer& layer,const BoundaryKey& key,std::size_t head)
+    {
       std::size_t row=free_row;
       if(row==none())
         {
@@ -140,10 +183,10 @@ namespace decorated_frontier_detail
           links[row]=head;
         }
       layer.store(row,key);
-      head=row;
       return row;
     }
 
+  public:
     // Only called when the last winding term has cancelled.
     void erase_empty(const BoundaryKey& key,std::size_t row)
     {

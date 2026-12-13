@@ -297,7 +297,8 @@ private:
   void clean();//remove empty crossings and renumber arcs and renumber regions
   bool reidemeister_move_I(int n);//try reidemeister move I on crossing n, if it simplifies the diagram, erase crossing and return true. return false otherwise.
   bool reidemeister_move_II(int n,int m);//try reidemeister move II on crossing n and m, if it simplifies the diagram, erase crossings n,m and return true. return false otherwise. WARNING: first try reidemeister move I on each crossing. 
-  bool reidemeister_move_III(int n,int m,int l);//try reidemeister move III on crossings n, m and l, if done =>  return true. return false otherwise.  WARNING: first try reidemeister move I on each crossing
+  // Try type I first. A negative min_arc invalidates the cached range.
+  bool reidemeister_move_III(int n,int m,int l,int& min_arc,int& max_arc);
 
   //check if diagram is planar, using algorithm described in
   //Vijayan and Wigderson (1982). "Planarity of Edge Ordered Graphs". Technical Report 307, Department of Electrical Engineering and Computer Science, Princeton University.

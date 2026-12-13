@@ -1668,6 +1668,7 @@ Polynomial PassMoveEvaluation::evaluate(PlanarDiagram& diagram,bool arrow,const 
   constexpr size_t short_probe=8192, long_probe=65536;
   const auto unlimited=std::numeric_limits<size_t>::max();
   Polynomial result;
+  Sweep::Workspace workspace;
   auto advance=[&](Trial& t,size_t stop) {
     if(limit.expired()) throw runtime_error("PolynomialInvariant: Timeout.");
     auto& e=*t.engine;
@@ -1683,7 +1684,7 @@ Polynomial PassMoveEvaluation::evaluate(PlanarDiagram& diagram,bool arrow,const 
     try
       {
         const bool complete=s.advance(e.crossings,arrow,t.marked,states,coefficients,
-                                      limit,stats,stop);
+                                      limit,stats,stop,&workspace);
         if(debug) cerr<<"Pass candidate "<<t.index<<" work="<<s.work
           <<" remaining="<<s.remaining.size()<<" states="<<s.current_states
           <<" transitions="<<stats.transitions<<endl;
@@ -1700,6 +1701,9 @@ Polynomial PassMoveEvaluation::evaluate(PlanarDiagram& diagram,bool arrow,const 
     catch(const FrontierLimit&)
       {
         if(debug) cerr<<"Pass candidate "<<t.index<<" exhausted its frontier budget"<<endl;
+        // A failed layer may still own partial sums. Release them before
+        // allowing the next candidate to use the joint storage budget.
+        workspace.next.reset(0);
         t.sweep.reset();
       }
     return false;
