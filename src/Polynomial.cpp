@@ -76,6 +76,12 @@ void Polynomial::add(const Polynomial & p,bool flag_force)
       cerr<<"ERROR Polynomial::add(): polynomial do not have the same variables."<<endl;
       exit(1);
     }
+  if(exact_arithmetic && p.exact_arithmetic && this!=&p)
+    {
+      for(const auto& term:p.exact_coefficients) exact_coefficients[term.first]+=term.second;
+      clean();
+      return;
+    }
   if(exact_arithmetic||p.exact_arithmetic)
     {
       ExactTerms result=exact_terms(), other=p.exact_terms();
@@ -224,29 +230,50 @@ Polynomial Polynomial::from_integer_laurent(const IntegerLaurent& value,
 {
   if(variables.size()!=fixed_exponents.size())
     throw invalid_argument("Polynomial::from_integer_laurent(): variable and exponent dimensions differ");
-  map<string,size_t> variable_indices;
-  for(size_t i=0;i<variables.size();++i)
-    {
-      if(!variable_indices.insert(make_pair(variables[i],i)).second)
-        throw invalid_argument("Polynomial::from_integer_laurent(): duplicate variable name");
-    }
-  if(variable_indices.find("A")==variable_indices.end())
-    throw invalid_argument("Polynomial::from_integer_laurent(): variable A is not present");
-
   Polynomial result(variables);
-  const size_t laurent_variable=result.var_names_to_index.find("A")->second;
-  result.exact_arithmetic=true;
-  for(size_t i=0;i<value.coefficients.size();++i)
+  if(result.var_names_to_index.size()!=variables.size())
+    throw invalid_argument("Polynomial::from_integer_laurent(): duplicate variable name");
+  vector<long> ordered(variables.size());
+  for(size_t i=0;i<variables.size();++i)
+    ordered[result.var_names_to_index.at(variables[i])]=fixed_exponents[i];
+  result.add_integer_laurent(value,std::move(ordered));
+  return result;
+}
+
+void Polynomial::add_integer_laurent(const IntegerLaurent& value,vector<long> exponents)
+{
+  if(exponents.size()!=var_names_to_index.size())
+    throw invalid_argument("Polynomial::add_integer_laurent(): variable and exponent dimensions differ");
+  const auto a=var_names_to_index.find("A");
+  if(a==var_names_to_index.end())
+    throw invalid_argument("Polynomial::add_integer_laurent(): variable A is not present");
+  const size_t index=a->second;
+  const long shift=exponents[index];
+  // Check both nonzero ends before changing any existing terms. The input
+  // may still have zero padding outside its actual support.
+  auto exponent=[&](size_t i) {
+    return IntegerLaurent::checked_add(shift,IntegerLaurent::checked_add(value.offset,static_cast<long>(i)));
+  };
+  size_t first=0,last=value.coefficients.size();
+  while(first<last && value.coefficients[first]==0) ++first;
+  while(last>first && value.coefficients[last-1]==0) --last;
+  if(first<last) { exponent(first); exponent(last-1); }
+  if(!exact_arithmetic)
+    {
+      exact_coefficients=exact_terms();
+      coefficients.clear();
+      exact_arithmetic=true;
+    }
+  for(size_t i=first;i<last;++i)
     if(value.coefficients[i]!=0)
       {
-        vector<long> exponents(variables.size(),0);
-        for(size_t j=0;j<variables.size();++j)
-          exponents[result.var_names_to_index.find(variables[j])->second]=fixed_exponents[j];
-        exponents[laurent_variable]=IntegerLaurent::checked_add(
-          exponents[laurent_variable],IntegerLaurent::checked_add(value.offset,static_cast<long>(i)));
-        result.exact_coefficients[exponents]=value.coefficients[i];
+        exponents[index]=exponent(i);
+        auto inserted=exact_coefficients.emplace(exponents,value.coefficients[i]);
+        if(inserted.second) continue;
+        auto it=inserted.first;
+        it->second+=value.coefficients[i];
+        if(it->second==0) exact_coefficients.erase(it);
       }
-  return result;
 }
 
 Polynomial::ExactTerms Polynomial::exact_terms() const
