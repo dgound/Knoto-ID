@@ -43,6 +43,53 @@ guide and examples, are available for Linux, Mac OS X and Windows at
 version 1.4.0, releases are published in this repository at
 <https://github.com/dgound/Knoto-ID/releases>.
 
+## Performance compared with version 1.4.0
+
+With a one-second deadline per polynomial, the optimized build returned
+**1,294 of 1,308 answers (98.9%)**. Version 1.4.0 returned **326 (24.9%)**.
+Total pipeline time fell from 693.86 s to 48.80 s, a **14.2× speedup**
+across all attempts.
+
+The benchmark compared [version 1.4.0](https://github.com/dgound/Knoto-ID/commit/7582c69)
+using its original evaluators with the [optimized build](https://github.com/dgound/Knoto-ID/commit/ed205ad)
+using `--pass-moves --polynomial-method=auto`. Both builds used randomized
+Reidemeister III moves. Each evaluated three invariants on the same 436
+projections, with two directions per curve for the 120-curve panel and
+48 additional curves, plus 100 directions for `chr1190`.
+
+### All attempts
+
+| Invariant | Answers in 1.4.0 | Answers in optimized build | Pipeline in 1.4.0 (s) | Optimized pipeline (s) |
+|---|---:|---:|---:|---:|
+| Planar loop arrow | 137 / 436 | 435 / 436 | 312.73 | 8.29 |
+| Spherical arrow | 145 / 436 | 435 / 436 | 304.33 | 6.02 |
+| Double branched cover (DBC) | 44 / 436 | 424 / 436 | 76.79 | 34.49 |
+| **Total** | **326 / 1,308** | **1,294 / 1,308** | **693.86** | **48.80** |
+
+Pipeline time includes 3D reduction, projection, diagram preparation and
+polynomial evaluation. Each timeout counts as one second of polynomial time.
+The benchmark assigned zero polynomial time to 296 DBC cases beyond the
+state-count capacity of version 1.4.0 and 28 other DBC failures in that version.
+
+### Cases completed by both builds
+
+All 326 polynomials returned by version 1.4.0 matched the optimized results.
+On those cases, total polynomial time fell from 21.75 s to 35.25 ms and total
+pipeline time fell from 22.06 s to 242.82 ms.
+
+| Invariant | Matched cases | Polynomial speedup | Pipeline speedup | Median polynomial speedup | Median pipeline speedup |
+|---|---:|---:|---:|---:|---:|
+| Planar loop arrow | 137 | 578.31× | 84.96× | 4.45× | 1.48× |
+| Spherical arrow | 145 | 508.87× | 79.14× | 3.35× | 1.43× |
+| DBC | 44 | 1,563.92× | 173.91× | 27.73× | 3.89× |
+| **Combined** | **326** | **617.04×** | **90.85×** | **5.93×** | **1.61×** |
+
+The first two speedup columns compare summed times, so expensive cases
+have more influence. The medians give each case equal weight. Polynomial
+timing starts after diagram selection, which can include constructing DBC
+lifts in the optimized build. These single-run measurements on Apple silicon
+reflect the combined changes since 1.4.0. Results vary with the input.
+
 ## What's new in version 2.1.1
 
 * Fixed a planar `--pass-moves` crash reporting `In-place pass: lost exterior
