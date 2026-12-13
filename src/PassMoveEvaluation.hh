@@ -23,7 +23,7 @@ public:
 
   bool pending() const { return !alternatives.empty(); }
   Polynomial evaluate(PlanarDiagram& diagram,bool arrow,const std::string& method,
-                      time_t timeout,bool debug=false);
+                      time_t timeout,bool debug=false,FrontierRecovery recovery=nullptr);
 };
 
 #endif

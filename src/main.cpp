@@ -18,6 +18,7 @@
 #include "main.h"
 
 #include "PassMoveEvaluation.hh"
+#include "TreeFrontier.hh"
 
 using namespace std;
 
@@ -47,6 +48,17 @@ string output_diagram_format="pd"; //"pd" or "gauss"
 string closure_method="open";
 string names_db_filename="";
 time_t timeout=0;
+
+static decorated_frontier_detail::Sweep::Result recover_with_tree(
+    const vector<Crossing>& crossings,bool cyclic,bool arrow,const set<int>& marked,
+    size_t states,size_t slots,const PolynomialDeadline& deadline)
+{
+  if(flag_debug) cerr<<"Experimental tree: retrying after frontier storage limit"<<endl;
+  tree_frontier::Evaluator tree(crossings,cyclic,arrow,marked,deadline);
+  auto terms=tree.run({states,slots});
+  if(flag_debug) cerr<<"Experimental tree: "<<tree.joins<<" joins, "<<tree.pairs<<" row pairs"<<endl;
+  return terms;
+}
 
 // The recursive ordering/debug variants apply only to the ordinary Jones
 // recursion. Preserve their historical DBC behavior by mapping them to the
@@ -185,6 +197,9 @@ void display_usage(char **argv,bool flag_help_all=false){
   cerr<<"           polynomial. Only works for planar knotoids: requires --planar and an"<<endl;
   cerr<<"           open, non-cyclic curve/diagram (--closure-method=open)."<<endl;
   cerr<<endl;
+  cerr<<"      --experimental-tree"<<endl;
+  cerr<<"           retry with a contraction tree if the frontier runs out of storage."<<endl;
+  cerr<<"           uses the same timeout. Selects auto unless auto or frontier is specified."<<endl;
   cerr<<"      --pass-moves"<<endl;
   cerr<<"           compare ordinary simplification and protected over/under pass moves."<<endl;
   cerr<<"           auto and frontier can probe competing planar or arrow knotoid diagrams"<<endl;
@@ -320,9 +335,12 @@ try
   
   int opt = 0;
   int longIndex = 0;
+  FrontierRecovery recovery=nullptr;
+  bool method_specified=false;
   static const char *optString = "ho:ds:VN:F:n:m:p";
   static const struct option longOpts[] = {
     { "pass-moves", no_argument, NULL, 1000 },
+    { "experimental-tree", no_argument, NULL, 1001 },
     { "help", no_argument, NULL, 'h' },
     { "output", required_argument, NULL, 'o' },
     { "debug", no_argument, NULL, 'd' },
@@ -352,6 +370,9 @@ try
   opt = getopt_long( argc, argv, optString, longOpts, &longIndex );
   while( opt != -1 ) {
     switch( opt ) {
+    case 1001:
+      recovery=recover_with_tree;
+      break;
     case 1000:
       flag_pass_moves=true;
       break;
@@ -441,6 +462,7 @@ try
       output_filename_diagram = optarg;
       break;
     case 8:
+      method_specified=true;
       jones_method = optarg;
       break;
     case 9:
@@ -485,6 +507,16 @@ try
     {
       display_usage(argv);
       exit(1);
+    }
+
+  if(recovery)
+    {
+      if(!method_specified) jones_method="auto";
+      if(jones_method!="auto" && jones_method!="frontier")
+        {
+          cerr<<"ERROR: --experimental-tree requires --polynomial-method=auto or frontier"<<endl;
+          return 1;
+        }
     }
 
   if(closure_method=="open")
@@ -889,7 +921,7 @@ try
 	  if(output_filename_jones!="")
 	    {      
 	      std::unique_ptr<PolynomialInvariant> jones;
-	      if(!flag_double_branched_cover && !passes.pending()){jones.reset(new PolynomialInvariant(diagram,flag_planar,flag_arrow_polynomial,flag_debug));jones->set_timeout(timeout);}
+	      if(!flag_double_branched_cover && !passes.pending() && !recovery){jones.reset(new PolynomialInvariant(diagram,flag_planar,flag_arrow_polynomial,flag_debug));jones->set_timeout(timeout);}
 	      Polynomial jones_polynomial;      
 	      time_t t0=time(NULL);
 	      clock_t clock_t0 = clock();      
@@ -897,9 +929,9 @@ try
 	      try
 		{
 		  if(flag_double_branched_cover)
-		    jones_polynomial=dbc_passes.evaluate(diagram,timeout,double_branched_cover_method(jones_method));
-		  else if(passes.pending())
-		    jones_polynomial=passes.evaluate(diagram,flag_arrow_polynomial,jones_method,timeout,flag_debug);
+		    jones_polynomial=dbc_passes.evaluate(diagram,timeout,double_branched_cover_method(jones_method),recovery);
+		  else if(passes.pending() || recovery)
+		    jones_polynomial=passes.evaluate(diagram,flag_arrow_polynomial,jones_method,timeout,flag_debug,recovery);
 		  else if(jones_method=="simple")
 		    jones_polynomial=jones->get_polynomial_simple();
 		  else if(jones_method=="auto"||jones_method=="frontier"||jones_method=="recursive-simplify")
@@ -1159,16 +1191,16 @@ try
 		  if(output_filename_jones!=""||output_filename_diagram!="")
 		    {      
 		      std::unique_ptr<PolynomialInvariant> jones;
-		      if(!flag_double_branched_cover && !passes.pending()){jones.reset(new PolynomialInvariant(diagram,flag_planar,flag_arrow_polynomial,flag_debug));jones->set_timeout(timeout);}
+		      if(!flag_double_branched_cover && !passes.pending() && !recovery){jones.reset(new PolynomialInvariant(diagram,flag_planar,flag_arrow_polynomial,flag_debug));jones->set_timeout(timeout);}
 		      Polynomial jones_polynomial;
 		      string polynomial_text="0";
 		      /////////////jone bgl
 		      try
 			{
 			  if(flag_double_branched_cover)
-			    jones_polynomial=dbc_passes.evaluate(diagram,timeout,double_branched_cover_method(jones_method));
-			  else if(passes.pending())
-			    jones_polynomial=passes.evaluate(diagram,flag_arrow_polynomial,jones_method,timeout,flag_debug);
+			    jones_polynomial=dbc_passes.evaluate(diagram,timeout,double_branched_cover_method(jones_method),recovery);
+			  else if(passes.pending() || recovery)
+			    jones_polynomial=passes.evaluate(diagram,flag_arrow_polynomial,jones_method,timeout,flag_debug,recovery);
 			  else if(jones_method=="simple")
 			    jones_polynomial=jones->get_polynomial_simple();
 			  else if(jones_method=="auto"||jones_method=="frontier"||jones_method=="recursive-simplify")
@@ -1407,7 +1439,7 @@ try
 	  if(output_filename_jones!="")
 	    {      
 	      std::unique_ptr<PolynomialInvariant> jones;
-	      if(!flag_double_branched_cover && !passes.pending()){jones.reset(new PolynomialInvariant(diagram,flag_planar,flag_arrow_polynomial,flag_debug));jones->set_timeout(timeout);}
+	      if(!flag_double_branched_cover && !passes.pending() && !recovery){jones.reset(new PolynomialInvariant(diagram,flag_planar,flag_arrow_polynomial,flag_debug));jones->set_timeout(timeout);}
 	      Polynomial jones_polynomial;      
 	      time_t t0=time(NULL);
 	      clock_t clock_t0 = clock();      
@@ -1415,9 +1447,9 @@ try
 	      try
 		{
 		  if(flag_double_branched_cover)
-	    jones_polynomial=dbc_passes.evaluate(diagram,timeout,double_branched_cover_method(jones_method));
-		  else if(passes.pending())
-		    jones_polynomial=passes.evaluate(diagram,flag_arrow_polynomial,jones_method,timeout,flag_debug);
+	    jones_polynomial=dbc_passes.evaluate(diagram,timeout,double_branched_cover_method(jones_method),recovery);
+		  else if(passes.pending() || recovery)
+		    jones_polynomial=passes.evaluate(diagram,flag_arrow_polynomial,jones_method,timeout,flag_debug,recovery);
 		  else if(jones_method=="simple")
 		    jones_polynomial=jones->get_polynomial_simple();
 		  else if(jones_method=="auto"||jones_method=="frontier"||jones_method=="recursive-simplify")

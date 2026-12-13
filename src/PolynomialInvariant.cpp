@@ -597,7 +597,21 @@ Polynomial PolynomialInvariant::get_polynomial_recursive(string method,bool flag
   return evaluate_recursive(method,flag_silent,PolynomialDeadline(timeout));
 }
 
-Polynomial PolynomialInvariant::evaluate_recursive(string method,bool flag_silent,const PolynomialDeadline& limit)
+Polynomial PolynomialInvariant::recover_frontier(FrontierRecovery recovery,const PolynomialDeadline& limit)
+{
+  std::set<int> marked;
+  if(flag_planar && !flag_cyclic)
+    marked=frontier_marked_arcs(crossings,1,region_endpoint2);
+  const bool arrow=flag_arrow_polynomial && !flag_cyclic;
+  const auto terms=recovery(crossings,flag_cyclic,arrow,marked,
+                            frontier_max_states,frontier_max_coefficients,limit);
+  auto result=assemble_decorated_frontier(terms,var_names,flag_cyclic,flag_planar,arrow,normalization_writhe);
+  if(limit.expired()) throw runtime_error("PolynomialInvariant: Timeout.");
+  return result;
+}
+
+Polynomial PolynomialInvariant::evaluate_recursive(string method,bool flag_silent,
+    const PolynomialDeadline& limit,FrontierRecovery recovery)
 {
   deadline=limit;
   t0=time(NULL);
@@ -618,7 +632,14 @@ Polynomial PolynomialInvariant::evaluate_recursive(string method,bool flag_silen
             frontier_max_coefficients,deadline,frontier_statistics);
         }
       catch(const FrontierLimit&)
-        { if(method=="frontier") throw; }
+        {
+          if(recovery)
+            {
+              try { return recover_frontier(recovery,limit); }
+              catch(const FrontierLimit&) { if(method=="frontier") throw; }
+            }
+          else if(method=="frontier") throw;
+        }
       method="default"; // Auto falls back to recursive arithmetic if a frontier budget is exceeded.
     }
   if(deadline.expired()) throw runtime_error("PolynomialInvariant: Timeout.");
@@ -1613,14 +1634,14 @@ bool PolynomialInvariant::combination_next(vector<int> & bits)
 // Restarting a polynomial for every trial wastes the short time budget.
 // Pause only between crossings, where a sweep is an exact resumable state.
 Polynomial PassMoveEvaluation::evaluate(PlanarDiagram& diagram,bool arrow,const string& method,
-                                        time_t timeout,bool debug)
+                                        time_t timeout,bool debug,FrontierRecovery recovery)
 {
   const PolynomialDeadline limit(timeout);
   if(!pending())
     {
       PolynomialInvariant engine(diagram,diagram.is_planar(),arrow,debug);
       engine.set_timeout(timeout);
-      return engine.evaluate_recursive(method,true,limit);
+      return engine.evaluate_recursive(method,true,limit,recovery);
     }
   // Only bounded open diagrams reach the adaptive candidate queue.
   static_assert(pass_selection_detail::late_pass_crossing_limit<=decorated_frontier_detail::packed_crossing_limit,
@@ -1861,6 +1882,16 @@ Polynomial PassMoveEvaluation::evaluate(PlanarDiagram& diagram,bool arrow,const 
           if(advance(*t,unlimited)) return result;
         }
     }
+  // Retry only after the entire adaptive queue and both separator orders.
+  // Report the actual candidate whose polynomial completed.
+  if(recovery)
+    for(auto& t:trials)
+      {
+        try { result=t.engine->recover_frontier(recovery,limit); }
+        catch(const FrontierLimit&) { continue; }
+        diagram=alternatives[t.index];
+        return result;
+      }
   if(method=="frontier") throw FrontierLimit("All pass candidates exceeded frontier limits");
   if(limit.expired()) throw runtime_error("PolynomialInvariant: Timeout.");
   PolynomialInvariant fallback(diagram,diagram.is_planar(),arrow,debug);

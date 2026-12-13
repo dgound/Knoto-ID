@@ -1,5 +1,6 @@
 #include "PolynomialInvariant.hh"
 #include "DecoratedFrontier.hh"
+#include "TreeFrontier.hh"
 #include "PlanarFrontier.hh"
 #include "Polygon.hh"
 #include "Random.hh"
@@ -31,6 +32,21 @@ void check_diagram(PlanarDiagram diagram,bool planar,bool arrow,bool cyclic)
   equal(reference,engine.get_polynomial_recursive("auto",true),"Automatic engine");
   equal(reference,engine.get_polynomial_recursive("frontier",true),"Frontier bracket");
   equal(reference,engine.get_polynomial_recursive("verify",true),"Reuse after frontier evaluation");
+  if(diagram.get_nb_crossings(true)>=2)
+    {
+      const PolynomialDeadline deadline(engine.get_timeout());
+      diagram.create_regions();
+      const auto cr=diagram.get_crossings();
+      int head=-1;
+      for(const auto& c:cr) if(c.arc0>0 && c.arc1<0) head=c.region01;
+      const auto marks=planar ? frontier_marked_arcs(cr,1,head) : std::set<int>{};
+      tree_frontier::Evaluator tree(cr,cyclic,arrow,marks,deadline);
+      const auto terms=tree.run();
+      require(tree.joins>0,"Expected a binary tree join");
+      const auto vars=reference.get_variable_names();
+      equal(reference,assemble_decorated_frontier(terms,vars,cyclic,planar,arrow,diagram.get_writhe()),
+            "Tree recovery");
+    }
   if(!arrow&&diagram.get_nb_crossings(true)<=12)
     equal(reference,engine.get_polynomial_simple(),"Independent exhaustive smoothing");
   diagram.simplify();
@@ -249,6 +265,14 @@ void check_separator_retry(const std::string& root)
       try { separator_order(cr,ids,expired); }
       catch(const std::runtime_error& e) { stopped=std::string(e.what()).find("Timeout.")!=std::string::npos; }
       require(stopped,"Separator search restarted the deadline");
+      stopped=false;
+      try { tree_frontier::Evaluator(cr,cyclic,!cyclic,marked,expired).run(); }
+      catch(const std::runtime_error& e) { stopped=std::string(e.what()).find("Timeout.")!=std::string::npos; }
+      require(stopped,"Tree restarted the deadline");
+      bool exhausted=false;
+      try { tree_frontier::Evaluator(cr,cyclic,!cyclic,marked,limit).run({1,1}); }
+      catch(const FrontierLimit&) { exhausted=true; }
+      require(exhausted,"Tree ignored the storage limit");
       auto order=separator_order(cr,ids,limit).remaining;
       require(order!=ids && order==separator_order(cr,ids,limit).remaining,"Expected reproducible alternate order");
       Sweep wider(cr,cyclic,limit);

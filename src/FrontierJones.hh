@@ -7,6 +7,14 @@
 #include "PolynomialDeadline.hh"
 #include "RollbackUnionFind.hh"
 #include <unordered_map>
+#include <map>
+#include <set>
+
+// Supplied only by the CLI when an additional exact recovery is requested.
+// A retry consumes the existing deadline and returns unnormalized terms.
+using FrontierRecovery=std::map<std::pair<int,int>,IntegerLaurent> (*)(
+    const std::vector<Crossing>&,bool,bool,const std::set<int>&,
+    std::size_t,std::size_t,const PolynomialDeadline&);
 #include <ctime>
 
 struct FrontierStatistics

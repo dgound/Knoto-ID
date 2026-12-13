@@ -560,9 +560,9 @@ DBCLift double_branched_cover_lift(const vector<int> &gauss,
 }
 
 //----------------------------------------------------------------------------
-// Public: Jones polynomial of a knot in a solid torus (jones_poly_st).
-Polynomial solid_torus_jones_polynomial(const DBCLift &lift, time_t timeout,
-                                         const std::string &method,RecursiveStatistics* statistics)
+// Jones polynomial of a knot in a solid torus (jones_poly_st).
+static Polynomial evaluate_lift(const DBCLift &lift,time_t timeout,const std::string &method,
+                                RecursiveStatistics* statistics,FrontierRecovery recovery)
 {
   if(statistics) *statistics=RecursiveStatistics();
   const vector<std::string> vars = {"A", "v"};
@@ -620,10 +620,22 @@ Polynomial solid_torus_jones_polynomial(const DBCLift &lift, time_t timeout,
           const std::set<int> marked_arcs = frontier_marked_arcs(
               frontier_crossings, outside_region, inside_region);
           FrontierStatistics statistics;
-          const std::map<std::pair<int,int>,IntegerLaurent> terms = decorated_frontier(
-              frontier_crossings, true, false, marked_arcs, 65536, 4194304,
-              deadline, statistics);
-          return assemble_decorated_frontier(terms, vars, true, true, false, writhe);
+          constexpr std::size_t states=65536, slots=4194304;
+          try
+            {
+              auto terms=decorated_frontier(frontier_crossings,true,false,marked_arcs,
+                                            states,slots,deadline,statistics);
+              return assemble_decorated_frontier(terms,vars,true,true,false,writhe);
+            }
+          catch(const FrontierLimit&)
+            {
+              if(!recovery) throw;
+              // Use exactly the same lifted crossing order and marked faces.
+              auto terms=recovery(frontier_crossings,true,false,marked_arcs,states,slots,deadline);
+              auto result=assemble_decorated_frontier(terms,vars,true,true,false,writhe);
+              if(deadline.expired()) throw std::runtime_error("DoubleBranchedCover: Timeout.");
+              return result;
+            }
         }
       catch (const FrontierLimit &)
         {
@@ -674,6 +686,10 @@ Polynomial solid_torus_jones_polynomial(const DBCLift &lift, time_t timeout,
 }
 
 //----------------------------------------------------------------------------
+Polynomial solid_torus_jones_polynomial(const DBCLift& lift,time_t timeout,
+    const std::string& method,RecursiveStatistics* statistics)
+{ return evaluate_lift(lift,timeout,method,statistics,nullptr); }
+
 Polynomial double_branched_cover_polynomial(const vector<int> &gauss,
                                             const vector<int> &signs,
                                             const vector<int> &outer,
@@ -767,12 +783,13 @@ PassMoveSelection DBCPassEvaluation::prepare(PlanarDiagram& diagram,long moves,l
   return simplify_with_frontier_selection(diagram,moves,unsuccessful,score);
 }
 
-Polynomial DBCPassEvaluation::evaluate(PlanarDiagram& diagram,time_t timeout,const std::string& method) const
+Polynomial DBCPassEvaluation::evaluate(PlanarDiagram& diagram,time_t timeout,
+    const std::string& method,FrontierRecovery recovery) const
 {
   // Revalidate the domain and match the entire oriented code, including
   // signs and exterior arcs. The caller can edit the diagram after prepare.
   const auto code=diagram_code(diagram);
   const auto found=scored.find(code);
-  if(found==scored.end()) return solid_torus_jones_polynomial(lift_code(code),timeout,method);
-  return solid_torus_jones_polynomial(found->second.lift,timeout,method);
+  if(found==scored.end()) return evaluate_lift(lift_code(code),timeout,method,nullptr,recovery);
+  return evaluate_lift(found->second.lift,timeout,method,nullptr,recovery);
 }

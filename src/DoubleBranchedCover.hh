@@ -17,6 +17,7 @@
 #include <ctime>
 #include <map>
 #include "PassMoveSelection.hh"
+#include "FrontierJones.hh"
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -83,7 +84,8 @@ class DBCPassEvaluation
   std::map<std::string,Entry> scored;
 public:
   PassMoveSelection prepare(PlanarDiagram& diagram,long moves,long unsuccessful);
-  Polynomial evaluate(PlanarDiagram& diagram,time_t timeout,const std::string& method) const;
+  Polynomial evaluate(PlanarDiagram& diagram,time_t timeout,const std::string& method,
+                      FrontierRecovery recovery=nullptr) const;
 };
 
 #endif
