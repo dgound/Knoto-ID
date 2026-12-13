@@ -25,11 +25,10 @@ using std::pair;
 using std::set;
 using std::vector;
 
-// Report malformed or unsupported diagrams through the same exception path as
-// timeouts so callers can handle a failed invariant without terminating a batch.
+// Keep invalid topology distinct from an expired polynomial deadline.
 [[noreturn]] static void dbc_error(const std::string &msg)
 {
-  throw std::runtime_error(msg);
+  throw DBCInputError(msg);
 }
 
 namespace {
@@ -357,28 +356,6 @@ Cover build_cover(const vector<int> &gauss, const vector<int> &signs_in, const v
   return cover;
 }
 
-// Map each original arc label to its lifted positions.
-map<int, vector<int> > new_out_labels(const Cover &cover, int orig_gauss_len)
-{
-  vector<int> tmplft = cover.labels;
-  tmplft.insert(tmplft.begin() + (int)tmplft.size() / 2, NONE);
-  int denom = (int)tmplft.size() - 1;
-  int mid = denom / 2;
-  map<int, vector<int> > in_out;
-  for (int i = 0; i <= orig_gauss_len; i++) in_out[i];      // keys 0..len
-  set<int> arc_check;
-  for (int val : tmplft)
-    {
-      if (arc_check.count(val)) continue;
-      arc_check.insert(val);
-      vector<int> indices;
-      for (int i = 0; i < (int)tmplft.size(); i++) if (tmplft[i] == val) indices.push_back(i % denom);
-      in_out[indices[0]] = indices;
-      if (indices[0] == mid) in_out[indices[0]].push_back(indices[0]);
-    }
-  return in_out;
-}
-
 // Renumber cover labels into a sequential Gauss code. Returns (gauss, signs).
 pair<vector<int>, vector<int> > renumber(const Cover &cover)
 {
@@ -395,44 +372,37 @@ pair<vector<int>, vector<int> > renumber(const Cover &cover)
   return {labels, cover.signs};
 }
 
-// Find the two cover regions whose boundaries together give the lifted outer arcs.
-pair<vector<int>, vector<int> > find_in_out(const RegionList &cover_regions,
-                                            const map<int, vector<int> > &new_out,
-                                            const vector<int> &orig_outer,
-                                            int *outside_region = NULL,
-                                            int *inside_region = NULL)
+// Each base arc has two sides. The direction of a face walk distinguishes
+// them even when several faces use the same set of unsigned arc labels.
+// The lift follows the original visits and then retraces them in reverse.
+// For n visits, lifted arc j on the return trip projects to arc 2*n-j
+// with the opposite direction. At either endpoint (0 or n), both sides
+// belong to the same base face.
+pair<int,int> lifted_exterior_faces(const RegionList &cover_regions,
+                                    const vector<Corner> &exterior, int n)
 {
-  vector<int> out_in;
-  for (int old : orig_outer)
-    { const vector<int> &v = new_out.at(old); out_in.insert(out_in.end(), v.begin(), v.end()); }
-  set<int> out_in_set(out_in.begin(), out_in.end());
-
-  vector<int> all_regions;
-  for (int ri = 0; ri < (int)cover_regions.size(); ri++)
+  const set<Corner> boundary(exterior.begin(), exterior.end());
+  vector<int> faces;
+  for (int i = 0; i < (int)cover_regions.size(); ++i)
     {
-      const vector<Corner> &region = cover_regions[ri];
-      bool inside = true;
-      for (const Corner &c : region) if (!out_in_set.count(c.first)) { inside = false; break; }
-      if (inside) all_regions.push_back(ri);
+      int matches = 0;
+      for (Corner side : cover_regions[i])
+        {
+          if (side.first > n)
+            {
+              side.first = 2*n - side.first;
+              side.second = -side.second;
+            }
+          if (boundary.count(side)) ++matches;
+        }
+      if (matches == 0) continue;
+      if (matches != (int)cover_regions[i].size())
+        dbc_error("double_branched_cover: inconsistent lifted exterior incidence");
+      faces.push_back(i);
     }
-  pair<int, int> both(-1, -1);
-  int flag = 0;
-  for (int k = 0; k < (int)all_regions.size(); k++)
-    for (int l = k + 1; l < (int)all_regions.size(); l++)
-      {
-        set<int> u;
-        for (const Corner &c : cover_regions[all_regions[k]]) u.insert(c.first);
-        for (const Corner &c : cover_regions[all_regions[l]]) u.insert(c.first);
-        if (u == out_in_set) { both = {all_regions[k], all_regions[l]}; flag++; }
-      }
-  if (flag > 1) dbc_error("double_branched_cover: more than two boundary regions");
-  if (flag == 0) dbc_error("double_branched_cover: boundary regions not found");
-  if (outside_region) *outside_region = both.first;
-  if (inside_region) *inside_region = both.second;
-  vector<int> outside, inside_;
-  for (const Corner &c : cover_regions[both.first]) outside.push_back(c.first);
-  for (const Corner &c : cover_regions[both.second]) inside_.push_back(c.first);
-  return {outside, inside_};
+  if (faces.size() != 2)
+    dbc_error("double_branched_cover: expected two lifts of the exterior face");
+  return {faces[0], faces[1]};
 }
 
 //----------------------------------------------------------------------------
@@ -574,21 +544,18 @@ DBCLift double_branched_cover_lift(const vector<int> &gauss,
   Graph arc_graph = build_arc_graph(crs_reg, pd);
   vector<int> cuts = find_cut(arc_graph, outside_region, end_regs);
   Cover cover = build_cover(gauss, signs, cuts);
-  map<int, vector<int> > new_out = new_out_labels(cover, (int)gauss.size());
   pair<vector<int>, vector<int> > covergc = renumber(cover);
   PD coverpd = build_cover_pd(covergc.first, covergc.second);
   RegionList cover_regions = regions(coverpd);
-  int outside_face = -1, inside_face = -1;
-  pair<vector<int>, vector<int> > in_out = find_in_out(cover_regions, new_out, outer,
-                                                       &outside_face, &inside_face);
-
+  const auto faces = lifted_exterior_faces(cover_regions, regions_list[outside_region],
+                                            static_cast<int>(gauss.size()));
   DBCLift lift;
   lift.gauss = covergc.first;
   lift.signs = covergc.second;
-  lift.outside = in_out.first;
-  lift.inside = in_out.second;
-  lift.outside_region = outside_face;
-  lift.inside_region = inside_face;
+  lift.outside_region = faces.first;
+  lift.inside_region = faces.second;
+  for (const Corner &c : cover_regions[faces.first]) lift.outside.push_back(c.first);
+  for (const Corner &c : cover_regions[faces.second]) lift.inside.push_back(c.first);
   return lift;
 }
 
@@ -725,9 +692,11 @@ Polynomial double_branched_cover_polynomial(const vector<int> &gauss,
 // writer, matching the position-based arc labels this invariant expects.
 static DBCLift lift_diagram(PlanarDiagram &diagram)
 {
+  if (!diagram.is_planar() || diagram.is_cyclic())
+    dbc_error("DBC requires an open planar knotoid");
   // The diagram writer emits "empty_diagram" for a crossing-free arc. Its
   // lift is the essential core of the solid torus (v), not the S^3 unknot (1).
-  if(!diagram.is_cyclic() && diagram.get_nb_crossings(true)==0)
+  if(diagram.get_nb_crossings(true)==0)
     return double_branched_cover_lift(vector<int>(),vector<int>(),vector<int>(1,0));
   std::ostringstream oss;
   diagram.save_to_file_extended_gauss_code(oss, true);   // one line

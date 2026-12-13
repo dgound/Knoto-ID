@@ -18,7 +18,7 @@ class KnotoID:
                  nb_projections:int=None, 
                  projections_list:str=None, 
                  precomputed_projections:np.ndarray=None,
-                 closure_method:str='open',
+                 closure_method:str=None,
                  planar:bool=False,
                  arrow_polynomial:bool=False,
                  cyclic:bool=False,
@@ -29,6 +29,9 @@ class KnotoID:
         
         :param projection: Tuple (dx, dy, dz) for fixed projection direction, or None for random.
         :param seed: Seed for random number generator.
+        :param closure_method: 'open', 'direct', or 'rays'. Defaults to 'open'
+            for open curves and 'direct' when cyclic=True.
+        :param cyclic: A cyclic curve requires a closed projection.
         :param planar: Boolean indicating if the diagram is on a plane.
         :param arrow_polynomial: Evaluate arrow polynomial for knotoids if True.
         :param debug: Enable debug mode.
@@ -40,14 +43,24 @@ class KnotoID:
 
 
         self.filename = filename
-        self.nb_projections = nb_projections
         self.projections_list = projections_list
         self.precomputed_projections = precomputed_projections
         self.flag_planar = planar
         self.flag_arrow_polynomial = arrow_polynomial
+        if not isinstance(cyclic, bool):
+            raise ValueError("cyclic must be a boolean value.")
+        if closure_method is None:
+            closure_method = 'direct' if cyclic else 'open'
+        if closure_method not in ('open', 'direct', 'rays'):
+            raise ValueError("closure_method must be 'open', 'direct', or 'rays'.")
+        if cyclic and closure_method == 'open':
+            raise ValueError("cyclic=True requires closure_method='direct' or 'rays'.")
+        if closure_method == 'direct' and nb_projections is None:
+            nb_projections = 1
+        self.nb_projections = nb_projections
         self.closure_method = closure_method
         self.flag_debug = debug
-        self.flag_cyclic = False
+        self.flag_cyclic = closure_method != 'open'
         self.names_db = None
         self.curve_analysis = None
         self.knotted_core_analysis = None
@@ -89,7 +102,7 @@ class KnotoID:
         if not isinstance(debug, bool):
             raise ValueError("Debug must be a boolean value.")
 
-        if self.flag_cyclic or self.closure_method =='direct' or self.closure_method =='rays':
+        if self.flag_cyclic:
             self.names_db = self.load_resources('knot_names')
 
         elif self.closure_method =='open':
@@ -103,18 +116,6 @@ class KnotoID:
                     self.names_db = self.load_resources('knotoid_names_sphere_arrow')
                 else:
                     self.names_db = self.load_resources('knotoid_names_sphere')
-        # Validate closure_method
-        if self.closure_method not in ["open", "direct", "rays"]:
-            raise ValueError("closure_method must be 'open', 'direct', or 'rays'.")
-        
-        if self.closure_method=='direct' or self.closure_method=='rays':
-            self.flag_cyclic = True
-        # if self.flag_cyclic==False and self.closure_method=='direct':
-        #     raise ValueError("Closure_method must be 'open' for non-cyclic curves (flag_cyclic==False).")
-
-        # if self.flag_cyclic==False and self.closure_method=='rays':
-        #     raise ValueError("Closure_method must be 'open' for non-cyclic curves (flag_cyclic==False).")
-
         if self.closure_method=='direct':
             # print('Cyclic curve: Forcing nb-projections=1.')
             self.nb_projections = 1

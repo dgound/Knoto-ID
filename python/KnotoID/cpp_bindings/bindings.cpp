@@ -326,9 +326,9 @@ py::class_<KnottedCore>(m, "KnottedCore")
 
     m.def("double_branched_cover_polynomial",
           [](PlanarDiagram &input, time_t timeout, const std::string &method, bool passes) {
-              if (!passes) return double_branched_cover_polynomial(input, timeout, method);
               if (!input.is_planar() || input.is_cyclic())
                   throw std::invalid_argument("DBC requires an open planar knotoid");
+              if (!passes) return double_branched_cover_polynomial(input, timeout, method);
               PlanarDiagram diagram = input;
               simplify_with_frontier_selection(diagram, 0, 0, double_branched_cover_frontier_complexity);
               return double_branched_cover_polynomial(diagram, timeout, method);

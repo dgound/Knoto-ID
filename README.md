@@ -429,6 +429,11 @@ the fingerprint and disk plots of the R scripts), and a compiled module
 input/export, the double branched cover invariant, and an optional Knoodle
 interoperability bridge.
 
+`KnotoID` defaults to an open curve. With `cyclic=True`, the default is
+direct closure. Use `closure_method="rays"` for ray closure. Explicitly
+combining `cyclic=True` with `closure_method="open"` raises `ValueError`.
+DBC requires an open planar knotoid, including for a crossing-free arc.
+
 Dependencies:
 * a c++17 compiler and boost (same as above)
 * Python 3 with `pip`
