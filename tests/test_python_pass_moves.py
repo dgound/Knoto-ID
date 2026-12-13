@@ -76,6 +76,32 @@ class PassMovesTests(unittest.TestCase):
                 analyzer.analyze_curve(points, pass_moves=True, simplify_diagram=False,
                                        jones_method='frontier', timeout=20)
 
+    def test_adaptive_arrow_candidates(self):
+        points = np.loadtxt(Path(__file__).parent / 'pass_runtime_inputs/curve-32-2.xyz')
+        for planar in (False, True):
+            polygon = kn.Polygon(points, False)
+            polygon.simplify_polygon(.23, .47, 1.)
+            diagram = polygon.get_planar_diagram(.23, .47, 1., planar)
+            kn.set_seed(1)
+            actual = diagram.evaluate_with_pass_moves(100000, 2000, True, 'auto', 10)
+            direct = kn.PolynomialInvariant(diagram, planar, True)
+            direct.set_timeout(10)
+            self.assertEqual(actual, direct.get_polynomial_recursive('frontier', True))
+            analyzer = KnotoID(planar=planar, arrow_polynomial=True, closure_method='open',
+                               seed=1, projections_list='precomputed',
+                               precomputed_projections=np.array([[.23, .47, 1., 1.]]))
+            reference = analyzer.analyze_curve(points, jones_method='frontier', timeout=10)
+            self.assertNotIn('TIMEOUT', reference['Polynomial'].tolist())
+            for method in ('auto', 'frontier'):
+                kn.set_seed(1)
+                result = analyzer.analyze_curve(points, jones_method=method,
+                                                pass_moves=True, timeout=10)
+                self.assertTrue(reference.equals(result))
+        with self.assertRaises(ValueError):
+            self.diagram().evaluate_with_pass_moves(1, 1, True, 'recursive')
+        with self.assertRaises(ValueError):
+            self.diagram().evaluate_with_pass_moves(1, 1, True, timeout=-1)
+
     def test_late_pass_frontier_regressions(self):
         for name, dbc in [('32-2', True), ('60-0', False)]:
             kn.set_seed(1)

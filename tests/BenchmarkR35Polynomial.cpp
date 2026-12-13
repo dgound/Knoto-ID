@@ -2,7 +2,7 @@
 // solved subset. Include skipped directions in the random RIII trajectory.
 #include "Polygon.hh"
 #include "PolynomialInvariant.hh"
-#include "PassMoveSelection.hh"
+#include "PassMoveEvaluation.hh"
 #include <chrono>
 #include <fstream>
 #include <iostream>
@@ -10,9 +10,11 @@
 
 int main(int argc,char** argv)
 {
-  if(argc!=3)
+  const bool adaptive=argc==4 && std::string(argv[3])=="--adaptive";
+  const bool paired=adaptive || (argc==4 && std::string(argv[3])=="--structural");
+  if(argc!=3 && !paired)
     {
-      std::cerr<<"Usage: benchmark_r35_polynomial BASELINE_CASE_DIR SEED\n";
+      std::cerr<<"Usage: benchmark_r35_polynomial BASELINE_CASE_DIR SEED [--adaptive|--structural]\n";
       return 2;
     }
   using Clock=std::chrono::steady_clock;
@@ -26,6 +28,7 @@ int main(int argc,char** argv)
   double seconds=0;
   std::size_t transitions=0;
   double x,y,z,weight;
+  if(paired) std::cout<<"direction\tseconds\tstatus\n";
   while(directions>>x>>y>>z>>weight)
     {
       ++total;
@@ -37,21 +40,42 @@ int main(int argc,char** argv)
       polygon.set_closure(x,y,z,"open");
       polygon.simplify_polygon(x,y,z);
       auto diagram=polygon.get_planar_diagram(x,y,z,true);
-      simplify_with_frontier_selection(diagram,100000,2000,diagram_frontier_complexity);
+      PassMoveEvaluation passes;
+      if(adaptive) passes.prepare(diagram,100000,2000,true,"auto");
+      else simplify_with_frontier_selection(diagram,100000,2000);
       if(expected=="0" || expected=="TIMEOUT") continue;
-      PolynomialInvariant engine(diagram,true,true);
-      engine.set_timeout(10);
-      const auto start=Clock::now();
-      const auto value=engine.get_polynomial_recursive("auto",true);
-      seconds+=std::chrono::duration<double>(Clock::now()-start).count();
+      // Paired runs include polynomial setup and all probes under one second.
+      // No mode argument retains the original 10-second arithmetic benchmark.
+      auto start=Clock::now();
+      Polynomial value;
+      try
+        {
+          if(adaptive) value=passes.evaluate(diagram,true,"auto",1);
+          else
+            {
+              PolynomialInvariant engine(diagram,true,true);
+              engine.set_timeout(paired?1:10);
+              if(!paired) start=Clock::now();
+              value=engine.get_polynomial_recursive("auto",true);
+              transitions+=engine.get_frontier_statistics().transitions;
+            }
+        }
+      catch(const std::runtime_error& e)
+        {
+          if(!paired || std::string(e.what()).find("Timeout.")==std::string::npos) throw;
+          std::cout<<total<<"\t"<<std::chrono::duration<double>(Clock::now()-start).count()<<"\tTIMEOUT\n";
+          continue;
+        }
+      const auto elapsed=std::chrono::duration<double>(Clock::now()-start).count();
       if(value.to_string()!=expected)
         {
           std::cerr<<"Polynomial mismatch at projection "<<total<<"\n";
           return 1;
         }
+      if(paired) std::cout<<total<<"\t"<<elapsed<<"\tok\n";
+      seconds+=elapsed;
       ++solved;
-      transitions+=engine.get_frontier_statistics().transitions;
     }
   if(total!=100 || solved==0 || std::getline(saved,line)) return 2;
-  std::cout<<"solved\tseconds\ttransitions\n"<<solved<<"\t"<<seconds<<"\t"<<transitions<<"\n";
+  if(!paired) std::cout<<"solved\tseconds\ttransitions\n"<<solved<<"\t"<<seconds<<"\t"<<transitions<<"\n";
 }

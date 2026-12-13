@@ -70,18 +70,35 @@ def compare(args):
     """Check every direction, then retry newly recovered results with the old engine."""
     files = sorted((args.work / args.label).glob('*/time.json'))
     assert len(files) == 13, 'incomplete R35 benchmark'
-    print('case old_s new_s old_timeout new_timeout shared gained lost retry_matches')
+    print('case old_s new_s old_timeout new_timeout shared gained lost verified_gains')
+    references = {}
+    if args.chr1190_references:
+        # Merge the previously evaluated ordinary diagrams by projection.
+        for filename in args.chr1190_references:
+            with filename.open() as f:
+                for index, poly, gauss in csv.reader(f, delimiter='\t'):
+                    if poly.strip() not in ('0', 'TIMEOUT'):
+                        item = (poly, gauss)
+                        assert references.setdefault(int(index), item) == item
+        assert set(references) == set(range(1, 101))
     for current in files:
         folder = current.parent
         previous = args.work / args.compare / folder.name
         for name in ('input.xyz', 'projections.txt'):
             assert (previous / name).read_bytes() == (folder / name).read_bytes()
         old, new = read(previous), read(folder)
-        seconds = [json.loads((d / 'time.json').read_text())['seconds'] for d in (previous, folder)]
+        timings = [json.loads((d / 'time.json').read_text()) for d in (previous, folder)]
+        assert timings[0]['seed'] == timings[1]['seed']
+        seconds = [t['seconds'] for t in timings]
         verified = shared = lost = gained = 0
         limited = []
         for i, (a, b) in enumerate(zip(old, new), 1):
-            assert a[:3] == b[:3] and a[5:] == b[5:], (folder, i, 'diagram')
+            assert a[:3] == b[:3], (folder, i, 'projection')
+            if not args.adaptive or folder.name.endswith('_closure'):
+                assert a[5:] == b[5:], (folder, i, 'diagram')
+            reference = references.get(i) if folder.name == 'chr1190_r950_rep09_knotoid' else None
+            if reference and not unresolved(b):
+                assert reference == (b[4], a[5]), (folder, i, 'saved reference')
             if not unresolved(a) and not unresolved(b):
                 assert a[3:5] == b[3:5], (folder, i, 'polynomial or name')
                 shared += 1
@@ -89,6 +106,9 @@ def compare(args):
                 lost += 1
             elif not unresolved(b):
                 gained += 1
+                if reference:
+                    verified += 1
+                    continue
                 options = (['--closure-method=direct'] if folder.name.endswith('_closure')
                            else ['--planar', '--arrow-polynomial'])
                 cmd = [str(args.binary.resolve()), '--input-format=gauss', '--no-diagram-simplification',
@@ -112,6 +132,10 @@ if __name__ == '__main__':
     for arg in ('work', 'binary'):
         parser.add_argument('--' + arg, type=Path, required=True)
     parser.add_argument('--label', required=True)
+    parser.add_argument('--adaptive', action='store_true',
+                        help='allow a different protected open diagram for a projection')
+    parser.add_argument('--chr1190-references', type=Path, nargs='+',
+                        help='previous chr1190 TSVs with index, polynomial and baseline Gauss code')
     parser.add_argument('--bintu', type=Path)
     parser.add_argument('--random', type=Path)
     args = parser.parse_args()

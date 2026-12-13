@@ -1,7 +1,8 @@
 #include "Polygon.hh"
 #include "PolynomialInvariant.hh"
 #include "DoubleBranchedCover.hh"
-#include "PassMoveSelection.hh"
+#include "PassMoveEvaluation.hh"
+#include "PlanarFrontier.hh"
 #include "DecoratedOrder.hh"
 
 namespace {
@@ -77,6 +78,66 @@ void check(const std::string& path,bool planar,bool dbc,bool normal,bool expect_
       check_width(selected,planar,cost(selected).max_boundary,second.get_frontier_statistics().max_boundary);
     }
 }
+void check_adaptive(const std::string& path,bool planar)
+{
+  Polygon polygon(path,false,false);
+  polygon.simplify_polygon(.23,.47,1);
+  auto original=polygon.get_planar_diagram(.23,.47,1,planar);
+  auto baseline=original;
+  random_generator.seed(1);
+  simplify_diagram_pipeline(baseline,false,100000,2000);
+  const auto expected_rng=random_generator;
+  for(bool arrow:{true,false})
+    {
+      auto selected=original;
+      random_generator.seed(1);
+      PassMoveEvaluation passes;
+      passes.prepare(selected,100000,2000,arrow,"auto");
+      require(passes.pending()==(arrow || planar),"unexpected adaptive eligibility");
+      PolynomialInvariant reference(baseline,planar,arrow,false);
+      reference.set_timeout(10);
+      const auto expected=reference.get_polynomial_recursive("frontier",true);
+      require(passes.evaluate(selected,arrow,"auto",10)==expected,"adaptive invariant changed");
+      require(selected.check() && selected.is_planar()==planar && !selected.is_cyclic(),
+              "invalid winning diagram");
+      PolynomialInvariant winner(selected,planar,arrow,false);
+      winner.set_timeout(10);
+      require(winner.get_polynomial_recursive("frontier",true)==expected,"winner invariant changed");
+      require(random_generator==expected_rng,"adaptive RNG drift");
+    }
+
+  // Exercise a paused and an uninterrupted sweep on the same decorated order.
+  baseline.create_regions();
+  const auto cr=baseline.get_crossings();
+  int head=-1;
+  for(const auto& c:cr) if(c.arc0>0 && c.arc1<0) head=c.region01;
+  const auto marked=planar ? frontier_marked_arcs(cr,1,head) : std::set<int>();
+  using decorated_frontier_detail::Sweep;
+  const PolynomialDeadline limit(10);
+  Sweep full(cr,false,limit,true),paused(cr,false,limit,true);
+  require(full.work>0 && full.work==paused.work,"missing endpoint-aware work score");
+  FrontierStatistics a,b;
+  const auto unlimited=std::numeric_limits<std::size_t>::max();
+  require(full.advance(cr,true,marked,65536,4194304,limit,a,unlimited),"incomplete sweep");
+  require(!paused.advance(cr,true,marked,65536,4194304,limit,b,8),"fixture did not pause");
+  const auto before=b.transitions;
+  const PolynomialDeadline expired(1,PolynomialDeadline::Clock::now()-std::chrono::seconds(2));
+  bool caught=false;
+  try { paused.advance(cr,true,marked,65536,4194304,expired,b,unlimited); }
+  catch(const std::runtime_error& e) { caught=std::string(e.what()).find("Timeout")!=std::string::npos; }
+  require(caught && before==b.transitions,"resumption ignored deadline");
+  require(paused.advance(cr,true,marked,65536,4194304,limit,b,unlimited),"resume failed");
+  require(a.transitions==b.transitions && a.peak_states==b.peak_states &&
+          a.max_boundary==b.max_boundary,"resume recomputed or skipped states");
+  const auto x=full.finish(false),y=paused.finish(false);
+  require(x.size()==y.size(),"changed decorated support");
+  for(const auto& term:x)
+    {
+      const auto& other=y.at(term.first);
+      require(term.second.offset==other.offset && term.second.coefficients==other.coefficients,
+              "resume changed Laurent coefficients");
+    }
+}
 int cost_calls=0,throw_on_call=0;
 FrontierComplexity counted_cost(PlanarDiagram& diagram)
 {
@@ -123,6 +184,7 @@ int main(int argc,char** argv)
       const std::string inputs=std::string(argv[1])+"/pass_runtime_inputs/";
       for(bool planar:{false,true})
         {
+          check_adaptive(inputs+"curve-32-2.xyz",planar);
           check(inputs+"curve-32-2.xyz",planar,false,true,false);
           check(inputs+"curve-60-0.xyz",planar,false,true,true);
           check(inputs+"curve-32-1.xyz",planar,false,true,true);
