@@ -1630,6 +1630,7 @@ Polynomial PassMoveEvaluation::evaluate(PlanarDiagram& diagram,bool arrow,const 
     std::unique_ptr<Sweep> sweep;
     std::set<int> marked;
     double priority;
+    bool deferred=false;
   };
   vector<Trial> trials;
   // Skip identical ordered diagrams to avoid redundant retries. Compare
@@ -1659,61 +1660,127 @@ Polynomial PassMoveEvaluation::evaluate(PlanarDiagram& diagram,bool arrow,const 
       trials.push_back(std::move(t));
     }
 
-  // A low-cost diagram often finishes before a probe is needed. Otherwise
-  // sample competing diagrams and rank actual growth per remaining crossing.
+  // The ordering predicts cuts, while the two bounded probes measure the
+  // decorated states and coefficient storage that those cuts actually need.
+  constexpr size_t short_probe=8192, long_probe=65536;
   const auto unlimited=std::numeric_limits<size_t>::max();
-  // Cumulative transition counts, checked at complete crossings. After
-  // two short probes give the best remaining candidate the rest of the
-  // clock, switching again only on a frontier resource limit.
-  const size_t stages[]={8192,65536,unlimited};
-  for(size_t stop:stages)
+  Polynomial result;
+  auto advance=[&](Trial& t,size_t stop) {
+    if(limit.expired()) throw runtime_error("PolynomialInvariant: Timeout.");
+    auto& e=*t.engine;
+    auto& s=*t.sweep;
+    auto& stats=e.frontier_statistics;
+    if(stats.transitions>=stop) return false;
+    size_t states=e.frontier_max_states,coefficients=e.frontier_max_coefficients;
+    for(const auto& other:trials) if(&other!=&t && other.sweep)
+      {
+        states-=other.sweep->current_states;
+        coefficients-=other.sweep->current_coefficients;
+      }
+    try
+      {
+        const bool complete=s.advance(e.crossings,arrow,t.marked,states,coefficients,
+                                      limit,stats,stop);
+        if(debug) cerr<<"Pass candidate "<<t.index<<" work="<<s.work
+          <<" remaining="<<s.remaining.size()<<" states="<<s.current_states
+          <<" transitions="<<stats.transitions<<endl;
+        if(complete)
+          {
+            result=assemble_decorated_frontier(s.finish(false),e.var_names,false,
+                                               e.flag_planar,arrow,e.normalization_writhe);
+            if(limit.expired()) throw runtime_error("PolynomialInvariant: Timeout.");
+            diagram=alternatives[t.index];
+            return true;
+          }
+        t.priority=s.estimate(e.crossings,stats.transitions);
+      }
+    catch(const FrontierLimit&)
+      {
+        if(debug) cerr<<"Pass candidate "<<t.index<<" exhausted its frontier budget"<<endl;
+        t.sweep.reset();
+      }
+    return false;
+  };
+
+  // Keep all parked sweeps available, including deferred alternatives.
+  vector<Trial*> queue;
+  for(auto& t:trials) queue.push_back(&t);
+  auto rank=[&]() {
+    queue.erase(std::remove_if(queue.begin(),queue.end(),
+                               [](Trial* t){return !t->sweep;}),queue.end());
+    std::stable_sort(queue.begin(),queue.end(),[](Trial* a,Trial* b) {
+      if(a->deferred!=b->deferred) return !a->deferred;
+      return a->priority<b->priority;
+    });
+  };
+  rank();
+  for(auto* t:queue)
     {
-      std::stable_sort(trials.begin(),trials.end(),[](const Trial& a,const Trial& b) {
-        return a.priority<b.priority;
-      });
-      for(auto& t:trials)
+      if(advance(*t,short_probe)) return result;
+      // Finish inexpensive diagrams before starting another sweep.
+      if(t==queue.front() && t->sweep && t->sweep->current_states<=512 &&
+         2*t->sweep->remaining.size()<=size_t(t->sweep->steps) &&
+         advance(*t,long_probe)) return result;
+    }
+
+  rank();
+  if(!queue.empty())
+    {
+      auto* leader=queue.front();
+      const double best=leader->priority;
+      const bool clear=queue.size()==1 || queue[1]->priority>2*best;
+      for(auto* t:queue)
         {
-          if(!t.sweep) continue;
-          if(limit.expired()) throw runtime_error("PolynomialInvariant: Timeout.");
-          auto& e=*t.engine;
-          auto& s=*t.sweep;
-          auto& stats=e.frontier_statistics;
-          // Enforce a single memory budget, including paused candidates.
-          size_t states=e.frontier_max_states,coefficients=e.frontier_max_coefficients;
-          for(const auto& other:trials) if(&other!=&t && other.sweep)
+          if(t!=leader && leader->sweep &&
+             (t->priority>5*best || limit.used_fraction()>0.25))
+            { t->deferred=true; continue; }
+          if(advance(*t,long_probe)) return result;
+          // An established lead and a short remaining tail justify a bounded
+          // extension before paying for the other candidates' long probes.
+          if(t==leader && clear && t->sweep && limit.used_fraction()<0.20 &&
+             3*t->sweep->remaining.size()<=size_t(t->sweep->steps) &&
+             t->sweep->current_states<4096 && advance(*t,3*long_probe)) return result;
+        }
+      rank();
+      // A near tie can be caused by a single transient peak.
+      if(leader->sweep && leader->priority<=1.05*queue.front()->priority)
+        {
+          auto pos=std::find(queue.begin(),queue.end(),leader);
+          std::rotate(queue.begin(),pos,pos+1);
+        }
+    }
+
+  // Check for a surge after committing to a candidate. Give a competing
+  // checkpoint one chance to finish before a runaway layer uses the budget.
+  // Do not discard any progress or reset the deadline when switching.
+  if(queue.size()>1 && !queue[1]->deferred)
+    {
+      auto& lead=*queue[0];
+      const auto& engine=*lead.engine;
+      for(size_t stop=2*long_probe;stop<unlimited/2;stop*=2)
+        {
+          const auto states=lead.sweep->current_states,slots=lead.sweep->current_coefficients;
+          if(advance(lead,stop)) return result;
+          if(!lead.sweep || limit.used_fraction()>=0.50) break;
+          const auto& s=*lead.sweep;
+          if(3*s.remaining.size()<=size_t(s.steps)) break;
+          // Demand stronger evidence for displacing an established sweep.
+          // A rising layer near a predicted contraction can be short-lived.
+          const bool first=stop==2*long_probe;
+          const size_t divisor=first ? 6 : 3;
+          const bool pressure=s.current_states>engine.frontier_max_states/divisor ||
+                              s.current_coefficients>engine.frontier_max_coefficients/divisor;
+          if(pressure && s.current_states>3*states && s.current_coefficients>3*slots &&
+             (first || s.upcoming_width_change(engine.crossings)>=0))
             {
-              states-=other.sweep->current_states;
-              coefficients-=other.sweep->current_coefficients;
-            }
-          try
-            {
-              const bool complete=s.advance(e.crossings,arrow,t.marked,states,coefficients,
-                                            limit,stats,stop);
-              if(debug) cerr<<"Pass candidate "<<t.index<<" work="<<s.work
-                <<" remaining="<<s.remaining.size()<<" states="<<s.current_states
-                <<" transitions="<<stats.transitions<<endl;
-              if(complete)
-                {
-                  auto result=assemble_decorated_frontier(s.finish(false),e.var_names,false,
-                                                          e.flag_planar,arrow,e.normalization_writhe);
-                  if(limit.expired()) throw runtime_error("PolynomialInvariant: Timeout.");
-                  diagram=alternatives[t.index];
-                  return result;
-                }
-              const double remaining=s.remaining.size();
-              const double progress=s.steps-remaining;
-              // Blend mean and current growth. Dampen the structural
-              // estimate so that a narrow but rapidly growing cut can lose.
-              t.priority=(stats.transitions/progress+s.current_states)*remaining*
-                std::sqrt(s.work);
-            }
-          catch(const FrontierLimit&)
-            {
-              if(debug) cerr<<"Pass candidate "<<t.index<<" exhausted its frontier budget"<<endl;
-              t.sweep.reset();
+              if(debug) cerr<<"Pausing growing pass candidate "<<lead.index<<endl;
+              std::swap(queue[0],queue[1]);
+              break;
             }
         }
     }
+  for(auto* t:queue)
+    if(t->sweep && advance(*t,unlimited)) return result;
   if(method=="frontier") throw FrontierLimit("All pass candidates exceeded frontier limits");
   if(limit.expired()) throw runtime_error("PolynomialInvariant: Timeout.");
   PolynomialInvariant fallback(diagram,diagram.is_planar(),arrow,debug);
