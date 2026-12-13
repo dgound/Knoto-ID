@@ -3,6 +3,7 @@
 #ifndef KNOTOID_IN_PLACE_PASS_MOVES_HH
 #define KNOTOID_IN_PLACE_PASS_MOVES_HH
 #include "PassMoves.hh"
+#include "PolynomialDeadline.hh"
 #include "PassMoveDependencies.hh"
 #include "PassMovePriorityQueue.hh"
 #include <cstdint>
@@ -15,6 +16,7 @@ namespace pass_moves_detail {
 // only those boundaries are detached and retraced. Compact PD labels exist only
 // at the input/output boundary, never in the mutation/search loop.
 class InPlacePassEngine {
+  friend struct ProtectedPassSearch;
   struct Node { bool alive=false, endpoint=false; };
   bool cyclic,planar,debug,cache_enabled;
   int count=0,first=-1,tail=-1,head=-1,outside=-1;
@@ -635,9 +637,9 @@ class InPlacePassEngine {
   }
 
   // A triangular RIII swaps three disjoint adjacent pairs of visits, with
-  // signs and cyclic port orders unchanged. Only perform it when the new
-  // wiring proves an immediate legal RII, so no neutral walk or RNG is needed.
-  bool triangle(int f) {
+  // signs and cyclic port orders unchanged. The strict queue requires proof
+  // of an immediate legal RII. Only isolated search copies allow neutral flips.
+  bool triangle(int f,bool speculative=false) {
     if(face_size[f]!=3 || forbidden(f)) return false;
     const int a=face_head[f],b=successor(a),c=successor(b);
     if(a/4==b/4 || a/4==c/4 || b/4==c/4) return false;
@@ -657,7 +659,7 @@ class InPlacePassEngine {
       if(!nodes[v/4].endpoint && cw(v)==u && !forbidden(face[v]) &&
          d%2==u%2 && p%2==v%2) cancel=true;
     }
-    if(!over || !under || !cancel || !anchor_exterior(inside)) return false;
+    if(!over || !under || (!speculative && !cancel) || !anchor_exterior(inside)) return false;
     std::vector<int> support; begin_support();
     for(int d:{a,b,c}) corners(d/4,support);
     order_support(support); detach(support);
@@ -671,18 +673,20 @@ class InPlacePassEngine {
       next[y]=x; prev[x]=y; connect(y,x);
       next[x]=after; prev[after]=x; connect(x,after);
     }
-    retrace(); ++stats.passes; ++stats.triangle_reductions;
+    retrace();
     int old_count=count;
     for(int d:{a,b,c}) schedule(d/4);
     reduce_local();
-    if(count>=old_count) throw std::logic_error("In-place pass: RIII did not unlock reduction");
+    if(count<old_count) { ++stats.passes; ++stats.triangle_reductions; }
+    else if(!speculative) throw std::logic_error("In-place pass: RIII did not unlock reduction");
     return true;
   }
 
-  bool improve_open() {
+  bool improve_open(const PolynomialDeadline* limit) {
     // Retry only after the ordinary cached queue stalls. Filled supports
     // depend on remote complementary faces, so do not cache these failures.
     for(int v=first;v!=head;v=next[v]) {
+      if(limit && limit->expired()) return false;
       if(section(v,0) || section(v,1) || section(v,2)) return true;
       for(int d:{in(v),out(v)}) if(face_head[face[d]]==d && triangle(face[d])) return true;
     }
@@ -851,17 +855,18 @@ public:
       throw std::logic_error("In-place audit: endpoint incidence mismatch");
     if(nv!=2*count || (planar && nd>0 && !live_dart(outside))) throw std::logic_error("In-place audit: count/marker mismatch");
   }
-  int simplify() {
-    do { drain(); } while(!cyclic && count>1 && improve_open());
+  int simplify(const PolynomialDeadline* limit=nullptr) {
+    do { drain(limit); } while(!cyclic && count>1 && improve_open(limit));
     return stats.passes;
   }
 private:
-  void drain() {
+  void drain(const PolynomialDeadline* limit) {
     if(!cache_enabled) {
       // Exhaustive reference scheduler for differential fixed-point tests.
       while(count>1) {
         bool changed=false; int v=first;
         do {
+          if(limit && limit->expired()) return;
           const int p=prev[v];
           if(allowed(v/2) && !(p>=0 && !endpoint(p) && p%2==v%2 && allowed(p/2)) &&
              try_candidate(v)) { changed=true; break; }
@@ -873,6 +878,7 @@ private:
     }
     std::uint64_t sweep_changes=stats.passes+stats.local_reductions;
     while(count>1) {
+      if(limit && limit->expired()) return;
       if(pass_queue.empty()) {
         // If a dependency subscription exceeded the linear memory budget,
         // revisit untracked failures after changes rather than lose a move.

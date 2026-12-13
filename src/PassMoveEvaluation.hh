@@ -9,6 +9,7 @@
 class PassMoveEvaluation
 {
   std::vector<PlanarDiagram> alternatives;
+  pass_selection_detail::SearchSeeds seeds;
 public:
   PassMoveSelection prepare(PlanarDiagram& diagram,long moves,long unsuccessful,
                             bool arrow,const std::string& method,
@@ -18,7 +19,8 @@ public:
     const bool adaptive=cost==diagram_frontier_complexity && !diagram.is_cyclic() &&
       (diagram.is_planar() || arrow) && (method=="auto" || method=="frontier");
     return simplify_with_frontier_selection(diagram,moves,unsuccessful,cost,
-                                            adaptive ? &alternatives : nullptr);
+                                            adaptive ? &alternatives : nullptr,
+                                            adaptive ? &seeds : nullptr);
   }
 
   bool pending() const { return !alternatives.empty(); }

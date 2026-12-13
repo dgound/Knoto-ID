@@ -81,6 +81,8 @@ class DBCPassEvaluation
 {
   struct Entry { DBCLift lift; FrontierComplexity cost; };
   std::map<std::string,Entry> scored;
+  std::vector<PlanarDiagram> alternatives;
+  pass_selection_detail::SearchSeeds seeds;
 public:
   PassMoveSelection prepare(PlanarDiagram& diagram,long moves,long unsuccessful);
   Polynomial evaluate(PlanarDiagram& diagram,time_t timeout,const std::string& method) const;

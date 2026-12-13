@@ -18,7 +18,7 @@
 
 #include "PlanarDiagram.hh"
 #include "PassMoves.hh"
-#include "InPlacePassMoves.hh"
+#include "ProtectedPassSearch.hh"
 #include <queue>
 #include <array>
 #ifdef KNOTOID_WITH_KNOODLE
@@ -2056,6 +2056,19 @@ int PlanarDiagram::simplify_with_pass_moves()
     }
   if(!check()) throw logic_error("Pass moves: invalid final diagram");
   return moves;
+}
+
+//--------------------------------------------------------------------------
+void pass_selection_detail::SearchSeeds::expand(std::vector<PlanarDiagram>& out,
+                                              const PolynomialDeadline& limit) const
+{
+  if(!ready) return;
+  pass_moves_detail::ProtectedPassSearch search(limit);
+  if(limit.expired()) return;
+  out.push_back(direct);
+  if(search.stop()) return;
+  search.explore(direct,out);
+  if(can_reorder && !search.stop()) search.schedules(original,out);
 }
 
 //--------------------------------------------------------------------------
