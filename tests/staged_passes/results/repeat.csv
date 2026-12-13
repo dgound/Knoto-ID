@@ -1,0 +1,13 @@
+curve,mode,direction,arm,repeat,build,status,poly_s
+85,sphere,5,P,1,base,ok,0.981617083
+85,sphere,5,P,1,new,ok,0.926076833
+85,sphere,5,P,2,new,ok,0.926430792
+85,sphere,5,P,2,base,timeout,1.000970875
+85,sphere,5,P,3,base,ok,0.932355125
+85,sphere,5,P,3,new,ok,0.973439083
+101,dbc,2,G,1,base,ok,0.870034625
+101,dbc,2,G,1,new,ok,0.900091708
+101,dbc,2,G,2,new,ok,0.854158958
+101,dbc,2,G,2,base,ok,0.855736208
+101,dbc,2,G,3,base,ok,0.857543875
+101,dbc,2,G,3,new,ok,0.865142875

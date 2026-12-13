@@ -1,0 +1,10 @@
+curve,mode,direction,retry_engine,result
+85,dbc,2,base,alternate_match
+85,sphere,5,new,alternate_match
+116,planar,2,base,match
+116,sphere,2,base,match
+25,dbc,2,base,match
+121,dbc,52,base,winning_diagram_only
+121,dbc,80,base,match
+129,dbc,1,base,winning_diagram_only
+129,dbc,2,base,winning_diagram_only

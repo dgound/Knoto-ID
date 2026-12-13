@@ -1,0 +1,13 @@
+curve,mode,direction,source_arm,source_seed,beam,result
+121,dbc,52,P,original,-128,match
+129,dbc,1,P,original,-128,limit
+129,dbc,1,P,original,32,limit
+129,dbc,1,P,original,0,limit
+129,dbc,1,P,original,-32,limit
+129,dbc,1,G,original,-128,limit
+129,dbc,1,G,original,32,limit
+129,dbc,1,G,original,0,limit
+129,dbc,1,G,original,-32,limit
+129,dbc,1,G,original,128,limit
+129,dbc,2,P,original,-128,match
+129,dbc,1,P,8,-128,match

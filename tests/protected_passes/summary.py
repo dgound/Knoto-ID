@@ -13,9 +13,12 @@ MODES = ("planar", "sphere", "dbc", "rays")
 ARMS = ("base_on", "base_off", "new_on", "new_off")
 
 
-def observations(work, panel):
+def observations(work, panel, unseen=None):
     cases = rows(panel / "panel.tsv") + [dict(group="chr1190", directions="100")]
     assert len(cases) == 121
+    if unseen:
+        cases.extend(rows(unseen / "panel.tsv"))
+        assert len(cases) == 169
     for i, case in enumerate(cases, 1):
         for mode in MODES if i <= 120 else MODES[:-1]:
             n = int(case["directions"]) if mode in MODES[:2] or i == 121 else 2
@@ -54,16 +57,16 @@ def summarize(output):
     with gzip.open(output / "paired.csv.gz", "rt") as f:
         for row in csv.DictReader(f):
             i = int(row["curve"])
-            group = "panel" if i <= 120 else "chr1190"
+            group = "panel" if i <= 120 else "chr1190" if i == 121 else "unseen"
             k = (i, int(row["direction"]))
             v = groups[group, row["mode"]][k]
             assert row["arm"] not in v
             v[row["arm"]] = row
     summaries, comparisons, checks = [], [], []
+    counts = {"panel": (1248, 240), "chr1190": (100, 100), "unseen": (384, 96)}
     for (group, mode), cases in groups.items():
-        assert len(cases) == (
-            100 if group == "chr1190" else 1248 if mode in MODES[:2] else 240
-        )
+        open_count, closure_count = counts[group]
+        assert len(cases) == (open_count if mode in MODES[:2] else closure_count)
         matched = Counter()
         for case in cases.values():
             assert (
@@ -123,7 +126,7 @@ def summarize(output):
                     shared_variant_poly_s=timed(right),
                 )
             )
-    assert len(groups) == 7 and sum(r["n"] for r in checks) == 3276
+    assert (len(groups), sum(r["n"] for r in checks)) in ((7, 3276), (10, 4140))
     for name, data in [
         ("summary", summaries),
         ("comparisons", comparisons),
@@ -135,10 +138,10 @@ def summarize(output):
 
 if __name__ == "__main__":
     output = Path(sys.argv[1])
-    if len(sys.argv) == 4:
+    if len(sys.argv) in (4, 5):
         output.mkdir(exist_ok=True, parents=True)
         with gzip.GzipFile(
             str(output / "paired.csv.gz"), "wb", mtime=0
         ) as gz, io.TextIOWrapper(gz, newline="") as f:
-            write(f, observations(Path(sys.argv[2]), Path(sys.argv[3])))
+            write(f, observations(*map(Path, sys.argv[2:])))
     summarize(output)

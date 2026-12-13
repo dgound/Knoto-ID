@@ -41,7 +41,7 @@ def recheck(build, work, output, checker=None, inputs=None):
         w.writerow(["curve", "mode", "direction", "retry_engine", "result"])
         if inputs is None:
             inputs = sorted((work / "base").glob("*.tsv"))
-            assert len(inputs) == 483
+            assert len(inputs) in (483, 627)
         for path in inputs:
             i, mode = path.stem.split("-")
             v = {k: rows(work / k / path.name) for k in ("base", "new")}

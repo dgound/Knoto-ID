@@ -2,7 +2,7 @@
 // the non-pass polynomial as a replacement reference.
 #include "PolynomialInvariant.hh"
 #include "DoubleBranchedCover.hh"
-#include "PassMoveSelection.hh"
+#include "PassMoveEvaluation.hh"
 #include <chrono>
 #include <iomanip>
 
@@ -64,12 +64,11 @@ int main(int argc,char** argv)
           PlanarDiagram selected=original,raw=original;
           random_generator.seed(1);
           DBCPassEvaluation cover;
+          PassMoveEvaluation passes;
+          const bool arrow=invariant=="arrow" || invariant=="loop_arrow";
           const auto selection=invariant=="dbc" ? cover.prepare(selected,100000,2000)
-            : simplify_with_frontier_selection(selected,100000,2000);
+            : passes.prepare(selected,100000,2000,arrow,"frontier");
           kept=selection.kept_candidate;
-          selected_count=selected.get_nb_crossings(true);
-          const std::string selected_code=gauss(selected);
-          selected_changed=selected_code!=original_code;
           random_generator.seed(1);
           simplify_diagram_pipeline(raw,true,100000,2000);
           raw_count=raw.get_nb_crossings(true);
@@ -80,12 +79,17 @@ int main(int argc,char** argv)
           try
             {
               const auto actual=invariant=="dbc" ? cover.evaluate(selected,10,"frontier")
-                                                 : evaluate(selected,invariant);
+                                                 : passes.evaluate(selected,arrow,"frontier",10);
               selected_value=actual.to_string();
               selected_status=actual==expected ? "match" : "mismatch";
               selected_literal=actual==stored ? "match" : "mismatch";
             }
           catch(const std::exception& error) { selected_value=error.what(); }
+          // The exact evaluator can finish on a different protected candidate.
+          if(!selected.check()) throw std::runtime_error("Invalid selected diagram");
+          selected_count=selected.get_nb_crossings(true);
+          const std::string selected_code=gauss(selected);
+          selected_changed=selected_code!=original_code;
           if(raw_code==selected_code)
             { raw_status=selected_status; raw_value=selected_value; raw_literal=selected_literal; }
           else

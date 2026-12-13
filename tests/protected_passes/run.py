@@ -36,7 +36,7 @@ def build(cmake, out):
     sp.run(args, cwd=cmake / "tests", check=True)
 
 
-def replay(cmake, panel, bintu, out, label):
+def replay(cmake, panel, bintu, out, label, unseen=None):
     assert label in ("base", "new")
     folder = out / label
     folder.mkdir(parents=True, exist_ok=True)
@@ -61,9 +61,15 @@ def replay(cmake, panel, bintu, out, label):
         (bintu / "raw_results/chr1190/r950_rep09_knotoid.json").read_text()
     )["native_seed"]
     cases.append((121, dict(name="chr1190", group="chr1190", seed=str(seed))))
+    if unseen:
+        extra_cases = list(enumerate(rows(unseen / "panel.tsv"), 122))
+        assert len(extra_cases) == 48
+        random.Random(81735249).shuffle(extra_cases)
+        cases.extend(extra_cases)
     for index, (i, case) in enumerate(cases):
-        source = panel / "panel" / case["name"] if i <= 120 else extra
-        if i <= 120:
+        source = extra
+        if i != 121:
+            source = (panel if i <= 120 else unseen) / "panel" / case["name"]
             for file, key in [
                 ("input.xyz", "xyz_sha256"),
                 ("directions.txt", "directions_sha256"),
@@ -149,4 +155,8 @@ def replay(cmake, panel, bintu, out, label):
 
 
 if __name__ == "__main__":
-    replay(*[Path(arg).resolve() for arg in sys.argv[1:5]], sys.argv[5])
+    replay(
+        *[Path(arg).resolve() for arg in sys.argv[1:5]],
+        sys.argv[5],
+        Path(sys.argv[6]).resolve() if len(sys.argv) > 6 else None,
+    )
