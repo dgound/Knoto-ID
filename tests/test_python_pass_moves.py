@@ -15,6 +15,34 @@ class PassMovesTests(unittest.TestCase):
         diagram.load_from_string_extended_gauss_code(self.planar_code, False)
         return diagram
 
+    def test_dbc_domain_and_curl_exteriors(self):
+        closed = kn.PlanarDiagram(True)
+        closed.load_from_string_extended_gauss_code("-1 2 -3 1 -2 3 --- 1 3 5", True)
+        sphere = kn.PlanarDiagram(False)
+        sphere.load_from_string_extended_gauss_code("empty_diagram", False)
+        for passes in (False, True):
+            for invalid in (closed, sphere):
+                with self.assertRaisesRegex(ValueError, "open planar"):
+                    kn.double_branched_cover_polynomial(invalid, pass_moves=passes)
+            for code, expected in (("empty_diagram", "v"), ("-1 1 - 0 1 2", "v"),
+                                   ("-1 1 - 1", "-2*A^4*v+A^4*v^3-A^8*v")):
+                diagram = kn.PlanarDiagram(True)
+                diagram.load_from_string_extended_gauss_code(code, False)
+                result = kn.double_branched_cover_polynomial(
+                    diagram, method="frontier", pass_moves=passes)
+                self.assertEqual(result, kn.Polynomial(expected, ["A", "v"]))
+
+    def test_cyclic_constructor(self):
+        self.assertEqual(KnotoID(cyclic=True).nb_projections, 1)
+        for options, method in (({}, "open"), ({"cyclic": True}, "direct"),
+                                ({"closure_method": "direct"}, "direct"),
+                                ({"cyclic": True, "closure_method": "rays"}, "rays")):
+            analyzer = KnotoID(nb_projections=1, seed=1, **options)
+            self.assertEqual(analyzer.closure_method, method)
+            self.assertEqual(analyzer.flag_cyclic, method != "open")
+        with self.assertRaisesRegex(ValueError, "cyclic=True"):
+            KnotoID(cyclic=True, closure_method="open", nb_projections=1)
+
     def test_guard_selects_improvement_and_dbc_does_not_mutate(self):
         diagram = self.diagram()
         original = diagram.to_pd_code()

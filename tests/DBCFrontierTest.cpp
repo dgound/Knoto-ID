@@ -100,6 +100,41 @@ void check_repaired_diagram_simplification()
         "Raw-Gauss DBC defect fixture");
 }
 
+void check_curl_exteriors()
+{
+  // The same Gauss word can be a removable curl or enclose infinity.
+  // Both sides of each endpoint arc belong to the same face.
+  const std::vector<std::string> variables{"A", "v"};
+  const Polynomial core("v", variables);
+  const Polynomial enclosing("-2*A^4*v+A^4*v^3-A^8*v", variables);
+  for (const std::vector<int> &visits : {std::vector<int>{-1,1}, std::vector<int>{1,-1}})
+    for (int sign : {-1,1})
+      {
+        const auto lift = double_branched_cover_lift(visits, {sign}, {0,1,2});
+        require(lift.outside_region != lift.inside_region, "Curl boundary faces merged");
+        for (const std::string &method : {"default", "frontier", "auto", "recursive-simplify"})
+          {
+            equal(solid_torus_jones_polynomial(lift, 0, method), core,
+                  "Removable curl (" + method + ")");
+            if (sign == -1)
+              equal(double_branched_cover_polynomial(visits, {sign}, {1}, 0, method),
+                    enclosing, "Curl enclosing infinity (" + method + ")");
+          }
+      }
+}
+
+void check_diagram_domain()
+{
+  PlanarDiagram closed(true), spherical(false);
+  closed.load_from_string_extended_gauss_code("-1 2 -3 1 -2 3 --- 1 3 5", true);
+  spherical.load_from_string_extended_gauss_code("empty_diagram", false);
+  for (auto *diagram : {&closed, &spherical})
+    {
+      throws([&] { double_branched_cover_polynomial(*diagram); }, "Invalid DBC diagram");
+      throws([&] { double_branched_cover_frontier_complexity(*diagram); }, "Invalid DBC cost");
+    }
+}
+
 void check_empty_and_invalid_inputs()
 {
   const std::vector<std::string> variables{"A", "v"};
@@ -130,6 +165,8 @@ int main(int argc, char **argv)
       check_python_reference_rows(argv[1]);
       check_repaired_diagram_simplification();
       check_empty_and_invalid_inputs();
+      check_curl_exteriors();
+      check_diagram_domain();
       std::cout << "DBC frontier checks passed (" << comparisons << " polynomial comparisons).\n";
       return 0;
     }

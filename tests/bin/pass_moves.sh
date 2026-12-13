@@ -63,3 +63,38 @@ echo '0.23 0.47 1' > "$pass_tmp/projections"
   --output="$pass_tmp/core" --output-search="$pass_tmp/search" \
   "$pass_tmp/curve.xyz" > "$pass_tmp/stdout" 2> "$pass_tmp/log"
 test -s "$pass_tmp/core"
+
+# PD input has its own topology. A closed planar trefoil can have the same
+# unsigned exterior arcs as an open diagram, but has no branch endpoints.
+echo 'PD[X[0,r[3],r[1],4],X[4,r[1],r[5],2],X[2,r[5],r[3],0]];' > "$pass_tmp/closed.pd"
+echo '-1 1 - 0 1 2' > "$pass_tmp/curl.gauss"
+for pass in '' '--pass-moves'; do
+  if ../src/polynomial_invariant --input-format=pd --planar --double-branched-cover \
+    $pass "$pass_tmp/closed.pd" > "$pass_tmp/poly" 2> "$pass_tmp/log"; then
+    echo 'Accepted a closed DBC input' >&2
+    exit 1
+  fi
+  grep -q 'open planar knotoid' "$pass_tmp/log"
+  test ! -s "$pass_tmp/poly"
+  ../src/polynomial_invariant --input-format=gauss --planar --double-branched-cover \
+    --polynomial-method=frontier --no-diagram-simplification $pass "$pass_tmp/curl.gauss" \
+    > "$pass_tmp/poly" 2> "$pass_tmp/log"
+  grep -q '^Polynomial:  + v$' "$pass_tmp/poly"
+
+  # Cross the overpass first. The second visit wraps to arc zero.
+  for y in -1 1; do
+    printf '%s\n' "-1 $((-y)) 1" "1 $y 1" "-1 $y -1" "1 $((-y)) -1" > "$pass_tmp/cross.xyz"
+    for closure in direct rays; do
+      ../src/polynomial_invariant --closure-method="$closure" --no-3D-reduction --projection=0,0,1 \
+        --seed=1 $pass "$pass_tmp/cross.xyz" > "$pass_tmp/poly" 2> "$pass_tmp/log"
+      grep -q '^Polynomial:  + 1$' "$pass_tmp/poly"
+    done
+  done
+done
+
+# The same wraparound can arise when decoding a Gauss or PD diagram.
+for sign in + -; do
+  echo "1 -1 $sign" | ../src/polynomial_invariant --input-format=gauss --closure-method=direct \
+    --no-diagram-simplification --polynomial-method=frontier - > "$pass_tmp/poly" 2> "$pass_tmp/log"
+  grep -q '^Polynomial:  + 1$' "$pass_tmp/poly"
+done
