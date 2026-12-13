@@ -142,6 +142,7 @@ private:
   
   //debug, used with get_polynomial_recursive:
   int recursion_level;
+  PolynomialDeadline deadline;
   time_t t0;
   time_t t1;
   double count_max;

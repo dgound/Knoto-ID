@@ -4,6 +4,7 @@
 #include "PlanarDiagram.hh"
 #include "FrontierComplexity.hh"
 #include "IntegerLaurent.hh"
+#include "PolynomialDeadline.hh"
 #include "RollbackUnionFind.hh"
 #include <unordered_map>
 #include <ctime>
@@ -37,7 +38,7 @@ struct FrontierPairingHash
 // planar nesting and arrow cusps are deliberately outside this engine.
 inline IntegerLaurent frontier_jones(const std::vector<Crossing>& crossings,bool cyclic,
                                     int writhe,std::size_t max_states,std::size_t max_coefficients,
-                                    time_t timeout,time_t started,FrontierStatistics& statistics)
+                                    const PolynomialDeadline& deadline,FrontierStatistics& statistics)
 {
   typedef std::vector<int> Pairing;
   typedef std::unordered_map<Pairing,IntegerLaurent,FrontierPairingHash> States;
@@ -74,7 +75,7 @@ inline IntegerLaurent frontier_jones(const std::vector<Crossing>& crossings,bool
 
   while(!remaining.empty())
     {
-      if(timeout>0&&time(NULL)-started>=timeout) throw std::runtime_error("PolynomialInvariant: Timeout.");
+      if(deadline.expired()) throw std::runtime_error("PolynomialInvariant: Timeout.");
       // Deterministic greedy order: minimize the next cut, then maximize the
       // number of incident arcs already attached to the processed tangle.
       const std::size_t chosen=frontier_next_crossing(crossings,remaining,active);
@@ -116,7 +117,7 @@ inline IntegerLaurent frontier_jones(const std::vector<Crossing>& crossings,bool
         for(int smoothing=0;smoothing<2;++smoothing)
           {
             ++statistics.transitions;
-            if((statistics.transitions&1023)==0&&timeout>0&&time(NULL)-started>=timeout)
+            if((statistics.transitions&1023)==0&&deadline.expired())
               throw std::runtime_error("PolynomialInvariant: Timeout.");
             RollbackUnionFind components(old_size+4);
             for(int i=0;i<old_size;++i) if(i<state->first[i]) components.join(i,state->first[i]);

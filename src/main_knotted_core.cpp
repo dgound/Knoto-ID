@@ -456,40 +456,16 @@ int main(int argc, char **argv)
   ///////////////////////////
   //Loading names data base
   ////////////////////////////
+  const NameTable* catalog=names_db_filename=="internal"
+    ? &internal_names(flag_cyclic,flag_planar,flag_arrow_polynomial) : nullptr;
   map<string,string> map_jones_to_name;
-  if(names_db_filename!="")
+  if(!catalog && names_db_filename!="")
     {
       cerr<<"Loading names data base"<<endl;
       istream filein(cin.rdbuf());
       ifstream filein_tmp;
       map<string,string>::iterator it_map;
-      if(names_db_filename=="internal")
-	{
-	  if(flag_cyclic)
-	    {
-	      filein.rdbuf(knot_names.rdbuf());
-	    }
-	  else
-	    {
-	      if(flag_planar==true&&flag_arrow_polynomial==true)
-		{
-		  filein.rdbuf(knotoid_names_planar_arrow.rdbuf());
-		}
-	      else if(flag_planar==true&&flag_arrow_polynomial==false)
-		{
-		  filein.rdbuf(knotoid_names_planar.rdbuf());
-		}
-	      else if(flag_planar==false&&flag_arrow_polynomial==true)
-		{
-		  filein.rdbuf(knotoid_names_sphere_arrow.rdbuf());
-		}
-	      else if(flag_planar==false&&flag_arrow_polynomial==false)
-		{
-		  filein.rdbuf(knotoid_names_sphere.rdbuf());
-		}
-	    }
-	}
-      else if(names_db_filename!="stdin"&&names_db_filename!="-")
+      if(names_db_filename!="stdin"&&names_db_filename!="-")
 	{
 	  filein_tmp.open(names_db_filename.c_str());
 	  filein.rdbuf(filein_tmp.rdbuf());
@@ -762,9 +738,7 @@ int main(int argc, char **argv)
 	  string knot_type="UNKNOWN";	      
 	  if(names_db_filename!="")
 	    {      
-	      map<string,string>::iterator it=map_jones_to_name.find(jones);
-	      if (it != map_jones_to_name.end())
-		knot_type=it->second;
+	      knot_type=lookup_name(catalog,map_jones_to_name,jones);
 	    }
 	  if(jones!="OUT_OF_BOUNDS")
 	    {
@@ -917,9 +891,7 @@ int main(int argc, char **argv)
       string knot_type="UNKNOWN";	      
       if(names_db_filename!="")
 	{      
-	  map<string,string>::iterator it=map_jones_to_name.find(jones);
-	  if (it != map_jones_to_name.end())
-	    knot_type=it->second;
+	  knot_type=lookup_name(catalog,map_jones_to_name,jones);
 	}
       if(flag_timeout_during_search)
 	{
@@ -1000,9 +972,7 @@ int main(int argc, char **argv)
 	      string knot_type="UNKNOWN";	      
 	      if(names_db_filename!="")
 		{      
-		  map<string,string>::iterator it=map_jones_to_name.find(jones);
-		  if (it != map_jones_to_name.end())
-		    knot_type=it->second;
+		  knot_type=lookup_name(catalog,map_jones_to_name,jones);
 		}
 	      file_all<<i1<<"\t"<<mod(i1+l,N)<<"\t"<<l+1<<"\t"<<frequ;
 	      if(names_db_filename!="")file_all<<"\t"<<knot_type;

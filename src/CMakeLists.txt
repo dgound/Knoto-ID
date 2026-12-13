@@ -8,7 +8,8 @@ configure_file (  "${CMAKE_CURRENT_SOURCE_DIR}/Version.h.in"  "${PROJECT_BINARY_
 
 add_custom_command(OUTPUT ${PROJECT_BINARY_DIR}/KnotoidNames.cpp
   COMMAND ${CMAKE_COMMAND}  -DDEST=${PROJECT_BINARY_DIR} -DSOURCE=${PROJECT_SOURCE_DIR}/examples  -P  ${PROJECT_SOURCE_DIR}/src/configure_knotoid_names.cmake
-  DEPENDS ${PROJECT_SOURCE_DIR}/examples/knot_names.txt
+  DEPENDS ${PROJECT_SOURCE_DIR}/src/configure_knotoid_names.cmake
+          ${PROJECT_SOURCE_DIR}/examples/knot_names.txt
           ${PROJECT_SOURCE_DIR}/examples/knotoid_names_planar.txt
           ${PROJECT_SOURCE_DIR}/examples/knotoid_names_planar_arrow.txt
           ${PROJECT_SOURCE_DIR}/examples/knotoid_names_sphere.txt
