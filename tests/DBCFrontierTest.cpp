@@ -1,3 +1,4 @@
+#include "AnnularFrontier.hh"
 #include "DoubleBranchedCover.hh"
 
 #include <fstream>
@@ -157,6 +158,56 @@ void check_diagram_domain()
     }
 }
 
+void check_annular_sweeps()
+{
+  using namespace annular_detail;
+  using namespace decorated_frontier_detail;
+  // Cyclic two-strand braid. Scattered cuts force exponential growth,
+  // whereas the consecutive order keeps a short boundary.
+  const int n=65;
+  std::vector<Crossing> cr;
+  std::vector<int> good,bad;
+  for(int i=0;i<n;++i) {
+    cr.emplace_back(2*i,2*i+1,(2*i+3)%(2*n),(2*i+2)%(2*n));
+    good.push_back(n-1-i);
+    bad.push_back((2*i)%n);
+  }
+  const PolynomialDeadline clock;
+  const std::set<int> marked{0,3,7};
+  FrontierStatistics stats;
+  auto terms=decorated_frontier(cr,true,false,marked,state_cap,slot_cap,clock,stats);
+  auto expected=assemble_decorated_frontier(terms,{"A","v"},true,true,false,0);
+  SweepImpl<Key,true> sweep(cr,true,clock);
+  throws([&]{ sweep.advance(cr,true,marked,state_cap,slot_cap,clock,stats,1); },
+         "Arrow evaluation with annular keys");
+  throws([&]{ SweepImpl<Key,true> invalid(cr,false,clock); },
+         "Open evaluation with annular keys");
+  FrontierStatistics resumed;
+  require(!sweep.advance(cr,false,marked,state_cap,slot_cap,clock,resumed,1),"Probe must pause");
+  require(sweep.states.width==sweep.boundary.size(),"Cusp slots in compact keys");
+  while(!sweep.advance(cr,false,marked,state_cap,slot_cap,clock,resumed,resumed.transitions+32)) {}
+  equal(assemble_decorated_frontier(sweep.finish(true),{"A","v"},true,true,false,0),
+        expected,"Resumed full-width annular states");
+
+  std::vector<int> visits;
+  for(int i=1;i<=64;++i) { visits.push_back(i); visits.push_back(-i); }
+  Input first{cr,marked,0,0,false,&visits},second{cr,marked,0,1,false,&visits};
+  auto order=good;
+  order.erase(order.begin());
+  auto pairs=paired_order(first,order);
+  require(pairs.size()==64,"Missing sheet pairs");
+  for(int i=0;i<64;i+=2) require(pairs[i]+pairs[i+1]==63,"Wrong sheet pairing");
+  auto poor=measure(first,bad),best=measure(second,good);
+  require(best.cost<poor.cost,"Order estimate missed the narrower sweep");
+  Polynomial result;
+  std::size_t winner=2;
+  require(schedule<PackedKey>({poor,best},clock,result,winner) && winner==1,"Lost easier sweep");
+  equal(result,expected,"Competing compact sweeps");
+  require(!schedule<PackedKey>({poor},clock,result,winner),"Bad order did not exhaust storage");
+  const PolynomialDeadline expired(1,PolynomialDeadline::Clock::now()-std::chrono::seconds(2));
+  throws([&]{ retry({first,second},expired,result,winner); },"Expired retry clock");
+}
+
 void check_empty_and_invalid_inputs()
 {
   const std::vector<std::string> variables{"A", "v"};
@@ -190,6 +241,7 @@ int main(int argc, char **argv)
       check_curl_exteriors();
       check_diagram_domain();
       check_scored_lifts();
+      check_annular_sweeps();
       std::cout << "DBC frontier checks passed (" << comparisons << " polynomial comparisons).\n";
       return 0;
     }

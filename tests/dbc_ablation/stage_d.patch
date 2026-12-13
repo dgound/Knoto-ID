@@ -1,0 +1,85 @@
+--- AnnularFrontier.hh
++++ AnnularFrontier.hh
+@@ -12,0 +13 @@
++constexpr bool feedback=true;
+@@ -26,0 +28 @@
++  double width;
+@@ -69 +71 @@
+-  double total=0;
++  double total=0,peak=0;
+@@ -74,0 +77 @@
++    peak=std::max(peak,double(active.size()));
+@@ -77 +80 @@
+-  return {&input,std::move(order),std::log2(1+total)};
++  return {&input,std::move(order),peak,std::log2(1+total)};
+@@ -84 +87 @@
+-    if(!input.tried) out.push_back({&input,{},0});
++    if(!input.tried) out.push_back({&input,{},0,0});
+@@ -103 +106 @@
+-    if(!input.tried) out.push_back({&input,{},0});
++    if(!input.tried) out.push_back({&input,{},0,0});
+@@ -105 +108 @@
+-      out.push_back({&input,std::move(sep.remaining),0});
++      out.push_back({&input,std::move(sep.remaining),0,0});
+@@ -121,0 +125,18 @@
++
++// Failures are local to this evaluation. Similar cut profiles on the
++// same lift are less attractive after an early storage failure. Compare
++// log-work in bits and width in pairs of ports. A penalty changes queue
++// priority only, never the set of exact permutations allowed to finish.
++struct Failures {
++  struct Record { const Plan* plan; double remaining; };
++  std::vector<Record> records;
++  double penalty(const Plan& p) const {
++    double risk=0;
++    for(const auto& r:records) {
++      const auto& q=*r.plan;
++      const double difference=std::abs(p.width-q.width)/2+std::abs(p.cost-q.cost);
++      risk=std::max(risk,(p.input==q.input ? 2.0 : 1.0)*r.remaining/(1+difference));
++    }
++    return risk;
++  }
++};
+@@ -138 +159,3 @@
+-  std::vector<const Plan*> deferred;
++  std::vector<const Plan*> deferred,pending;
++  for(const auto& plan:choices) pending.push_back(&plan);
++  Failures failures;
+@@ -168,0 +192,2 @@
++      if(feedback)
++        failures.records.push_back({t.plan,double(e.remaining.size())/e.steps});
+@@ -177,3 +202,13 @@
+-  while(next<choices.size() || !active.empty()) {
+-    while(next<choices.size() && active.size()<3 && parked<state_cap && slots<slot_cap) {
+-      start(choices[next++]);
++  auto rank=[&](const Trial& t) {
++    return feedback ? t.score*(1+failures.penalty(*t.plan)) : t.score;
++  };
++  while(next<pending.size() || !active.empty()) {
++    while(next<pending.size() && active.size()<3 && parked<state_cap && slots<slot_cap) {
++      if(feedback && !failures.records.empty()) {
++        auto first=pending.begin()+next;
++        auto best=std::min_element(first,pending.end(),[&](const Plan* a,const Plan* b) {
++          return a->cost+failures.penalty(*a)<b->cost+failures.penalty(*b);
++        });
++        std::iter_swap(first,best);
++      }
++      start(*pending[next++]);
+@@ -185 +220 @@
+-        [](const Trial& a,const Trial& b){return a.score<b.score;});
++        [&](const Trial& a,const Trial& b){return rank(a)<rank(b);});
+@@ -188,0 +224,3 @@
++  if(feedback) std::stable_sort(deferred.begin(),deferred.end(),[&](const Plan* a,const Plan* b) {
++    return a->cost+failures.penalty(*a)<b->cost+failures.penalty(*b);
++  });
+@@ -205,2 +243,6 @@
+-  if(more_orders)
+-    std::stable_sort(choices.begin(),choices.end(),[](const Plan& a,const Plan& b) {
++  // Following the primary storage failure, keep the leading alternative's
++  // ordinary order in the first probe group. A structural score for a new
++  // order alone is insufficient evidence to displace that sweep.
++  if(more_orders && !choices.empty()) {
++    const auto first=choices.begin()+(feedback && !choices.front().input->tried ? 1 : 0);
++    std::stable_sort(first,choices.end(),[](const Plan& a,const Plan& b) {
+@@ -208,0 +251 @@
++  }

@@ -9,8 +9,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "frontier_ablation"
 from sample import directions, rows, sha, xyz
 
 
-def sample(out, previous, root):
-    rng = random.Random(81735249)
+def sample(out, previous, root, seed=81735249, exclude=()):
+    rng = random.Random(seed)
     existing = rows(previous / "panel.tsv")
     seen = {r["xyz_sha256"] for r in existing}
     panel = out / "panel"
@@ -63,7 +63,7 @@ def sample(out, previous, root):
         if int(r["longest_complete_regular_run_loci"]) >= 65
         and int(r["duplicate_coordinate_triplets"]) == 0
     ]
-    copies = {i: [] for i in rng.sample(sorted(set(ids) - excluded), 12)}
+    copies = {i: [] for i in rng.sample(sorted(set(ids) - excluded - set(exclude)), 12)}
     with (root / "raw/chromosome21.tsv").open() as source:
         next(source)
         for line in source:
@@ -92,6 +92,7 @@ def sample(out, previous, root):
         writer.writerow(list(existing[0]))
         writer.writerows(records)
     print(sha((out / "panel.tsv").read_bytes()))
+    return set(copies)
 
 
 if __name__ == "__main__":
