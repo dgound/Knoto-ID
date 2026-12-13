@@ -63,8 +63,9 @@ int main(int argc,char** argv)
           const std::string original_code=gauss(original);
           PlanarDiagram selected=original,raw=original;
           random_generator.seed(1);
-          const auto selection=simplify_with_frontier_selection(selected,100000,2000,
-            invariant=="dbc" ? double_branched_cover_frontier_complexity : diagram_frontier_complexity);
+          DBCPassEvaluation cover;
+          const auto selection=invariant=="dbc" ? cover.prepare(selected,100000,2000)
+            : simplify_with_frontier_selection(selected,100000,2000);
           kept=selection.kept_candidate;
           selected_count=selected.get_nb_crossings(true);
           const std::string selected_code=gauss(selected);
@@ -78,7 +79,8 @@ int main(int argc,char** argv)
           const Polynomial stored(fields[4]),expected(fields[5]);
           try
             {
-              const auto actual=evaluate(selected,invariant);
+              const auto actual=invariant=="dbc" ? cover.evaluate(selected,10,"frontier")
+                                                 : evaluate(selected,invariant);
               selected_value=actual.to_string();
               selected_status=actual==expected ? "match" : "mismatch";
               selected_literal=actual==stored ? "match" : "mismatch";

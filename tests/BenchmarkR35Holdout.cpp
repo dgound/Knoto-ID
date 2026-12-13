@@ -38,11 +38,13 @@ int main(int argc,char** argv)
       if(diagram.is_cyclic()!=closed || diagram.is_planar()!=planar)
         throw std::logic_error("Projected diagram has the wrong closure or surface");
       PassMoveEvaluation passes;
+      DBCPassEvaluation cover;
       if(screen)
         simplify_diagram_pipeline(diagram,false,100000,2000);
+      else if(dbc)
+        cover.prepare(diagram,100000,2000);
       else
-        passes.prepare(diagram,100000,2000,arrow,"auto",
-                       dbc ? double_branched_cover_frontier_complexity : diagram_frontier_complexity);
+        passes.prepare(diagram,100000,2000,arrow,"auto");
       // Keep the random simplification trajectory for an isolated retry.
       // Polynomial evaluation itself consumes no random numbers.
       if(only && only!=count) continue;
@@ -53,7 +55,7 @@ int main(int argc,char** argv)
       if(!screen)
         try
           {
-            value=dbc ? double_branched_cover_polynomial(diagram,1,"auto")
+            value=dbc ? cover.evaluate(diagram,1,"auto")
                       : passes.evaluate(diagram,arrow,"auto",1);
           }
         catch(const FrontierLimit&) { status="limit"; }

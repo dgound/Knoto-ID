@@ -2,6 +2,7 @@
 #include "DecoratedFrontier.hh"
 #include "PlanarFrontier.hh"
 #include "Polygon.hh"
+#include "Random.hh"
 #include <random>
 #include <cstdlib>
 
@@ -224,12 +225,81 @@ void check_local_loop_merge()
           "Incorrect cancellation at an isolated curl");
 }
 
+void check_separator_retry(const std::string& root)
+{
+  using namespace decorated_frontier_detail;
+  const auto saved=random_generator;
+  for(bool cyclic:{false,true})
+    {
+      random_generator.seed(1);
+      Polygon polygon(root+"/pass_runtime_inputs/curve-32-2.xyz",cyclic,false);
+      polygon.set_closure(.23,.47,1,cyclic?"rays":"open");
+      polygon.simplify_polygon(.23,.47,1);
+      auto diagram=polygon.get_planar_diagram(.23,.47,1,!cyclic);
+      diagram.create_regions();
+      const auto cr=diagram.get_crossings();
+      int head=-1;
+      for(const auto& c:cr) if(c.arc0>0 && c.arc1<0) head=c.region01;
+      const auto marked=cyclic ? std::set<int>{0} : frontier_marked_arcs(cr,1,head);
+      const PolynomialDeadline limit(30);
+      Sweep reference(cr,cyclic,limit);
+      auto ids=reference.remaining;
+      const PolynomialDeadline expired(1,PolynomialDeadline::Clock::now()-std::chrono::seconds(2));
+      bool stopped=false;
+      try { separator_order(cr,ids,expired); }
+      catch(const std::runtime_error& e) { stopped=std::string(e.what()).find("Timeout.")!=std::string::npos; }
+      require(stopped,"Separator search restarted the deadline");
+      auto order=separator_order(cr,ids,limit).remaining;
+      require(order!=ids && order==separator_order(cr,ids,limit).remaining,"Expected reproducible alternate order");
+      Sweep wider(cr,cyclic,limit);
+      require(wider.use_separator_order(cr,limit,128),"Missing wider separator plan");
+      const auto wide_order=wider.remaining;
+      Sweep duplicate(cr,cyclic,limit);
+      require(!duplicate.use_separator_order(cr,limit,128,&wide_order) && duplicate.remaining==ids,
+              "Repeated a previously exhausted permutation");
+      stopped=false;
+      try { duplicate.use_separator_order(cr,expired,128); }
+      catch(const std::runtime_error& e) { stopped=std::string(e.what()).find("Timeout.")!=std::string::npos; }
+      require(stopped,"Wider separator search restarted the deadline");
+      std::sort(ids.begin(),ids.end());
+      std::sort(order.begin(),order.end());
+      require(ids==order,"Separator search lost a crossing");
+      FrontierStatistics a,b;
+      reference.advance(cr,!cyclic,marked,65536,4194304,limit,a,std::numeric_limits<std::size_t>::max());
+      const auto expected=reference.finish(cyclic);
+      FrontierStatistics c;
+      wider.advance(cr,!cyclic,marked,65536,4194304,limit,c,std::numeric_limits<std::size_t>::max());
+      const auto wide_result=wider.finish(cyclic);
+      require(wide_result.size()==expected.size(),"Wide search changed polynomial support");
+      for(const auto& term:expected)
+        {
+          const auto& other=wide_result.at(term.first);
+          require(other.offset==term.second.offset && other.coefficients==term.second.coefficients,
+                  "Wide search changed an exact coefficient");
+        }
+      require(a.peak_states>4000,"Fixture no longer exercises a retry");
+      const auto actual=decorated_frontier(cr,cyclic,!cyclic,marked,4000,4194304,limit,b);
+      require(!expected.empty() && actual.size()==expected.size(),"Retry changed polynomial support");
+      for(const auto& term:expected)
+        {
+          const auto& other=actual.at(term.first);
+          require(other.offset==term.second.offset && other.coefficients==term.second.coefficients,
+                  "Retry changed an exact coefficient");
+        }
+      bool limited=false;
+      try { decorated_frontier(cr,cyclic,!cyclic,marked,1,4194304,limit,b); }
+      catch(const FrontierLimit&) { limited=true; }
+      require(limited,"Retry exceeded the state limit");
+    }
+  random_generator=saved;
+}
+
 void check_key_width_boundary()
 {
   using namespace decorated_frontier_detail;
   // A chain of curls keeps these long sweeps small on both sides of the
   // dispatch threshold. Compare with the full-width sweep directly.
-  for(int n:{256,257})
+  for(int n:{256,257,1024,1025})
     {
       std::vector<Crossing> cr={Crossing(0)};
       for(int i=0;i<n;++i) cr.emplace_back(2*i,2*i+1,2*i+1,2*i+2);
@@ -430,6 +500,7 @@ int main(int argc,char** argv)
       check_state_index<decorated_frontier_detail::PackedKey>();
       check_local_loop_merge();
       check_key_width_boundary();
+      check_separator_retry(argv[1]);
       check_cusp_word_algebra();
       const char* families[]={"closed","open_sphere","open_plane"};
       for(int family=0;family<3;++family)

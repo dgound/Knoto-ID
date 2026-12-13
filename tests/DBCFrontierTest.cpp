@@ -123,6 +123,28 @@ void check_curl_exteriors()
       }
 }
 
+void check_scored_lifts()
+{
+  PlanarDiagram enclosing(true), removable(true), spherical(false);
+  enclosing.load_from_string_extended_gauss_code("-1 1 - 1", false);
+  removable.load_from_string_extended_gauss_code("-1 1 - 0 1 2", false);
+  spherical.load_from_string_extended_gauss_code("empty_diagram", false);
+  const auto expected=double_branched_cover_polynomial(enclosing);
+  const Polynomial core("v", {"A","v"});
+  require(!(expected==core), "Scored lift fixture lost the exterior distinction");
+  DBCPassEvaluation cover;
+  cover.prepare(enclosing,0,0);
+  for(const std::string& method:{"default","frontier","auto","recursive-simplify"})
+    {
+      equal(cover.evaluate(enclosing,0,method),expected,"Reuse scored lift with marked faces");
+      equal(cover.evaluate(removable,0,method),core,"Discard stale lift after changing exterior");
+    }
+  throws([&] { cover.evaluate(spherical,0,"auto"); }, "Invalid surface after scoring");
+  cover.prepare(removable,0,0);
+  equal(cover.evaluate(removable,0,"auto"),core,"Scored trivial lift");
+  equal(cover.evaluate(enclosing,0,"auto"),expected,"Recheck after another projection");
+}
+
 void check_diagram_domain()
 {
   PlanarDiagram closed(true), spherical(false);
@@ -167,6 +189,7 @@ int main(int argc, char **argv)
       check_empty_and_invalid_inputs();
       check_curl_exteriors();
       check_diagram_domain();
+      check_scored_lifts();
       std::cout << "DBC frontier checks passed (" << comparisons << " polynomial comparisons).\n";
       return 0;
     }
