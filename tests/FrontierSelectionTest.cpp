@@ -97,6 +97,31 @@ void check_crossing_queue()
   require(queue.best(false)==63,"Wrong priority after deleting a bucket");
 }
 
+// Reference outputs of the original sorted triangle search. Exercise
+// the arc-range refresh after reductions and the planar exterior labels.
+void check_seeded_triangles(const std::string& path)
+{
+  const std::string open=
+    "-1 2 3 4 -5 6 7 -8 -6 -9 10 -11 -4 12 13 -14 -15 16 -17 18 19 -20 -21 22 20 11 5 -12 "
+    "-3 -23 -18 24 -25 26 -22 21 -26 25 27 -28 -16 -2 -13 14 1 15 29 8 -7 30 28 17 23 -19 "
+    "-24 -27 -10 9 -30 -29 --+-++++++--++--++++++++----+-";
+  const std::string closed=
+    "1 -2 3 -4 5 -6 -7 -1 8 9 -10 -11 12 10 -13 7 2 -14 15 -16 17 -12 11 -17 16 18 -19 "
+    "-3 6 13 -9 -15 -18 -5 4 19 14 -8 -+++++--+++++++----";
+  for(int mode=0;mode<3;++mode)
+    {
+      random_generator.seed(1);
+      const bool cyclic=mode==2,planar=mode==1;
+      Polygon polygon(path,cyclic,false);
+      polygon.simplify_polygon(.23,.47,1);
+      auto diagram=polygon.get_planar_diagram(.23,.47,1,planar);
+      simplify_diagram_pipeline(diagram,false,100000,2000);
+      require(random_generator()==(cyclic ? 1960579426u : 2569029401u),"RIII random sequence changed");
+      require(code(diagram)==(cyclic ? closed : open+(planar ? " 5 8 14 16 27 43 46 47 60" : "")),
+              "RIII changed the seeded diagram or its exterior");
+    }
+}
+
 void check_adaptive(const std::string& path,bool planar)
 {
   Polygon polygon(path,false,false);
@@ -134,11 +159,21 @@ void check_adaptive(const std::string& path,bool planar)
   using Sweep=decorated_frontier_detail::PackedSweep;
   const PolynomialDeadline limit(10);
   Sweep full(cr,false,limit,true),paused(cr,false,limit,true);
+  Sweep::Workspace workspace;
   require(full.work>0 && full.work==paused.work,"missing endpoint-aware work score");
+  require(full.tail_work()==full.work && full.remaining_cost.front()==0 &&
+          std::is_sorted(full.remaining_cost.begin(),full.remaining_cost.end()),
+          "Wrong suffix work before sweep");
   FrontierStatistics a,b;
   const auto unlimited=std::numeric_limits<std::size_t>::max();
   require(full.advance(cr,true,marked,65536,4194304,limit,a,unlimited),"incomplete sweep");
-  require(!paused.advance(cr,true,marked,65536,4194304,limit,b,8),"fixture did not pause");
+  require(!paused.advance(cr,true,marked,65536,4194304,limit,b,8,&workspace),"fixture did not pause");
+  require(workspace.next.terms.size()==0,"Workspace retained live terms while paused");
+  // A second sweep may reuse every scratch page while the first is parked.
+  Sweep other(cr,false,limit,true);
+  FrontierStatistics stats;
+  require(other.advance(cr,false,{},65536,4194304,limit,stats,unlimited,&workspace),
+          "Scratch reuse on alternate sweep failed");
   const auto boundary=paused.boundary;
   const auto forecast=paused.upcoming_width_change(cr);
   require(paused.boundary==boundary && std::isfinite(paused.estimate(cr,b.transitions)),
@@ -146,7 +181,7 @@ void check_adaptive(const std::string& path,bool planar)
   double measured=0;
   for(int i=0;i<4;++i)
     {
-      require(!paused.advance(cr,true,marked,65536,4194304,limit,b,b.transitions+1),
+      require(!paused.advance(cr,true,marked,65536,4194304,limit,b,b.transitions+1,&workspace),
               "Fixture too short to test lookahead");
       measured+=double(paused.boundary.size())-boundary.size();
     }
@@ -154,12 +189,13 @@ void check_adaptive(const std::string& path,bool planar)
   const auto before=b.transitions;
   const PolynomialDeadline expired(1,PolynomialDeadline::Clock::now()-std::chrono::seconds(2));
   bool caught=false;
-  try { paused.advance(cr,true,marked,65536,4194304,expired,b,unlimited); }
+  try { paused.advance(cr,true,marked,65536,4194304,expired,b,unlimited,&workspace); }
   catch(const std::runtime_error& e) { caught=std::string(e.what()).find("Timeout")!=std::string::npos; }
   require(caught && before==b.transitions,"resumption ignored deadline");
-  require(paused.advance(cr,true,marked,65536,4194304,limit,b,unlimited),"resume failed");
+  require(paused.advance(cr,true,marked,65536,4194304,limit,b,unlimited,&workspace),"resume failed");
   require(a.transitions==b.transitions && a.peak_states==b.peak_states &&
           a.max_boundary==b.max_boundary,"resume recomputed or skipped states");
+  require(full.tail_work()==0 && paused.tail_work()==0,"Completed sweep has remaining work");
   const auto x=full.finish(false),y=paused.finish(false);
   require(x.size()==y.size(),"changed decorated support");
   for(const auto& term:x)
@@ -168,6 +204,27 @@ void check_adaptive(const std::string& path,bool planar)
       require(term.second.offset==other.offset && term.second.coefficients==other.coefficients,
               "resume changed Laurent coefficients");
     }
+
+  // Synthetic early checkpoints with moderate and large cost differences.
+  full.steps=paused.steps=40;
+  full.remaining.resize(25);
+  paused.remaining.resize(25);
+  full.remaining_cost.assign(41,160);
+  paused.remaining_cost.assign(41,100);
+  full.current_states=full.current_coefficients=2000;
+  full.recent_states=1000;
+  paused.current_states=paused.current_coefficients=1000;
+  auto trailing=[&](){return full.trailing(paused,1000,1000,1000,1000,1.1);};
+  require(trailing(),"Missed growing early candidate");
+  paused.current_states=1600;
+  require(!trailing(),"Deferred against an equally fast-growing rival");
+  full.remaining_cost[25]=500;
+  require(trailing(),"Missed large suffix disadvantage");
+  full.remaining.resize(20);
+  require(!trailing(),"Deferred a candidate near completion");
+  full.remaining.resize(25);
+  full.remaining_cost.clear();
+  require(!trailing(),"Deferred an unscored candidate");
 
   // Synthetic checkpoint summaries. A short but expensive tail can lose to
   // a longer sweep only if both the order and remaining traffic favor it.
@@ -230,6 +287,7 @@ int main(int argc,char** argv)
     {
       check_crossing_queue();
       const std::string inputs=std::string(argv[1])+"/pass_runtime_inputs/";
+      check_seeded_triangles(inputs+"curve-32-1.xyz");
       for(bool planar:{false,true})
         {
           check_adaptive(inputs+"curve-32-2.xyz",planar);

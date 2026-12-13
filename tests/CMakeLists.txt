@@ -41,6 +41,9 @@ if(NOT "${CMAKE_VERSION}" VERSION_LESS "2.8.8")
     $<TARGET_OBJECTS:polynomial_objects>
     $<TARGET_OBJECTS:doublebranchedcover_objects>
     $<TARGET_OBJECTS:random_objects>)
+  add_executable(benchmark_r35_holdout EXCLUDE_FROM_ALL BenchmarkR35Holdout.cpp
+    ${dbc_test_objects} $<TARGET_OBJECTS:polygon_objects>)
+  target_link_libraries(benchmark_r35_holdout ${Boost_LIBRARIES})
   add_executable(dbc_frontier_test DBCFrontierTest.cpp ${dbc_test_objects})
   target_link_libraries(dbc_frontier_test ${Boost_LIBRARIES})
   add_test(NAME dbc_frontier_engines COMMAND dbc_frontier_test ${CMAKE_CURRENT_SOURCE_DIR})

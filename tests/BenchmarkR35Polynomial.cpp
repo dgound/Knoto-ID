@@ -10,11 +10,12 @@
 
 int main(int argc,char** argv)
 {
-  const bool adaptive=argc==4 && std::string(argv[3])=="--adaptive";
+  const bool phases=argc==4 && std::string(argv[3])=="--phases";
+  const bool adaptive=phases || (argc==4 && std::string(argv[3])=="--adaptive");
   const bool paired=adaptive || (argc==4 && std::string(argv[3])=="--structural");
   if(argc!=3 && !paired)
     {
-      std::cerr<<"Usage: benchmark_r35_polynomial BASELINE_CASE_DIR SEED [--adaptive|--structural]\n";
+      std::cerr<<"Usage: benchmark_r35_polynomial BASELINE_CASE_DIR SEED [--adaptive|--structural|--phases]\n";
       return 2;
     }
   using Clock=std::chrono::steady_clock;
@@ -28,7 +29,8 @@ int main(int argc,char** argv)
   double seconds=0;
   std::size_t transitions=0;
   double x,y,z,weight;
-  if(paired) std::cout<<"direction\tseconds\tstatus\n";
+  if(paired) std::cout<<"direction\tseconds\tstatus"
+                      <<(phases ? "\tprojection_seconds\tsimplification_seconds" : "")<<"\n";
   while(directions>>x>>y>>z>>weight)
     {
       ++total;
@@ -36,10 +38,12 @@ int main(int argc,char** argv)
       std::istringstream row(line);
       std::string expected;
       for(int i=0;i<5;++i) if(!std::getline(row,expected,'\t')) return 2;
+      const auto begin=phases ? Clock::now() : Clock::time_point{};
       Polygon polygon=original;
       polygon.set_closure(x,y,z,"open");
       polygon.simplify_polygon(x,y,z);
       auto diagram=polygon.get_planar_diagram(x,y,z,true);
+      const auto projected=phases ? Clock::now() : Clock::time_point{};
       PassMoveEvaluation passes;
       if(adaptive) passes.prepare(diagram,100000,2000,true,"auto");
       else simplify_with_frontier_selection(diagram,100000,2000);
@@ -47,6 +51,12 @@ int main(int argc,char** argv)
       // Paired runs include polynomial setup and all probes under one second.
       // No mode argument retains the original 10-second arithmetic benchmark.
       auto start=Clock::now();
+      auto report=[&](double elapsed,const char* status) {
+        std::cout<<total<<"\t"<<elapsed<<"\t"<<status;
+        if(phases) std::cout<<"\t"<<std::chrono::duration<double>(projected-begin).count()
+                            <<"\t"<<std::chrono::duration<double>(start-projected).count();
+        std::cout<<"\n";
+      };
       Polynomial value;
       try
         {
@@ -63,7 +73,7 @@ int main(int argc,char** argv)
       catch(const std::runtime_error& e)
         {
           if(!paired || std::string(e.what()).find("Timeout.")==std::string::npos) throw;
-          std::cout<<total<<"\t"<<std::chrono::duration<double>(Clock::now()-start).count()<<"\tTIMEOUT\n";
+          report(std::chrono::duration<double>(Clock::now()-start).count(),"TIMEOUT");
           continue;
         }
       const auto elapsed=std::chrono::duration<double>(Clock::now()-start).count();
@@ -72,7 +82,7 @@ int main(int argc,char** argv)
           std::cerr<<"Polynomial mismatch at projection "<<total<<"\n";
           return 1;
         }
-      if(paired) std::cout<<total<<"\t"<<elapsed<<"\tok\n";
+      if(paired) report(elapsed,"ok");
       seconds+=elapsed;
       ++solved;
     }

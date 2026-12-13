@@ -134,6 +134,31 @@ void check_local_pairings()
       }
 }
 
+void check_winding_terms()
+{
+  using namespace decorated_frontier_detail;
+  WindingTerms row;
+  require(row.empty() && row.begin()==row.end(),"Nonempty initial winding row");
+  row.emplace_back(2,Laurent(7));
+  row.find_or_insert(4)->second=Laurent(-3);
+  row.find_or_insert(0)->second=Laurent(1);
+  require(row.end()-row.begin()==3 && row.begin()[0].first==0 &&
+          row.begin()[1].first==2 && row.begin()[2].first==4,"Unsorted winding spill");
+  auto* middle=row.find_or_insert(2);
+  middle->second.add_shifted(Laurent(-7),0);
+  require(middle->second.empty(),"Winding promotion lost a coefficient");
+  row.erase(middle);
+  row.erase(row.find_or_insert(0));
+  require(row.end()-row.begin()==1 && row.front().first==4 &&
+          row.front().second.dense().coefficients.at(0)==-3,"Lost surviving winding");
+  row.erase(row.begin());
+  require(row.empty() && row.find_or_insert(0)->second.empty(),"Reused cancelled coefficient");
+  row.find_or_insert(0)->second=Laurent(1);
+  row.find_or_insert(1)->second=Laurent(2);
+  row.clear();
+  require(row.empty() && row.find_or_insert(1)->second.empty(),"Reused spilled coefficient");
+}
+
 template<class BoundaryKey>
 void check_state_index()
 {
@@ -177,6 +202,26 @@ void check_state_index()
   const BoundaryKey wider={2,1,0,-1,6,0,4,0};
   require(index.find_or_insert(layer,wider)==0 &&
           std::equal(wider.begin(),wider.end(),layer.key(0)),"Layer retained a stale key width");
+}
+
+void check_local_loop_merge()
+{
+  using namespace decorated_frontier_detail;
+  // Start with the middle curl, away from both terminals. The local
+  // loop makes the two outputs coincide even though no old arc enters.
+  const std::vector<Crossing> cr={Crossing(0),Crossing(0,1,1,2),Crossing(2,3,3,4),
+                                  Crossing(4,5,5,6),Crossing(6)};
+  const PolynomialDeadline deadline(10);
+  PackedSweep sweep(cr,false,deadline);
+  sweep.ordered=true;
+  sweep.remaining={1,3,2};
+  FrontierStatistics stats;
+  require(!sweep.advance(cr,false,{},1,16,deadline,stats,2),"Expected to pause after one curl");
+  require(stats.transitions==2 && sweep.current_states==1 && sweep.current_coefficients==1,
+          "Local loop was incorrectly treated as two unique outputs");
+  const auto sum=sweep.states.terms[0].front().second.dense();
+  require(sum.offset==-1 && sum.coefficients.size()==1 && sum.coefficients[0]==-1,
+          "Incorrect cancellation at an isolated curl");
 }
 
 void check_key_width_boundary()
@@ -380,8 +425,10 @@ int main(int argc,char** argv)
       check_local_pairings();
       check_exact_arithmetic();
       check_decorated_arithmetic();
+      check_winding_terms();
       check_state_index<decorated_frontier_detail::Key>();
       check_state_index<decorated_frontier_detail::PackedKey>();
+      check_local_loop_merge();
       check_key_width_boundary();
       check_cusp_word_algebra();
       const char* families[]={"closed","open_sphere","open_plane"};
