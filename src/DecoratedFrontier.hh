@@ -91,18 +91,18 @@ namespace decorated_frontier_detail
   struct Link { int to,word,parity; };
   using Ports=std::array<Link,4>;
 
-  template<class BoundaryKey>
+  template<bool Annular=false,class BoundaryKey>
   inline void connect(Ports& ports,BoundaryKey& key,int from,int to,int word,int parity)
   {
     if(from<4) ports[from]={to,word,parity};
     else if(to>=4)
       {
-        key[2*(from-4)]=2*(to-4)+parity;
-        key[2*(from-4)+1]=word;
+        key[(Annular?1:2)*(from-4)]=2*(to-4)+parity;
+        if(!Annular) key[2*(from-4)+1]=word;
       }
   }
 
-  template<class BoundaryKey>
+  template<bool Annular=false,class BoundaryKey>
   inline void smooth(Ports& ports,BoundaryKey& key,int a,int b,int letter,
                      int& contractible,int& essential)
   {
@@ -115,10 +115,10 @@ namespace decorated_frontier_detail
       }
     // Splice the two paths in traversal order. A remaining internal port
     // stores the link until the second splice exposes it or closes a circle.
-    const int word=concatenate_words(concatenate_words(reverse_word(left.word),letter),right.word);
+    const int word=Annular ? 0 : concatenate_words(concatenate_words(reverse_word(left.word),letter),right.word);
     const int parity=left.parity^right.parity;
-    connect(ports,key,left.to,right.to,word,parity);
-    connect(ports,key,right.to,left.to,reverse_word(word),parity);
+    connect<Annular>(ports,key,left.to,right.to,word,parity);
+    connect<Annular>(ports,key,right.to,left.to,reverse_word(word),parity);
   }
 
   // After k smoothings all A exponents e have parity k. Store only
@@ -142,9 +142,12 @@ namespace decorated_frontier_detail
 // A checkpoint contains only the exact boundary after a complete crossing.
 // One serial evaluator can reuse workspace between advances. A checkpoint
 // has no references into the workspace, even when changing candidates.
-template<class BoundaryKey>
+// Annular Jones states need only the partner and marked parity. The
+// omitted cusp word is identically zero for a closed, non-arrow sweep.
+template<class BoundaryKey,bool Annular=false>
 struct SweepImpl
 {
+  static constexpr int stride=Annular ? 1 : 2;
   struct Workspace
   {
     StateLayer<BoundaryKey> next;
@@ -250,10 +253,11 @@ struct SweepImpl
 using Sweep=SweepImpl<Key>;
 using PackedSweep=SweepImpl<PackedKey>;
 
-template<class BoundaryKey>
-inline SweepImpl<BoundaryKey>::SweepImpl(const std::vector<Crossing>& crossings,bool cyclic,
+template<class BoundaryKey,bool Annular>
+inline SweepImpl<BoundaryKey,Annular>::SweepImpl(const std::vector<Crossing>& crossings,bool cyclic,
                     const PolynomialDeadline& deadline,bool adaptive)
 {
+  if(Annular && !cyclic) throw std::logic_error("Annular keys require a closed diagram");
   std::vector<int> endpoints;
   std::map<int,int> incidence;
   for(std::size_t c=0;c<crossings.size();++c)
@@ -320,12 +324,13 @@ inline SweepImpl<BoundaryKey>::SweepImpl(const std::vector<Crossing>& crossings,
                           adaptive ? &remaining_cost : nullptr);
 }
 
-template<class BoundaryKey>
-inline bool SweepImpl<BoundaryKey>::advance(const std::vector<Crossing>& crossings,bool arrow,
+template<class BoundaryKey,bool Annular>
+inline bool SweepImpl<BoundaryKey,Annular>::advance(const std::vector<Crossing>& crossings,bool arrow,
                            const std::set<int>& marked_arcs,std::size_t max_states,
                            std::size_t max_coefficients,const PolynomialDeadline& deadline,
                            FrontierStatistics& statistics,std::size_t stop_after,Workspace* workspace)
 {
+  if(Annular && arrow) throw std::logic_error("Annular keys cannot store arrow words");
   // Invocation-local scratch survives states, smoothings and crossing steps.
   std::vector<int> remap,marked;
   Laurent scratch;
@@ -429,7 +434,7 @@ inline bool SweepImpl<BoundaryKey>::advance(const std::vector<Crossing>& crossin
 
       statistics.max_boundary=std::max(statistics.max_boundary,
           std::max(boundary.size(),next_boundary.size()));
-      index.reset(next,exposed.size()*2,std::min(max_states,current_states*2));
+      index.reset(next,exposed.size()*stride,std::min(max_states,current_states*2));
       std::size_t next_coefficients=0,next_states=0;
 
       // Precompute the index permutation and the parity contribution of
@@ -437,7 +442,7 @@ inline bool SweepImpl<BoundaryKey>::advance(const std::vector<Crossing>& crossin
       Ports fixed{};
       remap.assign(old_size,-1);
       marked.assign(old_size,0);
-      new_key.resize(exposed.size()*2);
+      new_key.resize(exposed.size()*stride);
       for(std::size_t i=0;i<exposed.size();++i)
         {
           const int node=exposed[i],out=4+static_cast<int>(i);
@@ -466,7 +471,7 @@ inline bool SweepImpl<BoundaryKey>::advance(const std::vector<Crossing>& crossin
         {cusp_letter(crossing,0,1,arrow),cusp_letter(crossing,2,3,arrow)},
         {cusp_letter(crossing,0,3,arrow),cusp_letter(crossing,1,2,arrow)}};
 
-      if(states.width!=static_cast<std::size_t>(2*old_size))
+      if(states.width!=static_cast<std::size_t>(stride*old_size))
         throw std::logic_error("Invalid decorated-frontier key size");
       for(std::size_t row=0;row<states.terms.size();++row)
         {
@@ -479,13 +484,14 @@ inline bool SweepImpl<BoundaryKey>::advance(const std::vector<Crossing>& crossin
           for(int j=0;j<visits;++j)
             {
               const int i=replace_pair ? fixed_connections[j].first : j;
-              const int partner=key[2*i]/2;
-              if(partner<0 || partner>=old_size || key[2*partner]/2!=i ||
-                 key[2*partner+1]!=reverse_word(key[2*i+1]) ||
-                 ((key[2*partner]^key[2*i])&1))
+              const int partner=key[stride*i]/2;
+              const int word=Annular ? 0 : key[2*i+1];
+              if(partner<0 || partner>=old_size || key[stride*partner]/2!=i ||
+                 (!Annular && key[2*partner+1]!=reverse_word(word)) ||
+                 ((key[stride*partner]^key[stride*i])&1))
                 throw std::logic_error("Invalid decorated-frontier pairing");
-              connect(base,new_key,remap[i],remap[partner],key[2*i+1],
-                      (key[2*i]&1)^marked[i]^marked[partner]);
+              connect<Annular>(base,new_key,remap[i],remap[partner],word,
+                      (key[stride*i]&1)^marked[i]^marked[partner]);
             }
           // A circle closure can give both smoothings the same boundary.
           // Reuse only a live indexed row, after exact key comparison.
@@ -498,8 +504,8 @@ inline bool SweepImpl<BoundaryKey>::advance(const std::vector<Crossing>& crossin
                 throw std::runtime_error("Decorated frontier: Timeout.");
               int contractible=0,essential=0;
               Ports ports=base;
-              smooth(ports,new_key,0,smoothing?3:1,smoothing_words[smoothing][0],contractible,essential);
-              smooth(ports,new_key,smoothing?1:2,smoothing?2:3,smoothing_words[smoothing][1],contractible,essential);
+              smooth<Annular>(ports,new_key,0,smoothing?3:1,smoothing_words[smoothing][0],contractible,essential);
+              smooth<Annular>(ports,new_key,smoothing?1:2,smoothing?2:3,smoothing_words[smoothing][1],contractible,essential);
 
               const int shift=1-smoothing;
               // With zero or one incoming arc, the new local pair(s)
@@ -508,7 +514,7 @@ inline bool SweepImpl<BoundaryKey>::advance(const std::vector<Crossing>& crossin
               // It is invertible: strip the fixed cusp letters and marked
               // parities. Such a row cannot merge or cancel in this layer.
               const bool unique=fresh ||
-                (outgoing>=0 && new_key[2*outgoing]/2!=other_outgoing);
+                (outgoing>=0 && new_key[stride*outgoing]/2!=other_outgoing);
               std::size_t destination;
               if(unique) destination=index.append_unique(next,new_key);
               else if(sibling!=none &&
@@ -572,8 +578,8 @@ inline bool SweepImpl<BoundaryKey>::advance(const std::vector<Crossing>& crossin
   return remaining.empty();
 }
 
-template<class BoundaryKey>
-inline typename SweepImpl<BoundaryKey>::Result SweepImpl<BoundaryKey>::finish(bool cyclic) const
+template<class BoundaryKey,bool Annular>
+inline typename SweepImpl<BoundaryKey,Annular>::Result SweepImpl<BoundaryKey,Annular>::finish(bool cyclic) const
 {
   if(!remaining.empty()) throw std::logic_error("Incomplete decorated frontier");
   Result result;
@@ -605,6 +611,7 @@ inline typename SweepImpl<BoundaryKey>::Result SweepImpl<BoundaryKey>::finish(bo
 }
 } // namespace decorated_frontier_detail
 
+template<bool Annular=false>
 inline std::map<std::pair<int,int>,IntegerLaurent> decorated_frontier(
     const std::vector<Crossing>& crossings,bool cyclic,bool arrow,
     const std::set<int>& marked_arcs,std::size_t max_states,
@@ -638,8 +645,8 @@ inline std::map<std::pair<int,int>,IntegerLaurent> decorated_frontier(
   // A valid open diagram includes two endpoint records. Larger diagrams
   // retain the full-width representation, including large annular lifts.
   if(crossings.size()<=packed_crossing_limit+(cyclic ? 0 : 2))
-    return run(PackedSweep(crossings,cyclic,deadline));
-  return run(Sweep(crossings,cyclic,deadline));
+    return run(SweepImpl<PackedKey,Annular>(crossings,cyclic,deadline));
+  return run(SweepImpl<Key,Annular>(crossings,cyclic,deadline));
 }
 
 #endif
