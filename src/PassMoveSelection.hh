@@ -44,8 +44,10 @@ constexpr int late_pass_crossing_limit=256;
 }
 inline PassMoveSelection simplify_with_frontier_selection(
     PlanarDiagram& diagram,long moves_III,long unsuccessful_moves_III,
-    FrontierComplexity (*cost)(PlanarDiagram&)=diagram_frontier_complexity)
+    FrontierComplexity (*cost)(PlanarDiagram&)=diagram_frontier_complexity,
+    std::vector<PlanarDiagram>* alternatives=nullptr)
 {
+  if(alternatives) alternatives->clear();
   PlanarDiagram candidate=diagram;
   PassMoveSelection selection;
 #ifdef KNOTOID_WITH_KNOODLE
@@ -78,6 +80,17 @@ inline PassMoveSelection simplify_with_frontier_selection(
     {
       simplify_diagram_pipeline(candidate,true,moves_III,unsuccessful_moves_III);
       selection.candidate=cost(candidate);
+      // Capture only bounded, nontrivial open candidates for polynomial
+      // evaluation. No additional random moves or pass searches are run.
+      auto eligible=[](PlanarDiagram& d) {
+        const int n=d.get_nb_crossings(true);
+        return n>=16 && n<=pass_selection_detail::late_pass_crossing_limit;
+      };
+      if(alternatives && eligible(diagram) && eligible(candidate))
+        {
+          alternatives->push_back(diagram);
+          alternatives->push_back(candidate);
+        }
       if(moves_III>0 && candidate.get_nb_crossings(true)>0 &&
          diagram.get_nb_crossings(true)<=pass_selection_detail::late_pass_crossing_limit)
         {
@@ -86,6 +99,11 @@ inline PassMoveSelection simplify_with_frontier_selection(
           PlanarDiagram late=diagram;
           late.simplify_with_pass_moves_fast();
           const FrontierComplexity late_cost=cost(late);
+          if(alternatives && !alternatives->empty())
+            {
+              if(eligible(late)) alternatives->push_back(late);
+              else alternatives->clear();
+            }
           const FrontierComplexity& incumbent=
             selection.candidate.improves_on(selection.baseline) ? selection.candidate : selection.baseline;
           // Keep an already-accepted early candidate unless BOTH estimates

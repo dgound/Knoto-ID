@@ -18,6 +18,9 @@
 
 #include "PolynomialInvariant.hh"
 #include "PlanarFrontier.hh"
+#include "PassMoveEvaluation.hh"
+#include <memory>
+#include <cmath>
 
 
 using namespace std;
@@ -591,7 +594,12 @@ Polynomial PolynomialInvariant::get_polynomial_simple()
 
 Polynomial PolynomialInvariant::get_polynomial_recursive(string method,bool flag_silent)
 {
-  deadline=PolynomialDeadline(timeout);
+  return evaluate_recursive(method,flag_silent,PolynomialDeadline(timeout));
+}
+
+Polynomial PolynomialInvariant::evaluate_recursive(string method,bool flag_silent,const PolynomialDeadline& limit)
+{
+  deadline=limit;
   t0=time(NULL);
   frontier_statistics=FrontierStatistics();
   recursive_statistics=RecursiveStatistics();
@@ -1600,4 +1608,115 @@ bool PolynomialInvariant::combination_next(vector<int> & bits)
 	}
     }
   return true;
+}
+
+// Restarting a polynomial for every trial wastes the short time budget.
+// Pause only between crossings, where a sweep is an exact resumable state.
+Polynomial PassMoveEvaluation::evaluate(PlanarDiagram& diagram,bool arrow,const string& method,
+                                        time_t timeout,bool debug)
+{
+  const PolynomialDeadline limit(timeout);
+  if(!pending())
+    {
+      PolynomialInvariant engine(diagram,diagram.is_planar(),arrow,debug);
+      engine.set_timeout(timeout);
+      return engine.evaluate_recursive(method,true,limit);
+    }
+  using decorated_frontier_detail::Sweep;
+  struct Trial
+  {
+    size_t index;
+    std::unique_ptr<PolynomialInvariant> engine;
+    std::unique_ptr<Sweep> sweep;
+    std::set<int> marked;
+    double priority;
+  };
+  vector<Trial> trials;
+  // Skip identical ordered diagrams to avoid redundant retries. Compare
+  // the actual ports and sector labels, including endpoint regions.
+  auto same=[](const vector<Crossing>& a,const vector<Crossing>& b) {
+    if(a.size()!=b.size()) return false;
+    for(size_t i=0;i<a.size();++i)
+      for(int p=0;p<4;++p)
+        if(a[i].get_arc(p)!=b[i].get_arc(p) ||
+           a[i].get_region(p,(p+1)%4)!=b[i].get_region(p,(p+1)%4)) return false;
+    return true;
+  };
+  for(size_t i=0;i<alternatives.size();++i)
+    {
+      Trial t;
+      t.index=i;
+      t.engine.reset(new PolynomialInvariant(alternatives[i],diagram.is_planar(),arrow,debug));
+      auto& e=*t.engine;
+      if(std::any_of(trials.begin(),trials.end(),[&](const Trial& other) {
+           return same(other.engine->crossings,e.crossings);
+         })) continue;
+      if(e.flag_planar)
+        t.marked=frontier_marked_arcs(e.crossings,1,e.region_endpoint2);
+      t.sweep.reset(new Sweep(e.crossings,false,limit,true));
+      t.priority=t.sweep->work;
+      e.frontier_statistics.peak_states=1;
+      trials.push_back(std::move(t));
+    }
+
+  // A low-cost diagram often finishes before a probe is needed. Otherwise
+  // sample competing diagrams and rank actual growth per remaining crossing.
+  const auto unlimited=std::numeric_limits<size_t>::max();
+  // Cumulative transition counts, checked at complete crossings. After
+  // two short probes give the best remaining candidate the rest of the
+  // clock, switching again only on a frontier resource limit.
+  const size_t stages[]={8192,65536,unlimited};
+  for(size_t stop:stages)
+    {
+      std::stable_sort(trials.begin(),trials.end(),[](const Trial& a,const Trial& b) {
+        return a.priority<b.priority;
+      });
+      for(auto& t:trials)
+        {
+          if(!t.sweep) continue;
+          if(limit.expired()) throw runtime_error("PolynomialInvariant: Timeout.");
+          auto& e=*t.engine;
+          auto& s=*t.sweep;
+          auto& stats=e.frontier_statistics;
+          // Enforce a single memory budget, including paused candidates.
+          size_t states=e.frontier_max_states,coefficients=e.frontier_max_coefficients;
+          for(const auto& other:trials) if(&other!=&t && other.sweep)
+            {
+              states-=other.sweep->current_states;
+              coefficients-=other.sweep->current_coefficients;
+            }
+          try
+            {
+              const bool complete=s.advance(e.crossings,arrow,t.marked,states,coefficients,
+                                            limit,stats,stop);
+              if(debug) cerr<<"Pass candidate "<<t.index<<" work="<<s.work
+                <<" remaining="<<s.remaining.size()<<" states="<<s.current_states
+                <<" transitions="<<stats.transitions<<endl;
+              if(complete)
+                {
+                  auto result=assemble_decorated_frontier(s.finish(false),e.var_names,false,
+                                                          e.flag_planar,arrow,e.normalization_writhe);
+                  if(limit.expired()) throw runtime_error("PolynomialInvariant: Timeout.");
+                  diagram=alternatives[t.index];
+                  return result;
+                }
+              const double remaining=s.remaining.size();
+              const double progress=s.steps-remaining;
+              // Blend mean and current growth. Dampen the structural
+              // estimate so that a narrow but rapidly growing cut can lose.
+              t.priority=(stats.transitions/progress+s.current_states)*remaining*
+                std::sqrt(s.work);
+            }
+          catch(const FrontierLimit&)
+            {
+              if(debug) cerr<<"Pass candidate "<<t.index<<" exhausted its frontier budget"<<endl;
+              t.sweep.reset();
+            }
+        }
+    }
+  if(method=="frontier") throw FrontierLimit("All pass candidates exceeded frontier limits");
+  if(limit.expired()) throw runtime_error("PolynomialInvariant: Timeout.");
+  PolynomialInvariant fallback(diagram,diagram.is_planar(),arrow,debug);
+  fallback.set_timeout(timeout);
+  return fallback.evaluate_recursive("default",true,limit);
 }

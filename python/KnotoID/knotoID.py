@@ -274,8 +274,9 @@ class KnotoID:
         ordering methods and ``simple`` are also accepted. ``recursive-simplify``
         selects exact coefficients with RI/II reductions at every branch.
         ``pass_moves=True`` compares the ordinary and pass-move simplification
-        pipelines and keeps the diagram with better estimated frontier cost,
-        just as the CLI does. Requires ``simplify_diagram=True`` to take effect.
+        pipelines. For eligible planar or arrow knotoids, auto and frontier
+        can resume competing evaluations under one polynomial timeout.
+        Requires ``simplify_diagram=True`` to take effect.
         """
         methods = {
             'recursive': 'default',
@@ -326,7 +327,10 @@ class KnotoID:
 
                 if flag_valid_projection:
                     diagram.set_debug(self.flag_debug)
-                    if simplify_diagram:
+                    adaptive = (simplify_diagram and pass_moves and not self.flag_cyclic
+                                and (self.flag_planar or self.flag_arrow_polynomial)
+                                and jones_method in ('auto', 'frontier'))
+                    if simplify_diagram and not adaptive:
                         if pass_moves:
                             diagram.simplify_with_frontier_selection(
                                 max_nb_random_moves_III, max_nb_unsuccessfull_random_moves_III)
@@ -338,15 +342,20 @@ class KnotoID:
 
                     # Evaluate polynomial invariants for the diagram
                     try:
-                        jones = kn.PolynomialInvariant(diagram, self.flag_planar, self.flag_arrow_polynomial, self.flag_debug)
-                        jones.set_timeout(timeout)
-                        if jones_method == 'simple':
-                            jones_polynomial = jones.get_polynomial_simple()
+                        if adaptive:
+                            jones_polynomial = diagram.evaluate_with_pass_moves(
+                                max_nb_random_moves_III, max_nb_unsuccessfull_random_moves_III,
+                                self.flag_arrow_polynomial, jones_method, timeout, self.flag_debug)
                         else:
-                            jones_polynomial = jones.get_polynomial_recursive(methods[jones_method])
+                            jones = kn.PolynomialInvariant(diagram, self.flag_planar, self.flag_arrow_polynomial, self.flag_debug)
+                            jones.set_timeout(timeout)
+                            if jones_method == 'simple':
+                                jones_polynomial = jones.get_polynomial_simple()
+                            else:
+                                jones_polynomial = jones.get_polynomial_recursive(methods[jones_method])
                         self.update_histogram(histogram, str(jones_polynomial), weight)
                     except Exception as e:
-                        if jones_method == 'frontier' and 'PolynomialInvariant: Timeout.' not in str(e):
+                        if jones_method == 'frontier' and not str(e).endswith('Timeout.'):
                             raise
                         print(f"Error: {str(e)}")
                         self.update_histogram(histogram, "TIMEOUT", weight)

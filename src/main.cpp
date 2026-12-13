@@ -17,7 +17,7 @@
 
 #include "main.h"
 
-#include "PassMoveSelection.hh"
+#include "PassMoveEvaluation.hh"
 
 using namespace std;
 
@@ -186,7 +186,9 @@ void display_usage(char **argv,bool flag_help_all=false){
   cerr<<"           open, non-cyclic curve/diagram (--closure-method=open)."<<endl;
   cerr<<endl;
   cerr<<"      --pass-moves"<<endl;
-  cerr<<"           try over/under pass moves; keep them only when frontier width and work improve."<<endl;
+  cerr<<"           compare ordinary simplification and protected over/under pass moves."<<endl;
+  cerr<<"           auto and frontier can probe competing planar or arrow knotoid diagrams"<<endl;
+  cerr<<"           within a shared polynomial timeout."<<endl;
   cerr<<"           protect endpoints and the planar exterior; DBC compares lifted diagrams."<<endl;
   cerr<<"           ignored with --no-diagram-simplification."<<endl;
   cerr<<"      --nb-moves-III=N"<<endl;
@@ -294,6 +296,22 @@ void display_usage(char **argv,bool flag_help_all=false){
 vector<string> split_string(string str,string sep_list);
 //split input with multiple PDs into strings, one per PD
 vector<string> split_input(string str);
+
+static void save_diagram(PlanarDiagram& diagram)
+{
+  if(output_filename_diagram.empty()) return;
+  if(output_filename_diagram!="stdout" && output_filename_diagram!="-")
+    cerr<<"saving diagram to file "<<output_filename_diagram<<endl;
+  if(output_diagram_format=="pd")
+    diagram.save_to_file_KnotTheory(output_filename_diagram);
+  else if(output_diagram_format=="gauss")
+    diagram.save_to_file_extended_gauss_code(output_filename_diagram);
+  else
+    {
+      cerr<<"ERROR: --output-diagram-format="<<output_diagram_format<<" not implemented."<<endl;
+      exit(1);
+    }
+}
 
 int main(int argc, char **argv)
 {
@@ -814,16 +832,17 @@ int main(int argc, char **argv)
 	    }
   
 
+	  PassMoveEvaluation passes;
 	  if(flag_simplify_diagram)
             {
               if(flag_pass_moves)
                 {
-                  const PassMoveSelection choice=simplify_with_frontier_selection(
-                    diagram,max_nb_random_moves_III,max_nb_unsuccessfull_random_moves_III,
+                  const PassMoveSelection choice=passes.prepare(
+                    diagram,max_nb_random_moves_III,max_nb_unsuccessfull_random_moves_III,flag_arrow_polynomial,jones_method,
                     flag_double_branched_cover ? double_branched_cover_frontier_complexity : diagram_frontier_complexity);
-                  if(flag_debug) cerr<<"Pass-move frontier selection: "
+                  if(flag_debug) cerr<<"Pass-move structural selection: "
                     <<choice<<endl;
-                  cerr<<"diagram has "<<diagram.get_nb_crossings(true)<<" crossings"<<endl;
+                  if(!passes.pending()) cerr<<"diagram has "<<diagram.get_nb_crossings(true)<<" crossings"<<endl;
                 }
               else
                 {
@@ -858,30 +877,13 @@ int main(int argc, char **argv)
                 }
             }
 		            
-	  //output diagram
-	  if(output_filename_diagram!="")
-	    {
-	      if(output_filename_diagram!="stdout"&&output_filename_diagram!="-")
-		cerr<<"saving diagram to file "<<output_filename_diagram<<endl;
-	      if(output_diagram_format=="pd")
-		diagram.save_to_file_KnotTheory(output_filename_diagram);
-	      else if(output_diagram_format=="gauss")
-		diagram.save_to_file_extended_gauss_code(output_filename_diagram);
-	      else
-		{
-		  cerr<<"********************************************************"<<endl;
-		  cerr<<"ERROR: --output-diagram-format="<<output_diagram_format<<" not implemented."<<endl;
-		  cerr<<"Aborting"<<endl;
-		  cerr<<"********************************************************"<<endl;
-		  exit(1);
-		}
-	    }
+	  if(!passes.pending() || output_filename_jones.empty()) save_diagram(diagram);
       
 	  //////////jones//////////////
 	  if(output_filename_jones!="")
 	    {      
 	      std::unique_ptr<PolynomialInvariant> jones;
-	      if(!flag_double_branched_cover){jones.reset(new PolynomialInvariant(diagram,flag_planar,flag_arrow_polynomial,flag_debug));jones->set_timeout(timeout);}
+	      if(!flag_double_branched_cover && !passes.pending()){jones.reset(new PolynomialInvariant(diagram,flag_planar,flag_arrow_polynomial,flag_debug));jones->set_timeout(timeout);}
 	      Polynomial jones_polynomial;      
 	      time_t t0=time(NULL);
 	      clock_t clock_t0 = clock();      
@@ -890,6 +892,8 @@ int main(int argc, char **argv)
 		{
 		  if(flag_double_branched_cover)
 		    jones_polynomial=double_branched_cover_polynomial(diagram,timeout,double_branched_cover_method(jones_method));
+		  else if(passes.pending())
+		    jones_polynomial=passes.evaluate(diagram,flag_arrow_polynomial,jones_method,timeout,flag_debug);
 		  else if(jones_method=="simple")
 		    jones_polynomial=jones->get_polynomial_simple();
 		  else if(jones_method=="auto"||jones_method=="frontier"||jones_method=="recursive-simplify")
@@ -913,6 +917,7 @@ int main(int argc, char **argv)
 		    }
       
 
+		  if(passes.pending()) save_diagram(diagram);
 		  if(flag_debug)cerr<<"polynomial: time "<<time(NULL)-t0<<" s"<<endl;
 		  if(flag_debug)cerr<<"polynomial: time_clock "<<((float)(clock() - clock_t0))/CLOCKS_PER_SEC<<" s "<<endl;
 
@@ -943,6 +948,7 @@ int main(int argc, char **argv)
 		}
 	      catch (exception& e)//timeout  
 		{
+		  if(passes.pending()) save_diagram(diagram);
 		  if(flag_debug)cerr<<"polynomial: time "<<time(NULL)-t0<<" s"<<endl;
 		  if(flag_debug)cerr<<"polynomial: time_clock "<<((float)(clock() - clock_t0))/CLOCKS_PER_SEC<<" s "<<endl;
 		  cerr<< e.what()<<endl;
@@ -1114,16 +1120,17 @@ int main(int argc, char **argv)
 	      if(flag_valid_projection)
 		{
 		  diagram.set_debug(flag_debug);
+		  PassMoveEvaluation passes;
 		  if(flag_simplify_diagram)
             {
               if(flag_pass_moves)
                 {
-                  const PassMoveSelection choice=simplify_with_frontier_selection(
-                    diagram,max_nb_random_moves_III,max_nb_unsuccessfull_random_moves_III,
+                  const PassMoveSelection choice=passes.prepare(
+                    diagram,max_nb_random_moves_III,max_nb_unsuccessfull_random_moves_III,flag_arrow_polynomial,jones_method,
                     flag_double_branched_cover ? double_branched_cover_frontier_complexity : diagram_frontier_complexity);
-                  if(flag_debug) cerr<<"Pass-move frontier selection: "
+                  if(flag_debug) cerr<<"Pass-move structural selection: "
                     <<choice<<endl;
-                  cerr<<"diagram has "<<diagram.get_nb_crossings(true)<<" crossings"<<endl;
+                  if(!passes.pending()) cerr<<"diagram has "<<diagram.get_nb_crossings(true)<<" crossings"<<endl;
                 }
               else
                 {
@@ -1143,7 +1150,7 @@ int main(int argc, char **argv)
 		  if(output_filename_jones!=""||output_filename_diagram!="")
 		    {      
 		      std::unique_ptr<PolynomialInvariant> jones;
-		      if(!flag_double_branched_cover){jones.reset(new PolynomialInvariant(diagram,flag_planar,flag_arrow_polynomial,flag_debug));jones->set_timeout(timeout);}
+		      if(!flag_double_branched_cover && !passes.pending()){jones.reset(new PolynomialInvariant(diagram,flag_planar,flag_arrow_polynomial,flag_debug));jones->set_timeout(timeout);}
 		      Polynomial jones_polynomial;
 		      string polynomial_text="0";
 		      /////////////jone bgl
@@ -1151,6 +1158,8 @@ int main(int argc, char **argv)
 			{
 			  if(flag_double_branched_cover)
 			    jones_polynomial=double_branched_cover_polynomial(diagram,timeout,double_branched_cover_method(jones_method));
+			  else if(passes.pending())
+			    jones_polynomial=passes.evaluate(diagram,flag_arrow_polynomial,jones_method,timeout,flag_debug);
 			  else if(jones_method=="simple")
 			    jones_polynomial=jones->get_polynomial_simple();
 			  else if(jones_method=="auto"||jones_method=="frontier"||jones_method=="recursive-simplify")
@@ -1182,6 +1191,7 @@ int main(int argc, char **argv)
 			  histogram_jones["TIMEOUT"]+=weight;
 			}
 			  
+		      if(passes.pending()) cerr<<"diagram has "<<diagram.get_nb_crossings(true)<<" crossings"<<endl;
 		      //output list of planar diagrams
 		      if(output_filename_diagram!="")
 			{
@@ -1334,16 +1344,17 @@ int main(int argc, char **argv)
 	      diagram.save_to_file_list(cerr);
 	    }
 
+	  PassMoveEvaluation passes;
 	  if(flag_simplify_diagram)
             {
               if(flag_pass_moves)
                 {
-                  const PassMoveSelection choice=simplify_with_frontier_selection(
-                    diagram,max_nb_random_moves_III,max_nb_unsuccessfull_random_moves_III,
+                  const PassMoveSelection choice=passes.prepare(
+                    diagram,max_nb_random_moves_III,max_nb_unsuccessfull_random_moves_III,flag_arrow_polynomial,jones_method,
                     flag_double_branched_cover ? double_branched_cover_frontier_complexity : diagram_frontier_complexity);
-                  if(flag_debug) cerr<<"Pass-move frontier selection: "
+                  if(flag_debug) cerr<<"Pass-move structural selection: "
                     <<choice<<endl;
-                  cerr<<"diagram has "<<diagram.get_nb_crossings(true)<<" crossings"<<endl;
+                  if(!passes.pending()) cerr<<"diagram has "<<diagram.get_nb_crossings(true)<<" crossings"<<endl;
                 }
               else
                 {
@@ -1378,30 +1389,13 @@ int main(int argc, char **argv)
                 }
             }
 		            
-	  //output diagram
-	  if(output_filename_diagram!="")
-	    {
-	      if(output_filename_diagram!="stdout"&&output_filename_diagram!="-")
-		cerr<<"saving diagram to file "<<output_filename_diagram<<endl; 
-	      if(output_diagram_format=="pd")
-		diagram.save_to_file_KnotTheory(output_filename_diagram);		  
-	      else if(output_diagram_format=="gauss")
-		diagram.save_to_file_extended_gauss_code(output_filename_diagram);
-	      else
-		{
-		  cerr<<"********************************************************"<<endl;
-		  cerr<<"ERROR: --output-diagram-format="<<output_diagram_format<<" not implemented."<<endl;
-		  cerr<<"Aborting"<<endl;
-		  cerr<<"********************************************************"<<endl;
-		  exit(1);
-		}
-	    }
+	  if(!passes.pending() || output_filename_jones.empty()) save_diagram(diagram);
 
 	  //////////jones//////////////
 	  if(output_filename_jones!="")
 	    {      
 	      std::unique_ptr<PolynomialInvariant> jones;
-	      if(!flag_double_branched_cover){jones.reset(new PolynomialInvariant(diagram,flag_planar,flag_arrow_polynomial,flag_debug));jones->set_timeout(timeout);}
+	      if(!flag_double_branched_cover && !passes.pending()){jones.reset(new PolynomialInvariant(diagram,flag_planar,flag_arrow_polynomial,flag_debug));jones->set_timeout(timeout);}
 	      Polynomial jones_polynomial;      
 	      time_t t0=time(NULL);
 	      clock_t clock_t0 = clock();      
@@ -1410,6 +1404,8 @@ int main(int argc, char **argv)
 		{
 		  if(flag_double_branched_cover)
 	    jones_polynomial=double_branched_cover_polynomial(diagram,timeout,double_branched_cover_method(jones_method));
+		  else if(passes.pending())
+		    jones_polynomial=passes.evaluate(diagram,flag_arrow_polynomial,jones_method,timeout,flag_debug);
 		  else if(jones_method=="simple")
 		    jones_polynomial=jones->get_polynomial_simple();
 		  else if(jones_method=="auto"||jones_method=="frontier"||jones_method=="recursive-simplify")
@@ -1433,6 +1429,7 @@ int main(int argc, char **argv)
 		    }
 		  
 		  
+		  if(passes.pending()) save_diagram(diagram);
 		  if(flag_debug)cerr<<"polynomial: time "<<time(NULL)-t0<<" s"<<endl;
 		  if(flag_debug)cerr<<"polynomial: time_clock "<<((float)(clock() - clock_t0))/CLOCKS_PER_SEC<<" s "<<endl;
 		  
@@ -1473,6 +1470,7 @@ int main(int argc, char **argv)
 		}
 	      catch (exception& e)//timeout  
 		{
+		  if(passes.pending()) save_diagram(diagram);
 		  if(flag_debug)cerr<<"polynomial: time "<<time(NULL)-t0<<" s"<<endl;
 		  if(flag_debug)cerr<<"polynomial: time_clock "<<((float)(clock() - clock_t0))/CLOCKS_PER_SEC<<" s "<<endl;
 		  cerr<< e.what()<<endl;

@@ -16,7 +16,7 @@
 // along with Knoto-ID.  If not, see <http://www.gnu.org/licenses/>.
 
 #include "KnottedCore.hh"
-#include "PassMoveSelection.hh"
+#include "PassMoveEvaluation.hh"
 
 
 using namespace std;
@@ -550,41 +550,47 @@ string KnottedCore::get_jones(Polygon & polygon,double & frequ, unsigned long nb
       if(flag_valid_projection)
 	{
 	  diagram.set_debug(debug);
+	  PassMoveEvaluation passes;
 	  if(simplify_diagram)
 	    {
 	      if(pass_moves)
-                simplify_with_frontier_selection(diagram,max_nb_random_moves_III,max_nb_unsuccessfull_random_moves_III);
+                passes.prepare(diagram,max_nb_random_moves_III,max_nb_unsuccessfull_random_moves_III,arrow_polynomial,jones_method);
               else
                 simplify_diagram_pipeline(diagram,false,max_nb_random_moves_III,max_nb_unsuccessfull_random_moves_III);
 	    }
 	  //////////evaluate jones//////////////
-	  PolynomialInvariant jones(diagram,planar,arrow_polynomial,debug);
-	  jones.set_timeout(timeout);
 	  Polynomial jones_polynomial;      
 	  /////////////jone bgl
 	  try
 	    {
-	      if(jones_method=="simple")
-		jones_polynomial=jones.get_polynomial_simple();
-	      else if(jones_method=="auto"||jones_method=="frontier"||jones_method=="recursive-simplify")
-	        jones_polynomial=jones.get_polynomial_recursive(jones_method,true);
-	      else if(jones_method=="recursive-legacy"||jones_method=="recursive-verify")
-	        jones_polynomial=jones.get_polynomial_recursive(jones_method=="recursive-legacy" ? "legacy" : "verify",true);
-	      else if(jones_method=="recursive")
-		jones_polynomial=jones.get_polynomial_recursive("default",true);
-	      else if(jones_method=="recursive-crossing-order")
-		jones_polynomial=jones.get_polynomial_recursive("crossing_order",true);
-	      else if(jones_method=="recursive-arc-order")
-		jones_polynomial=jones.get_polynomial_recursive("arc_order",true);
-	      else if(jones_method=="recursive-region-order")
-		jones_polynomial=jones.get_polynomial_recursive("region_order",true);
+	      if(passes.pending())
+	        jones_polynomial=passes.evaluate(diagram,arrow_polynomial,jones_method,timeout,debug);
 	      else
-		{
-		  cerr<<"********************************************************"<<endl;	  
-		  cerr<<"ERROR: --polynomial-method="<<jones_method<<" not implemented"<<endl;
-		  cerr<<"********************************************************"<<endl;	  
-		  exit(1);
-		}
+                {
+                  PolynomialInvariant jones(diagram,planar,arrow_polynomial,debug);
+                  jones.set_timeout(timeout);
+                  if(jones_method=="simple")
+                    jones_polynomial=jones.get_polynomial_simple();
+                  else if(jones_method=="auto"||jones_method=="frontier"||jones_method=="recursive-simplify")
+                    jones_polynomial=jones.get_polynomial_recursive(jones_method,true);
+                  else if(jones_method=="recursive-legacy"||jones_method=="recursive-verify")
+                    jones_polynomial=jones.get_polynomial_recursive(jones_method=="recursive-legacy" ? "legacy" : "verify",true);
+                  else if(jones_method=="recursive")
+                    jones_polynomial=jones.get_polynomial_recursive("default",true);
+                  else if(jones_method=="recursive-crossing-order")
+                    jones_polynomial=jones.get_polynomial_recursive("crossing_order",true);
+                  else if(jones_method=="recursive-arc-order")
+                    jones_polynomial=jones.get_polynomial_recursive("arc_order",true);
+                  else if(jones_method=="recursive-region-order")
+                    jones_polynomial=jones.get_polynomial_recursive("region_order",true);
+                  else
+                    {
+                      cerr<<"********************************************************"<<endl;
+                      cerr<<"ERROR: --polynomial-method="<<jones_method<<" not implemented"<<endl;
+                      cerr<<"********************************************************"<<endl;
+                      exit(1);
+                    }
+                }
 	      histogram_jones[jones_polynomial.to_string()]+=weight;
 	    }
 	  catch (exception& e)//timeout  
