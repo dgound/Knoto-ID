@@ -1634,6 +1634,7 @@ Polynomial PassMoveEvaluation::evaluate(PlanarDiagram& diagram,bool arrow,const 
     std::set<int> marked;
     double priority;
     bool deferred=false;
+    size_t prior_states=0,prior_slots=0;
   };
   vector<Trial> trials;
   // Skip identical ordered diagrams to avoid redundant retries. Compare
@@ -1663,7 +1664,7 @@ Polynomial PassMoveEvaluation::evaluate(PlanarDiagram& diagram,bool arrow,const 
       trials.push_back(std::move(t));
     }
 
-  // The ordering predicts cuts, while the two bounded probes measure the
+  // The ordering predicts cuts, while the bounded probes measure the
   // decorated states and coefficient storage that those cuts actually need.
   constexpr size_t short_probe=8192, long_probe=65536;
   const auto unlimited=std::numeric_limits<size_t>::max();
@@ -1736,11 +1737,42 @@ Polynomial PassMoveEvaluation::evaluate(PlanarDiagram& diagram,bool arrow,const 
       auto* leader=queue.front();
       const double best=leader->priority;
       const bool clear=queue.size()==1 || queue[1]->priority>2*best;
+      // Compare two successive checkpoints before spending the full
+      // long probe. Keep all alternatives resumable under the same clock.
+      bool compare=queue.size()>1;
+      Trial* light=nullptr;
       for(auto* t:queue)
         {
           if(t!=leader && leader->sweep &&
              (t->priority>5*best || limit.used_fraction()>0.25))
             { t->deferred=true; continue; }
+          if(!compare) continue;
+          if(!t->sweep->tail_work() || 2*t->sweep->remaining.size()<=size_t(t->sweep->steps))
+            {
+              if(t==leader) compare=false;
+              continue;
+            }
+          t->prior_states=t->sweep->current_states;
+          t->prior_slots=t->sweep->current_coefficients;
+          if(advance(*t,2*short_probe)) return result;
+          // Check the leader first. If it is within the four-crossing
+          // forecast of halfway, let it finish its long probe before
+          // paying for additional checkpoints on other diagrams.
+          if(t==leader && (!t->sweep ||
+             2*t->sweep->remaining.size()<=size_t(t->sweep->steps)+8))
+            compare=false;
+          if(t->sweep && (!light || t->sweep->tail_work()<light->sweep->tail_work()))
+            light=t;
+        }
+      if(light)
+        for(auto* t:queue)
+          if(t!=light && t->sweep && t->prior_states && !t->deferred &&
+             t->sweep->trailing(*light->sweep,t->prior_states,t->prior_slots,
+                                light->prior_states,light->prior_slots,t->priority/light->priority))
+            t->deferred=true;
+      for(auto* t:queue)
+        {
+          if(!t->sweep || t->deferred) continue;
           if(advance(*t,long_probe)) return result;
           // An established lead and a short remaining tail justify a bounded
           // extension before paying for the other candidates' long probes.
@@ -1749,11 +1781,18 @@ Polynomial PassMoveEvaluation::evaluate(PlanarDiagram& diagram,bool arrow,const 
              t->sweep->current_states<4096 && advance(*t,3*long_probe)) return result;
         }
       rank();
-      // A near tie can be caused by a single transient peak.
-      if(leader->sweep && leader->priority<=1.05*queue.front()->priority)
+      // Accept a forecast-sized tie only if the earlier leader also has
+      // a comparable or smaller live layer. Otherwise keep the narrow tie.
+      if(leader->sweep && !leader->deferred)
         {
-          auto pos=std::find(queue.begin(),queue.end(),leader);
-          std::rotate(queue.begin(),pos,pos+1);
+          const auto* rival=queue.front();
+          const double margin=leader->sweep->current_states<=
+            (1+Sweep::trend_limit())*rival->sweep->current_states ? Sweep::trend_limit() : 0.05;
+          if(leader->priority<=(1+margin)*rival->priority)
+            {
+              auto pos=std::find(queue.begin(),queue.end(),leader);
+              std::rotate(queue.begin(),pos,pos+1);
+            }
         }
     }
 
