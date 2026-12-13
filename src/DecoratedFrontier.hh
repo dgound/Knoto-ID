@@ -139,10 +139,16 @@ namespace decorated_frontier_detail
 namespace decorated_frontier_detail
 {
 // A checkpoint contains only the exact boundary after a complete crossing.
-// Transition scratch is never shared between diagrams or saved on a pause.
+// One serial evaluator can reuse workspace between advances. A checkpoint
+// has no references into the workspace, even when changing candidates.
 template<class BoundaryKey>
 struct SweepImpl
 {
+  struct Workspace
+  {
+    StateLayer<BoundaryKey> next;
+    LayerIndex<BoundaryKey> index;
+  };
   using Result=std::map<std::pair<int,int>,IntegerLaurent>;
   std::vector<int> remaining,boundary;
   std::set<int> active;
@@ -197,7 +203,7 @@ struct SweepImpl
   bool advance(const std::vector<Crossing>& crossings,bool arrow,
                const std::set<int>& marked_arcs,std::size_t max_states,
                std::size_t max_coefficients,const PolynomialDeadline& deadline,
-               FrontierStatistics& statistics,std::size_t stop_after);
+               FrontierStatistics& statistics,std::size_t stop_after,Workspace* workspace=nullptr);
   Result finish(bool cyclic) const;
 };
 
@@ -268,7 +274,7 @@ inline SweepImpl<BoundaryKey>::SweepImpl(const std::vector<Crossing>& crossings,
   states.width=initial.size();
   states.store(0,initial);
   states.terms.emplace_back();
-  states.terms.back().emplace_back(0,Laurent(1));
+  states.terms[0].emplace_back(0,Laurent(1));
   steps=static_cast<long>(remaining.size());
   ordered=order_crossings(crossings,remaining,cyclic,deadline,adaptive ? &work : nullptr);
 }
@@ -277,14 +283,18 @@ template<class BoundaryKey>
 inline bool SweepImpl<BoundaryKey>::advance(const std::vector<Crossing>& crossings,bool arrow,
                            const std::set<int>& marked_arcs,std::size_t max_states,
                            std::size_t max_coefficients,const PolynomialDeadline& deadline,
-                           FrontierStatistics& statistics,std::size_t stop_after)
+                           FrontierStatistics& statistics,std::size_t stop_after,Workspace* workspace)
 {
   // Invocation-local scratch survives states, smoothings and crossing steps.
   std::vector<int> remap,marked;
   Laurent scratch;
   BoundaryKey new_key;
-  StateLayer<BoundaryKey> next;
-  LayerIndex<BoundaryKey> index;
+  Workspace local_workspace;
+  auto& next=(workspace ? *workspace : local_workspace).next;
+  auto& index=(workspace ? *workspace : local_workspace).index;
+  struct Connection { int first,second,arc; };
+  std::vector<Connection> fixed_connections;
+  std::vector<int> next_boundary,exposed;
   while(!remaining.empty())
     {
       if(deadline.expired())
@@ -295,18 +305,28 @@ inline bool SweepImpl<BoundaryKey>::advance(const std::vector<Crossing>& crossin
       const Crossing crossing=crossings[remaining[chosen]];
       remaining.erase(remaining.begin()+chosen);
       const int old_size=static_cast<int>(boundary.size());
-      std::map<int,int> old_index;
-      for(int i=0;i<old_size;++i) old_index[boundary[i]]=i;
+      // Most boundaries are short. Keep logarithmic lookup for wide
+      // diagrams and sparse arc labels, including large annular lifts.
+      std::map<int,int> positions;
+      if(old_size>48)
+        for(int i=0;i<old_size;++i) positions.emplace(boundary[i],i);
+      auto old_index=[&](int arc) {
+        if(!positions.empty())
+          {
+            const auto it=positions.find(arc);
+            return it==positions.end() ? old_size : it->second;
+          }
+        return static_cast<int>(std::find(boundary.begin(),boundary.end(),arc)-boundary.begin());
+      };
 
-      struct Connection { int first,second,arc; };
-      std::vector<Connection> fixed_connections;
+      fixed_connections.clear();
       for(int k=0;k<4;++k)
         {
           const int arc=crossing.get_arc(k);
-          std::map<int,int>::const_iterator old=old_index.find(arc);
-          if(old!=old_index.end())
+          const int old=old_index(arc);
+          if(old!=old_size)
             {
-              Connection edge={old->second,old_size+k,arc};
+              Connection edge={old,old_size+k,arc};
               fixed_connections.push_back(edge);
             }
           bool local=false;
@@ -327,14 +347,37 @@ inline bool SweepImpl<BoundaryKey>::advance(const std::vector<Crossing>& crossin
             }
         }
 
-      std::vector<int> next_boundary(active.begin(),active.end());
-      std::vector<int> exposed;
+      // If exactly two old arcs leave and two fresh arcs enter, recycle
+      // their slots. The other partners need no renumbering. Terminals
+      // never leave and remain at indices 0 and 1 on open diagrams.
+      const bool replace_pair=fixed_connections.size()==2 &&
+        fixed_connections[0].first<old_size && fixed_connections[1].first<old_size;
+      const bool fresh=fixed_connections.empty() ||
+        (fixed_connections.size()==1 && fixed_connections[0].first<old_size);
+      int outgoing=-1,other_outgoing=-1;
+      if(replace_pair)
+        {
+          next_boundary=boundary;
+          const int a=fixed_connections[0].second-old_size;
+          const int b=fixed_connections[1].second-old_size;
+          int count=0;
+          for(int k=0;k<4;++k)
+            if(k!=a && k!=b)
+              next_boundary[fixed_connections[count++].first]=crossing.get_arc(k);
+          if((a^b)&1)
+            {
+              outgoing=fixed_connections[0].first;
+              other_outgoing=fixed_connections[1].first;
+            }
+        }
+      else next_boundary.assign(active.begin(),active.end());
+      exposed.clear();
       exposed.reserve(next_boundary.size());
       for(std::size_t i=0;i<next_boundary.size();++i)
         {
           const int arc=next_boundary[i];
-          std::map<int,int>::const_iterator old=old_index.find(arc);
-          if(old!=old_index.end()) exposed.push_back(old->second);
+          const int old=old_index(arc);
+          if(old!=old_size) exposed.push_back(old);
           else
             {
               int port=0;
@@ -391,8 +434,11 @@ inline bool SweepImpl<BoundaryKey>::advance(const std::vector<Crossing>& crossin
           if(sources.empty()) continue;
           const auto* key=states.key(row);
           Ports base=fixed;
-          for(int i=0;i<old_size;++i)
+          if(replace_pair) std::copy_n(key,states.width,new_key.data());
+          const int visits=replace_pair ? 2 : old_size;
+          for(int j=0;j<visits;++j)
             {
+              const int i=replace_pair ? fixed_connections[j].first : j;
               const int partner=key[2*i]/2;
               if(partner<0 || partner>=old_size || key[2*partner]/2!=i ||
                  key[2*partner+1]!=reverse_word(key[2*i+1]) ||
@@ -412,29 +458,49 @@ inline bool SweepImpl<BoundaryKey>::advance(const std::vector<Crossing>& crossin
               smooth(ports,new_key,smoothing?1:2,smoothing?2:3,smoothing_words[smoothing][1],contractible,essential);
 
               const int shift=1-smoothing;
-              const auto destination=index.find_or_insert(next,new_key);
+              // With zero or one incoming arc, the new local pair(s)
+              // identify the smoothing. With two adjacent incoming arcs
+              // only the through smoothing can leave the outputs apart.
+              // It is invertible: strip the fixed cusp letters and marked
+              // parities. Such a row cannot merge or cancel in this layer.
+              const bool unique=fresh ||
+                (outgoing>=0 && new_key[2*outgoing]/2!=other_outgoing);
+              const auto destination=unique ? index.append_unique(next,new_key)
+                                            : index.find_or_insert(next,new_key);
               auto& terms=next.terms[destination];
               for(auto& source:sources)
                 {
                   const int winding=source.first+essential;
-                  auto target=std::lower_bound(terms.begin(),terms.end(),winding,
-                    [](const WindingTerms::value_type& term,int value){return term.first<value;});
+                  auto target=terms.begin();
+                  if(!terms.empty() && target->first!=winding)
+                    target=std::lower_bound(target,terms.end(),winding,
+                      [](const WindingTerms::value_type& term,int value){return term.first<value;});
                   if(target==terms.end() || target->first!=winding)
                     {
                       if(next_states>=max_states)
                         throw FrontierLimit("Decorated frontier state budget exceeded");
                       statistics.peak_states=std::max(statistics.peak_states,++next_states);
-                      target=terms.emplace(target,winding,Laurent());
+                      if(terms.empty())
+                        {
+                          terms.emplace_back(winding,Laurent());
+                          target=terms.begin();
+                        }
+                      else target=terms.emplace(target,winding,Laurent());
+                      // This is a fresh sum. Multiply directly in the target
+                      // instead of constructing and copying a temporary.
+                      if(smoothing) target->second=std::move(source.second);
+                      else target->second.add_shifted(source.second,shift);
+                      for(int circle=0;circle<contractible;++circle) target->second.multiply_delta();
+                    }
+                  else
+                    {
+                      next_coefficients-=target->second.size();
+                      if(!smoothing && contractible) scratch=source.second;
+                      auto& value=(!smoothing && contractible) ? scratch : source.second;
+                      for(int circle=0;circle<contractible;++circle) value.multiply_delta();
+                      target->second.add_shifted(value,shift);
                     }
                   auto& sum=target->second;
-                  next_coefficients-=sum.size();
-                  // The second smoothing is the last use of this source.
-                  // Transfer its coefficient buffer or multiply in place.
-                  if(!smoothing && contractible) scratch=source.second;
-                  auto& value=(!smoothing && contractible) ? scratch : source.second;
-                  for(int circle=0;circle<contractible;++circle) value.multiply_delta();
-                  if(smoothing && sum.empty()) sum=std::move(value);
-                  else sum.add_shifted(value,shift);
                   next_coefficients+=sum.size();
                   if(current_coefficients+next_coefficients>max_coefficients)
                     throw FrontierLimit("Decorated frontier coefficient budget exceeded");
@@ -446,6 +512,9 @@ inline bool SweepImpl<BoundaryKey>::advance(const std::vector<Crossing>& crossin
                 }
               if(terms.empty()) index.erase_empty(new_key,destination);
             }
+          // Release the last untransferred buffers now, while the
+          // following rows can still reuse them.
+          sources.clear();
         }
 
       std::swap(states,next);
@@ -458,6 +527,7 @@ inline bool SweepImpl<BoundaryKey>::advance(const std::vector<Crossing>& crossin
     }
   // Drop spare key blocks before the sweep is parked or assembled.
   states.trim();
+  if(workspace) next.reset(0);
   return remaining.empty();
 }
 

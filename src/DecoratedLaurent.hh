@@ -119,6 +119,17 @@ namespace decorated_frontier_detail
       const long start=std::min(offset,low),finish=std::max(highest(),high);
       const auto span=static_cast<unsigned long>(finish)-static_cast<unsigned long>(start);
       if(span>4000000UL) throw std::length_error("Dense Laurent exponent span exceeds limit");
+      // Most merges have the same parity. When the incoming coefficients
+      // fit, add a contiguous span with no resize or stride conversion.
+      if(stride==other.stride && start==offset && finish==highest() &&
+         (stride==1 || (low&1)==(offset&1)))
+        {
+          auto* out=values.data()+(low-offset)/stride;
+          for(std::size_t i=0;i<other.values.size();++i) out[i]+=other.values[i];
+          bound+=increment;
+          if(!values.front() || !values.back()) normalize();
+          return;
+        }
       const int step=(other.stride==1 || ((low-offset)&1)) ? 1 : stride;
       const std::size_t count=span/step+1;
       if(start<offset && step==stride && count<=values.capacity())
@@ -142,7 +153,12 @@ namespace decorated_frontier_detail
       else values.resize(count);
       const std::size_t first=(low-offset)/stride;
       const int spacing=other.stride/stride;
-      for(std::size_t i=0;i<other.values.size();++i) values[first+i*spacing]+=other.values[i];
+      if(spacing==1)
+        {
+          auto* out=values.data()+first;
+          for(std::size_t i=0;i<other.values.size();++i) out[i]+=other.values[i];
+        }
+      else for(std::size_t i=0;i<other.values.size();++i) values[first+i*spacing]+=other.values[i];
       bound+=increment;
       normalize();
     }

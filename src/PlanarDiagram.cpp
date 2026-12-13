@@ -20,6 +20,7 @@
 #include "PassMoves.hh"
 #include "InPlacePassMoves.hh"
 #include <queue>
+#include <array>
 #ifdef KNOTOID_WITH_KNOODLE
 #include "KnoodleBackend.hh"
 #endif
@@ -2078,6 +2079,9 @@ void PlanarDiagram::simplify_with_random_reidemeister_moves_III( long maxiterati
   if(flag_debug)cerr<<"DEBUG: try reidemeister moves III, nb crossings="<<get_nb_crossings()<<endl;
   time_t t0=time(NULL);
   bool flag_output_status=false;
+  // A type III move permutes existing arcs. Only a reduction can
+  // invalidate their extrema, which are needed to orient cyclic strands.
+  int min_arc=-1,max_arc=-1;
   long last_change=0;
   for( long iter=0;iter<maxiterations;iter++)
     {
@@ -2097,16 +2101,14 @@ void PlanarDiagram::simplify_with_random_reidemeister_moves_III( long maxiterati
 	  n=random01()*crossings.size();
 	}
       int m=crossings[n].get_connected_crossing(int(random01()*3.999));
-      int l=crossings[m].get_connected_crossing(int(random01()*3.999));
-      if(m<0)
-	{
-	  continue;
-	}
+      const int port=int(random01()*3.999);
+      if(m<0) continue;
+      int l=crossings[m].get_connected_crossing(port);
       if(l<0)
 	{
 	  continue;
 	}
-      if(!reidemeister_move_III( n, m, l))//not done
+      if(!reidemeister_move_III(n,m,l,min_arc,max_arc))//not done
 	{
 	  if(time(NULL)-t0>1)
 	    {
@@ -2146,6 +2148,7 @@ void PlanarDiagram::simplify_with_random_reidemeister_moves_III( long maxiterati
       if(flag_has_changed)
 	{
  	  last_change=iter;
+          min_arc=-1;
 	  if(flag_debug)
 	      cerr<<"Cleaning"<<endl;
 	  clean();
@@ -3040,7 +3043,7 @@ bool PlanarDiagram::reidemeister_move_II(int n,int m)
 
 //---------------------------------------------------------------------------
 
-bool PlanarDiagram::reidemeister_move_III(int n,int m,int l)
+bool PlanarDiagram::reidemeister_move_III(int n,int m,int l,int& minarcindexe,int& maxarcindexe)
 {
   bool flag_remove=false;
   //check
@@ -3086,40 +3089,21 @@ bool PlanarDiagram::reidemeister_move_III(int n,int m,int l)
       cerr<<"*********************************************************"<<endl;
       return flag_remove;
     }
-  //WARNING: our implementation of reidemeister_move_III will fail if a crossing has twice the same arc (fail when merging)
-  //  =>If it is the case Reidemeister_move_I may be applied
-  if(crossings[n].arc0==crossings[n].arc1||crossings[n].arc0==crossings[n].arc2||crossings[n].arc0==crossings[n].arc3||
-     crossings[n].arc1==crossings[n].arc2||crossings[n].arc1==crossings[n].arc3||crossings[n].arc2==crossings[n].arc3)
+  // Preserve the type I fallback before rejecting non-triangles.
+  for(int v:{n,m,l})
     {
-      return reidemeister_move_I(n);
+      const auto& c=crossings[v];
+      if(c.arc0==c.arc1 || c.arc0==c.arc2 || c.arc0==c.arc3 ||
+         c.arc1==c.arc2 || c.arc1==c.arc3 || c.arc2==c.arc3)
+        {
+          minarcindexe=-1;
+          return reidemeister_move_I(v);
+        }
     }
-  if(crossings[m].arc0==crossings[m].arc1||crossings[m].arc0==crossings[m].arc2||crossings[m].arc0==crossings[m].arc3||
-     crossings[m].arc1==crossings[m].arc2||crossings[m].arc1==crossings[m].arc3||crossings[m].arc2==crossings[m].arc3)
-    {
-      return reidemeister_move_I(m);
-    }
-  if(crossings[l].arc0==crossings[l].arc1||crossings[l].arc0==crossings[l].arc2||crossings[l].arc0==crossings[l].arc3||
-     crossings[l].arc1==crossings[l].arc2||crossings[l].arc1==crossings[l].arc3||crossings[l].arc2==crossings[l].arc3)
-    {
-      return reidemeister_move_I(l);
-    }
+  const auto& last=crossings[l];
+  if(last.connected_crossing0!=n && last.connected_crossing1!=n &&
+     last.connected_crossing2!=n && last.connected_crossing3!=n) return false;
 
-
-  //we need it below
-  int minarcindexe=-1;
-  int maxarcindexe=0;
-  for(int j=0;j<crossings.size();j++)
-    for(int i=0;i<4;i++)    
-      {
-	maxarcindexe=max(maxarcindexe,crossings[j].get_arc(i));
-	if(crossings[j].get_arc(i)>=0)
-	  {
-	    if(minarcindexe<0)
-	      minarcindexe=crossings[j].get_arc(i);
-	    else
-	      minarcindexe=min(minarcindexe,crossings[j].get_arc(i));
-	  }
-      }
   int crossing_1=-1;//crossing that does not change
   int crossing_2=-1;//crossing that are moved
   int crossing_3=-1;//crossing that are moved
@@ -3151,86 +3135,40 @@ bool PlanarDiagram::reidemeister_move_III(int n,int m,int l)
   int input_pos_out_13=-1;  //crossing[crossing_1].get_arc(input_pos_out_13)=arc_out_13
   int input_pos_out_31=-1;  //crossing[crossing_3].get_arc(input_pos_out_31)=arc_out_31
 
-  //find arcs connecting l-n, n-m, m-l
-  set<int> arcs_ln;
-  set<int> arcs_nm;
-  set<int> arcs_ml;
-  for(int i=0;i<4;i++)
+  // Walk the two possible faces around each l-n edge. At every
+  // corner the turn must have the same sense. With parallel edges use
+  // the lexicographically first (ln,nm,ml), as in the sorted arc search.
+  auto position=[](const Crossing& c,int arc) {
+    return c.arc0==arc ? 0 : c.arc1==arc ? 1 : c.arc2==arc ? 2 : c.arc3==arc ? 3 : -1;
+  };
+  int input_pos_ln=0,input_pos_nl=0,input_pos_nm=0,input_pos_mn=0,input_pos_ml=0,input_pos_lm=0;
+  std::array<int,3> best{};
+  bool found=false;
+  for(int ln=0;ln<4;++ln)
     {
-      if(crossings[l].get_connected_crossing(i)==n)
-	arcs_ln.insert(crossings[l].get_arc(i));  
-      if(crossings[n].get_connected_crossing(i)==m)
-	arcs_nm.insert(crossings[n].get_arc(i));
-      if(crossings[m].get_connected_crossing(i)==l)
-	arcs_ml.insert(crossings[m].get_arc(i));
+      if(crossings[l].get_connected_crossing(ln)!=n) continue;
+      const int edge=last.get_arc(ln);
+      const int nl=position(crossings[n],edge);
+      if(nl<0) continue;
+      for(int turn:{1,3})
+        {
+          const int lm=(ln+turn)%4, nm=(nl+4-turn)%4;
+          if(crossings[l].get_connected_crossing(lm)!=m ||
+             crossings[n].get_connected_crossing(nm)!=m) continue;
+          const int mn=position(crossings[m],crossings[n].get_arc(nm));
+          if(mn<0) continue;
+          const int ml=(mn+4-turn)%4;
+          if(crossings[m].get_arc(ml)!=last.get_arc(lm)) continue;
+          const std::array<int,3> arcs={edge,crossings[n].get_arc(nm),last.get_arc(lm)};
+          if(found && !(arcs<best)) continue;
+          best=arcs;
+          found=true;
+          input_pos_ln=ln; input_pos_nl=nl; input_pos_nm=nm;
+          input_pos_mn=mn; input_pos_ml=ml; input_pos_lm=lm;
+        }
     }
-  /////////////////////check that if forms a triangle///////////////
-  //i.e.input_pos_ln=i <=> connected to crossing[l].get_arc(i)=arc_ln,
-  //i.e.input_pos_nl=i <=> connected to crossing[n].get_arc(i)=arc_ln,
-  //i.e.input_pos_nm=i <=> connected to crossing[n].get_arc(i)=arc_nm,
-  //i.e.input_pos_mn=i <=> connected to crossing[m].get_arc(i)=arc_nm,
-  //i.e.input_pos_ml=i <=> connected to crossing[m].get_arc(i)=arc_ml,
-  //i.e.input_pos_lm=i <=> connected to crossing[l].get_arc(i)=arc_ml,
-  int input_pos_ln; 
-  int input_pos_nl; 
-  int input_pos_nm; 
-  int input_pos_mn; 
-  int input_pos_ml; 
-  int input_pos_lm;
-  int arc_ln;
-  int arc_nm;
-  int arc_ml;
-  bool flag_valid=false;
-  for(set<int>::iterator it_ln=arcs_ln.begin();it_ln!=arcs_ln.end()&&flag_valid==false;it_ln++)
-    {
-      for(int i=0;i<4;i++)
-	{
-	  if(crossings[l].get_arc(i)==(*it_ln))
-	    input_pos_ln=i;
-	  if(crossings[n].get_arc(i)==(*it_ln))
-	    input_pos_nl=i;
-	}
-      for(set<int>::iterator it_nm=arcs_nm.begin();it_nm!=arcs_nm.end()&&flag_valid==false;it_nm++)
-	{
-	  for(int i=0;i<4;i++)
-	    {
-	      if(crossings[m].get_arc(i)==(*it_nm))
-		input_pos_mn=i;
-	      if(crossings[n].get_arc(i)==(*it_nm))
-		input_pos_nm=i;
-	    }
-	  for(set<int>::iterator it_ml=arcs_ml.begin();it_ml!=arcs_ml.end()&&flag_valid==false;it_ml++)
-	    {
-	      for(int i=0;i<4;i++)
-		{
-		  if(crossings[m].get_arc(i)==(*it_ml))
-		    input_pos_ml=i;
-		  if(crossings[l].get_arc(i)==(*it_ml))
-		    input_pos_lm=i;
-		}
-	      //check valid
-	      if((input_pos_lm==(input_pos_ln+1)%4)&&(input_pos_mn==(input_pos_ml+1)%4)&&(input_pos_nl==(input_pos_nm+1)%4))
-		{
-		  flag_valid=true;
-		  arc_ln=(*it_ln);
-		  arc_nm=(*it_nm);
-		  arc_ml=(*it_ml);
-		  break;
-		}
-	      else if((input_pos_ln==(input_pos_lm+1)%4)&&(input_pos_ml==(input_pos_mn+1)%4)&&(input_pos_nm==(input_pos_nl+1)%4))
-		{
-		  flag_valid=true;
-		  arc_ln=(*it_ln);
-		  arc_nm=(*it_nm);
-		  arc_ml=(*it_ml);
-		  break;
-		}
-	      
-	    }
-	}
-    }
-  if(flag_valid==false)
-    return flag_remove;
+  if(!found) return false;
+  const int arc_ln=best[0],arc_nm=best[1],arc_ml=best[2];
 
   /////////////check that the triangular region inside crossings n,m,l is not exterior
   if(flag_planar)
@@ -3372,6 +3310,18 @@ bool PlanarDiagram::reidemeister_move_III(int n,int m,int l)
     {
       flag_remove=false;
       return flag_remove;
+    }
+
+  if(minarcindexe<0)
+    {
+      minarcindexe=maxarcindexe=arc_ln;
+      for(const auto& c:crossings)
+        for(int arc:{c.arc0,c.arc1,c.arc2,c.arc3})
+          if(arc>=0)
+            {
+              minarcindexe=min(minarcindexe,arc);
+              maxarcindexe=max(maxarcindexe,arc);
+            }
     }
 
   ////////////////debug///////////////
