@@ -224,10 +224,13 @@ allow it and expands the representation if both parities occur. It uses
 operation could overflow, the affected Laurent polynomial switches to
 arbitrary precision without restarting the sweep.
 
-The evaluator reuses storage across crossings and checks the full boundary
-pairing, marked-arc parity and cusp words before combining states. It adds
-each group of Laurent coefficients directly to the exact result, avoiding
-repeated copies of the growing polynomial.
+The evaluator updates only the affected cuts when refining the crossing
+order. For diagrams with up to 256 crossings it can store each boundary
+port in four bytes. Larger diagrams retain full-width entries. Both paths
+check the full pairing, marked-arc parity and signed cusp words before
+combining states. Each thread can reuse up to 4 MiB of idle coefficient
+buffers. The evaluator adds each group of Laurent coefficients directly
+to the exact result, avoiding repeated copies of the growing polynomial.
 
 The polynomial timeout covers ordering, all probes, resumed work and any
 recursive fallback together. Projection and simplification precede this

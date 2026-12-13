@@ -2,6 +2,7 @@
 #define KNOTOID_DECORATED_LAURENT_HH
 
 #include "IntegerLaurent.hh"
+#include "CoefficientAllocator.hh"
 #include <cstdint>
 #include <memory>
 
@@ -17,7 +18,8 @@ namespace decorated_frontier_detail
     long offset=0;
     int stride=2;
     Coefficient bound=0;
-    std::vector<Coefficient> values;
+    using Buffer=std::vector<Coefficient,CoefficientAllocator<Coefficient>>;
+    Buffer values;
     std::unique_ptr<IntegerLaurent> wide;
 
     long highest() const
@@ -39,7 +41,7 @@ namespace decorated_frontier_detail
       if(!wide)
         {
           wide.reset(new IntegerLaurent(dense()));
-          std::vector<Coefficient>().swap(values);
+          Buffer().swap(values);
         }
       return *wide;
     }
@@ -119,9 +121,18 @@ namespace decorated_frontier_detail
       if(span>4000000UL) throw std::length_error("Dense Laurent exponent span exceeds limit");
       const int step=(other.stride==1 || ((low-offset)&1)) ? 1 : stride;
       const std::size_t count=span/step+1;
-      if(start<offset || step!=stride)
+      if(start<offset && step==stride && count<=values.capacity())
         {
-          std::vector<Coefficient> expanded(count);
+          const auto old_size=values.size();
+          const std::size_t first=(offset-start)/step;
+          values.resize(count);
+          std::move_backward(values.begin(),values.begin()+old_size,values.begin()+first+old_size);
+          std::fill_n(values.begin(),first,0);
+          offset=start;
+        }
+      else if(start<offset || step!=stride)
+        {
+          Buffer expanded(count);
           const std::size_t first=(offset-start)/step;
           for(std::size_t i=0;i<values.size();++i) expanded[first+i*(stride/step)]=values[i];
           values.swap(expanded);

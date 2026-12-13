@@ -5,6 +5,8 @@
 #include "PolynomialDeadline.hh"
 #include <algorithm>
 #include <array>
+#include <boost/multiprecision/integer.hpp>
+#include <cstdint>
 #include <map>
 #include <vector>
 
@@ -14,13 +16,54 @@
 // preserve the original traversal (including for DBC and non-pass runs).
 namespace decorated_frontier_detail
 {
+  // The greedy score 5*degree - 11*attached ranges from -24 to 20.
+  // Each bucket holds crossing indices in traversal order. Selecting its
+  // first or last bit reproduces the original forward/reverse tie breaks.
+  class CrossingQueue
+  {
+    using Bits=std::uint64_t;
+    std::array<std::array<Bits,4>,45> buckets{};
+    Bits occupied=0;
+  public:
+    static constexpr std::size_t capacity=4*64;
+
+    void insert(int v,int degree,int attached)
+    {
+      const int k=24+5*degree-11*attached;
+      buckets[k][v/64]|=Bits(1)<<(v%64);
+      occupied|=Bits(1)<<k;
+    }
+
+    void erase(int v,int degree,int attached)
+    {
+      const int k=24+5*degree-11*attached;
+      auto& row=buckets[k];
+      row[v/64]&=~(Bits(1)<<(v%64));
+      if(!(row[0]|row[1]|row[2]|row[3])) occupied&=~(Bits(1)<<k);
+    }
+
+    int best(bool reverse) const
+    {
+      const auto& row=buckets[boost::multiprecision::lsb(occupied)];
+      if(reverse)
+        {
+          int b=3;
+          while(!row[b]) --b;
+          return 64*b+boost::multiprecision::msb(row[b]);
+        }
+      int b=0;
+      while(!row[b]) ++b;
+      return 64*b+boost::multiprecision::lsb(row[b]);
+    }
+  };
+
   inline bool order_crossings(const std::vector<Crossing>& crossings,
                               std::vector<int>& remaining,bool cyclic,
                               const PolynomialDeadline& deadline,double* score=nullptr)
   {
     // Bound the quadratic search. Callers use the original greedy traversal
     // outside this range.
-    if(remaining.size()<16 || remaining.size()>256) return false;
+    if(remaining.size()<16 || remaining.size()>CrossingQueue::capacity) return false;
     const int n=static_cast<int>(remaining.size());
 
     // Untouched terminal/arc pairs have fixed connectivity and contribute
@@ -79,11 +122,23 @@ namespace decorated_frontier_detail
               {
                 const int i=pass%2 ? n-1-k : k;
                 const int v=order[i];
+                // A sift does not change the neighbor positions until a
+                // move is accepted. Self-loops do not contribute to degree.
+                const auto& adj=neighbors[v];
+                auto rank=[&](int u) {
+                  if(u==v) return n;
+                  if(u<0) return effective ? n : -1;
+                  return position[u];
+                };
+                const int a=rank(adj[0]),b=rank(adj[1]),c=rank(adj[2]),d=rank(adj[3]);
+                auto local_delta=[&](int j) {
+                  return degree[v]-2*((a<j)+(b<j)+(c<j)+(d<j));
+                };
                 int to=i;
                 double gain=0,total=0;
                 for(int j=i-1;j>=0;--j)
                   {
-                    const int w=width[j]+delta(v,j);
+                    const int w=width[j]+local_delta(j);
                     if(w>peak_cap) break;
                     total+=(j+2)*(cost[width[j+1]]-cost[w]);
                     if(total>gain) { gain=total; to=j; }
@@ -91,7 +146,7 @@ namespace decorated_frontier_detail
                 total=0;
                 for(int j=i+1;j<n;++j)
                   {
-                    const int w=width[j+1]-delta(v,j+1);
+                    const int w=width[j+1]-local_delta(j+1);
                     if(w>peak_cap) break;
                     total+=(j+1)*(cost[width[j]]-cost[w]);
                     if(total>gain) { gain=total; to=j; }
@@ -100,7 +155,11 @@ namespace decorated_frontier_detail
                   {
                     order.erase(order.begin()+i);
                     order.insert(order.begin()+to,v);
-                    measure();
+                    // The prefix through the last affected index contains
+                    // the same vertices as before, so its cut is unchanged.
+                    const int lo=std::min(i,to),hi=std::max(i,to);
+                    for(int j=lo;j<=hi;++j) position[order[j]]=j;
+                    for(int j=lo;j<hi;++j) width[j+1]=width[j]+delta(order[j],j);
                     changed=true;
                   }
               }
@@ -113,32 +172,31 @@ namespace decorated_frontier_detail
     double best_work=0;
     int best_peak=0;
     const int seeds=std::min(n,effective?32:12);
+    std::vector<int> initial_attached(n,0);
+    for(int i=0;i<n;++i)
+      for(int u:neighbors[i])
+        {
+          degree[i]+=u!=i;
+          initial_attached[i]+=u<0 && !effective;
+        }
+    CrossingQueue queue;
     for(int trial=0;trial<=seeds;++trial)
       {
         if(deadline.expired()) throw std::runtime_error("Decorated frontier: Timeout.");
+        attached=initial_attached;
+        for(int i=0;i<n;++i) queue.insert(i,degree[i],attached[i]);
         for(int i=0;i<n;++i)
           {
-            degree[i]=attached[i]=0;
-            for(int u:neighbors[i])
-              {
-                degree[i]+=u!=i;
-                attached[i]+=u<0 && !effective;
-              }
-          }
-        for(int i=0;i<n;++i)
-          {
-            int v=-1,best_value=100;
-            if(trial && i==0) v=(trial-1)*n/seeds;
-            else for(int q=0;q<n;++q)
-              {
-                const int j=effective && trial%2 ? n-1-q : q;
-                if(attached[j]<0) continue;
-                const int value=5*(degree[j]-2*attached[j])-attached[j];
-                if(value<best_value) { best_value=value; v=j; }
-              }
+            const int v=trial && i==0 ? (trial-1)*n/seeds : queue.best(effective && trial%2);
             order[i]=v;
+            queue.erase(v,degree[v],attached[v]);
             attached[v]=-1;
-            for(int u:neighbors[v]) if(u>=0 && attached[u]>=0) ++attached[u];
+            for(int u:neighbors[v]) if(u>=0 && attached[u]>=0)
+              {
+                queue.erase(u,degree[u],attached[u]);
+                ++attached[u];
+                queue.insert(u,degree[u],attached[u]);
+              }
           }
         double work=measure();
         const int peak=*std::max_element(width.begin(),width.end());

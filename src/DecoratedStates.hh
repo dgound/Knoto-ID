@@ -5,6 +5,7 @@
 #include <boost/container/small_vector.hpp>
 #include <algorithm>
 #include <cstdint>
+#include <cstring>
 #include <deque>
 #include <limits>
 #include <stdexcept>
@@ -15,24 +16,32 @@ namespace decorated_frontier_detail
 {
   // Two integers per boundary port: (2*partner + marked parity, cusp word).
   using Key=std::vector<int>;
+  using PackedKey=std::vector<std::int16_t>;
+  // At n crossings there are at most 2n+1 arcs and two permanent terminals.
+  // Partner and parity need at most 4n+5. Each smoothing introduces at most
+  // two cusp letters, so even an unreduced word has magnitude at most 2n.
+  constexpr std::size_t packed_crossing_limit=256;
+  static_assert(4*packed_crossing_limit+5<=std::numeric_limits<std::int16_t>::max(),
+                "Packed boundary entries must fit in signed 16 bits");
   using WindingTerms=boost::container::small_vector<std::pair<int,Laurent>,1>;
 
   // All keys in one layer have the same width. Grow in reusable blocks and
   // store the common single winding term inline. A paused sweep needs only
   // the layer. The lookup index lives only during advance().
-  struct States
+  template<class BoundaryKey>
+  struct StateLayer
   {
     std::size_t width=0;
     static constexpr std::size_t block_size=16;
-    std::vector<Key> blocks;
+    std::vector<BoundaryKey> blocks;
     std::deque<WindingTerms> terms;
 
-    const int* key(std::size_t row) const
+    const typename BoundaryKey::value_type* key(std::size_t row) const
     {
       return width ? blocks[row/block_size].data()+(row%block_size)*width : nullptr;
     }
 
-    void store(std::size_t row,const Key& key)
+    void store(std::size_t row,const BoundaryKey& key)
     {
       if(!width) return;
       const auto block=row/block_size;
@@ -40,7 +49,7 @@ namespace decorated_frontier_detail
       auto& data=blocks[block];
       // Round the allocation to four ports. Nearby layer widths can share
       // these blocks without repeatedly doubling large key buffers.
-      if(data.size()<block_size*width) data=Key(block_size*((width+7)/8*8));
+      if(data.size()<block_size*width) data=BoundaryKey(block_size*((width+7)/8*8));
       std::copy(key.begin(),key.end(),data.begin()+(row%block_size)*width);
     }
 
@@ -52,7 +61,7 @@ namespace decorated_frontier_detail
 
     void reset(std::size_t key_width)
     {
-      if(key_width>Key().max_size()/block_size-7)
+      if(key_width>BoundaryKey().max_size()/block_size-7)
         throw std::length_error("Decorated frontier key block too large");
       width=key_width;
       terms.clear();
@@ -62,8 +71,10 @@ namespace decorated_frontier_detail
   // One index per advance(), reused for every output layer. Bucket heads
   // and collision links are row indices, so no pointers into growing arrays
   // survive an insertion. Cancelled rows can be reused immediately.
-  class StateIndex
+  template<class BoundaryKey>
+  class LayerIndex
   {
+    using Layer=StateLayer<BoundaryKey>;
     static std::size_t none() { return std::numeric_limits<std::size_t>::max(); }
     std::vector<std::size_t> heads,links;
     std::size_t free_row=none();
@@ -80,8 +91,28 @@ namespace decorated_frontier_detail
       return h^(h>>32);
     }
 
+    static std::uint64_t hash(const PackedKey& key)
+    {
+      // Two ports per word. memcpy allows unaligned loads without aliasing.
+      std::uint64_t h=key.size();
+      std::size_t i=0;
+      for(;i+4<=key.size();i+=4)
+        {
+          std::uint64_t ports;
+          std::memcpy(&ports,key.data()+i,sizeof(ports));
+          h=h*0x9e3779b97f4a7c15ULL+ports;
+        }
+      if(i<key.size())
+        {
+          std::uint32_t port;
+          std::memcpy(&port,key.data()+i,sizeof(port));
+          h=h*0x9e3779b97f4a7c15ULL+port;
+        }
+      return h^(h>>32);
+    }
+
   public:
-    void reset(States& layer,std::size_t width,std::size_t expected)
+    void reset(Layer& layer,std::size_t width,std::size_t expected)
     {
       if(width%2) throw std::logic_error("Invalid decorated-frontier key width");
       layer.reset(width);
@@ -90,7 +121,7 @@ namespace decorated_frontier_detail
       free_row=none();
     }
 
-    std::size_t find_or_insert(States& layer,const Key& key)
+    std::size_t find_or_insert(Layer& layer,const BoundaryKey& key)
     {
       if(key.size()!=layer.width) throw std::logic_error("Invalid decorated-frontier key size");
       auto& head=heads[hash(key)%heads.size()];
@@ -114,7 +145,7 @@ namespace decorated_frontier_detail
     }
 
     // Only called when the last winding term has cancelled.
-    void erase_empty(const Key& key,std::size_t row)
+    void erase_empty(const BoundaryKey& key,std::size_t row)
     {
       auto* link=&heads[hash(key)%heads.size()];
       while(*link!=row)
@@ -127,5 +158,8 @@ namespace decorated_frontier_detail
       free_row=row;
     }
   };
+
+  using States=StateLayer<Key>;
+  using StateIndex=LayerIndex<Key>;
 }
 #endif
