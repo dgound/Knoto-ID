@@ -3,6 +3,7 @@
 
 #include "FrontierJones.hh"
 #include "DecoratedOrder.hh"
+#include "SeparatorOrder.hh"
 #include "DecoratedStates.hh"
 
 #include <array>
@@ -176,6 +177,24 @@ struct SweepImpl
         change+=double(cut.size())-active.size();
       }
     return change/count;
+  }
+
+  // Install a complete alternate order on a fresh sweep only. The
+  // original forecast describes different cuts and must not be reused.
+  bool use_separator_order(const std::vector<Crossing>& crossings,
+                           const PolynomialDeadline& deadline,std::size_t breadth=32,
+                           const std::vector<int>* previous=nullptr)
+  {
+    if(remaining.size()!=static_cast<std::size_t>(steps))
+      throw std::logic_error("Cannot reorder a partially evaluated sweep");
+    auto plan=separator_order(crossings,remaining,deadline,breadth);
+    if(plan.remaining.empty() || plan.remaining==remaining ||
+       (previous && plan.remaining==*previous)) return false;
+    remaining.swap(plan.remaining);
+    remaining_cost.clear();
+    work=plan.work;
+    ordered=true;
+    return true;
   }
 
   double tail_work() const { return remaining_cost.empty() ? 0 : remaining_cost[remaining.size()]; }
@@ -596,8 +615,24 @@ inline std::map<std::pair<int,int>,IntegerLaurent> decorated_frontier(
   auto run=[&](auto&& sweep) {
     statistics=FrontierStatistics();
     statistics.peak_states=1;
-    sweep.advance(crossings,arrow,marked_arcs,max_states,max_coefficients,deadline,
-                  statistics,std::numeric_limits<std::size_t>::max());
+    const auto unlimited=std::numeric_limits<std::size_t>::max();
+    try
+      {
+        sweep.advance(crossings,arrow,marked_arcs,max_states,max_coefficients,deadline,
+                      statistics,unlimited);
+      }
+    catch(const FrontierLimit&)
+      {
+        if(!SeparatorOrder::eligible(sweep.steps)) throw;
+        // Release the failed layer before allocating its replacement.
+        // Statistics accumulate both attempts under the original limits.
+        sweep.states.reset(0);
+        using Engine=typename std::decay<decltype(sweep)>::type;
+        sweep=Engine(crossings,cyclic,deadline);
+        if(!sweep.use_separator_order(crossings,deadline)) throw;
+        sweep.advance(crossings,arrow,marked_arcs,max_states,max_coefficients,deadline,
+                      statistics,unlimited);
+      }
     return sweep.finish(cyclic);
   };
   // A valid open diagram includes two endpoint records. Larger diagrams

@@ -1633,6 +1633,7 @@ Polynomial PassMoveEvaluation::evaluate(PlanarDiagram& diagram,bool arrow,const 
     std::unique_ptr<Sweep> sweep;
     std::set<int> marked;
     double priority;
+    vector<int> first_retry;
     bool deferred=false;
     size_t prior_states=0,prior_slots=0;
   };
@@ -1832,6 +1833,34 @@ Polynomial PassMoveEvaluation::evaluate(PlanarDiagram& diagram,bool arrow,const 
     }
   for(auto* t:queue)
     if(t->sweep && advance(*t,unlimited)) return result;
+  // At this point every candidate exceeded a storage limit. Give the
+  // same diagrams a different series of edge cuts before falling back
+  // to recursion. No parked states survive and the clock is unchanged.
+  // Widen only after every narrower retry has failed. A larger beam
+  // can return the same permutation, which would repeat the same work.
+  for(int breadth:{32,128})
+    {
+      queue.clear();
+      for(auto& t:trials)
+        {
+          const auto& cr=t.engine->crossings;
+          if(!decorated_frontier_detail::SeparatorOrder::eligible(t.engine->input_crossing_count))
+            continue;
+          t.sweep.reset(new Sweep(cr,false,limit,true));
+          if(!t.sweep->use_separator_order(cr,limit,breadth,&t.first_retry))
+            { t.sweep.reset(); continue; }
+          if(breadth==32) t.first_retry=t.sweep->remaining;
+          t.priority=t.sweep->work;
+          t.deferred=false;
+          queue.push_back(&t);
+        }
+      rank();
+      for(auto* t:queue)
+        {
+          if(debug) cerr<<"Retrying pass candidate "<<t->index<<" with edge separators (beam "<<breadth<<")"<<endl;
+          if(advance(*t,unlimited)) return result;
+        }
+    }
   if(method=="frontier") throw FrontierLimit("All pass candidates exceeded frontier limits");
   if(limit.expired()) throw runtime_error("PolynomialInvariant: Timeout.");
   PolynomialInvariant fallback(diagram,diagram.is_planar(),arrow,debug);

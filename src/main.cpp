@@ -837,13 +837,15 @@ try
   
 
 	  PassMoveEvaluation passes;
+	  DBCPassEvaluation dbc_passes;
 	  if(flag_simplify_diagram)
             {
               if(flag_pass_moves)
                 {
-                  const PassMoveSelection choice=passes.prepare(
-                    diagram,max_nb_random_moves_III,max_nb_unsuccessfull_random_moves_III,flag_arrow_polynomial,jones_method,
-                    flag_double_branched_cover ? double_branched_cover_frontier_complexity : diagram_frontier_complexity);
+                  const PassMoveSelection choice=flag_double_branched_cover
+                    ? dbc_passes.prepare(diagram,max_nb_random_moves_III,max_nb_unsuccessfull_random_moves_III)
+                    : passes.prepare(diagram,max_nb_random_moves_III,max_nb_unsuccessfull_random_moves_III,
+                                     flag_arrow_polynomial,jones_method);
                   if(flag_debug) cerr<<"Pass-move structural selection: "
                     <<choice<<endl;
                   if(!passes.pending()) cerr<<"diagram has "<<diagram.get_nb_crossings(true)<<" crossings"<<endl;
@@ -895,7 +897,7 @@ try
 	      try
 		{
 		  if(flag_double_branched_cover)
-		    jones_polynomial=double_branched_cover_polynomial(diagram,timeout,double_branched_cover_method(jones_method));
+		    jones_polynomial=dbc_passes.evaluate(diagram,timeout,double_branched_cover_method(jones_method));
 		  else if(passes.pending())
 		    jones_polynomial=passes.evaluate(diagram,flag_arrow_polynomial,jones_method,timeout,flag_debug);
 		  else if(jones_method=="simple")
@@ -1126,13 +1128,15 @@ try
 		{
 		  diagram.set_debug(flag_debug);
 		  PassMoveEvaluation passes;
+		  DBCPassEvaluation dbc_passes;
 		  if(flag_simplify_diagram)
             {
               if(flag_pass_moves)
                 {
-                  const PassMoveSelection choice=passes.prepare(
-                    diagram,max_nb_random_moves_III,max_nb_unsuccessfull_random_moves_III,flag_arrow_polynomial,jones_method,
-                    flag_double_branched_cover ? double_branched_cover_frontier_complexity : diagram_frontier_complexity);
+                  const PassMoveSelection choice=flag_double_branched_cover
+                    ? dbc_passes.prepare(diagram,max_nb_random_moves_III,max_nb_unsuccessfull_random_moves_III)
+                    : passes.prepare(diagram,max_nb_random_moves_III,max_nb_unsuccessfull_random_moves_III,
+                                     flag_arrow_polynomial,jones_method);
                   if(flag_debug) cerr<<"Pass-move structural selection: "
                     <<choice<<endl;
                   if(!passes.pending()) cerr<<"diagram has "<<diagram.get_nb_crossings(true)<<" crossings"<<endl;
@@ -1162,7 +1166,7 @@ try
 		      try
 			{
 			  if(flag_double_branched_cover)
-			    jones_polynomial=double_branched_cover_polynomial(diagram,timeout,double_branched_cover_method(jones_method));
+			    jones_polynomial=dbc_passes.evaluate(diagram,timeout,double_branched_cover_method(jones_method));
 			  else if(passes.pending())
 			    jones_polynomial=passes.evaluate(diagram,flag_arrow_polynomial,jones_method,timeout,flag_debug);
 			  else if(jones_method=="simple")
@@ -1351,13 +1355,15 @@ try
 	    }
 
 	  PassMoveEvaluation passes;
+	  DBCPassEvaluation dbc_passes;
 	  if(flag_simplify_diagram)
             {
               if(flag_pass_moves)
                 {
-                  const PassMoveSelection choice=passes.prepare(
-                    diagram,max_nb_random_moves_III,max_nb_unsuccessfull_random_moves_III,flag_arrow_polynomial,jones_method,
-                    flag_double_branched_cover ? double_branched_cover_frontier_complexity : diagram_frontier_complexity);
+                  const PassMoveSelection choice=flag_double_branched_cover
+                    ? dbc_passes.prepare(diagram,max_nb_random_moves_III,max_nb_unsuccessfull_random_moves_III)
+                    : passes.prepare(diagram,max_nb_random_moves_III,max_nb_unsuccessfull_random_moves_III,
+                                     flag_arrow_polynomial,jones_method);
                   if(flag_debug) cerr<<"Pass-move structural selection: "
                     <<choice<<endl;
                   if(!passes.pending()) cerr<<"diagram has "<<diagram.get_nb_crossings(true)<<" crossings"<<endl;
@@ -1409,7 +1415,7 @@ try
 	      try
 		{
 		  if(flag_double_branched_cover)
-	    jones_polynomial=double_branched_cover_polynomial(diagram,timeout,double_branched_cover_method(jones_method));
+	    jones_polynomial=dbc_passes.evaluate(diagram,timeout,double_branched_cover_method(jones_method));
 		  else if(passes.pending())
 		    jones_polynomial=passes.evaluate(diagram,flag_arrow_polynomial,jones_method,timeout,flag_debug);
 		  else if(jones_method=="simple")

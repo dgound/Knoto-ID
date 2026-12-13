@@ -19,7 +19,7 @@ namespace decorated_frontier_detail
   // At n crossings there are at most 2n+1 arcs and two permanent terminals.
   // Partner and parity need at most 4n+5. Each smoothing introduces at most
   // two cusp letters, so even an unreduced word has magnitude at most 2n.
-  constexpr std::size_t packed_crossing_limit=256;
+  constexpr std::size_t packed_crossing_limit=1024;
   static_assert(4*packed_crossing_limit+5<=std::numeric_limits<std::int16_t>::max(),
                 "Packed boundary entries must fit in signed 16 bits");
   // Winding counts are nonnegative. A single term needs no iterator

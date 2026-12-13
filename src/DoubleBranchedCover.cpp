@@ -690,20 +690,26 @@ Polynomial double_branched_cover_polynomial(const vector<int> &gauss,
 // PlanarDiagram::save_to_file_extended_gauss_code and feeds it to the raw
 // Gauss-code implementation. Arcs are numbered in traversal order by that
 // writer, matching the position-based arc labels this invariant expects.
-static DBCLift lift_diagram(PlanarDiagram &diagram)
+static std::string diagram_code(PlanarDiagram &diagram)
 {
   if (!diagram.is_planar() || diagram.is_cyclic())
     dbc_error("DBC requires an open planar knotoid");
   // The diagram writer emits "empty_diagram" for a crossing-free arc. Its
   // lift is the essential core of the solid torus (v), not the S^3 unknot (1).
-  if(diagram.get_nb_crossings(true)==0)
-    return double_branched_cover_lift(vector<int>(),vector<int>(),vector<int>(1,0));
+  if(diagram.get_nb_crossings(true)==0) return "empty_diagram";
   std::ostringstream oss;
-  diagram.save_to_file_extended_gauss_code(oss, true);   // one line
+  diagram.save_to_file_extended_gauss_code(oss,true);
+  return oss.str();
+}
+
+static DBCLift lift_code(const std::string& code)
+{
+  if(code=="empty_diagram")
+    return double_branched_cover_lift(vector<int>(),vector<int>(),vector<int>(1,0));
 
   vector<int> gauss, signs, outer;
   bool signs_seen = false;
-  std::istringstream iss(oss.str());
+  std::istringstream iss(code);
   std::string tok;
   while (iss >> tok)
     {
@@ -728,18 +734,45 @@ static DBCLift lift_diagram(PlanarDiagram &diagram)
 
 Polynomial double_branched_cover_polynomial(PlanarDiagram &diagram, time_t timeout,
                                             const std::string &method)
-{ return solid_torus_jones_polynomial(lift_diagram(diagram),timeout,method); }
+{ return solid_torus_jones_polynomial(lift_code(diagram_code(diagram)),timeout,method); }
 
 Polynomial double_branched_cover_polynomial(PlanarDiagram &diagram,time_t timeout,
     const std::string &method,RecursiveStatistics* statistics)
-{ return solid_torus_jones_polynomial(lift_diagram(diagram),timeout,method,statistics); }
+{ return solid_torus_jones_polynomial(lift_code(diagram_code(diagram)),timeout,method,statistics); }
 
-FrontierComplexity double_branched_cover_frontier_complexity(PlanarDiagram& diagram)
+static FrontierComplexity lift_complexity(const DBCLift& lift)
 {
-  const DBCLift lift=lift_diagram(diagram);
   const PD pd=build_cover_pd(lift.gauss,lift.signs);
   vector<Crossing> crossings;
   crossings.reserve(pd.size());
   for(const Crossing4& c:pd) crossings.emplace_back(c[0],c[1],c[2],c[3]);
   return frontier_complexity(crossings,true);
+}
+
+FrontierComplexity double_branched_cover_frontier_complexity(PlanarDiagram& diagram)
+{ return lift_complexity(lift_code(diagram_code(diagram))); }
+
+PassMoveSelection DBCPassEvaluation::prepare(PlanarDiagram& diagram,long moves,long unsuccessful)
+{
+  scored.clear();
+  auto score=[this](PlanarDiagram& candidate) {
+    const auto code=diagram_code(candidate);
+    auto found=scored.find(code);
+    if(found!=scored.end()) return found->second.cost;
+    auto lift=lift_code(code);
+    const auto cost=lift_complexity(lift);
+    scored.emplace(code,Entry{std::move(lift),cost});
+    return cost;
+  };
+  return simplify_with_frontier_selection(diagram,moves,unsuccessful,score);
+}
+
+Polynomial DBCPassEvaluation::evaluate(PlanarDiagram& diagram,time_t timeout,const std::string& method) const
+{
+  // Revalidate the domain and match the entire oriented code, including
+  // signs and exterior arcs. The caller can edit the diagram after prepare.
+  const auto code=diagram_code(diagram);
+  const auto found=scored.find(code);
+  if(found==scored.end()) return solid_torus_jones_polynomial(lift_code(code),timeout,method);
+  return solid_torus_jones_polynomial(found->second.lift,timeout,method);
 }
